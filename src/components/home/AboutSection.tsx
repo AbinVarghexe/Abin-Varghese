@@ -90,7 +90,7 @@ export default function AboutSection({ heading, body, ctaLabel, ctaUrl = "/about
           <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-black">
             {headingParts.before}
             {headingParts.accent ? (
-              <span className="text-blue-600 font-serif italic font-medium">{headingParts.accent}</span>
+              <span className="text-blue-600 font-serif font-medium">{headingParts.accent}</span>
             ) : null}
             {headingParts.after}
           </h2>

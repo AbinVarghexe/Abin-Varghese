@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import WorkspaceProjectsSection, {
   type WorkspaceFilter,
 } from '@/components/projects/WorkspaceProjectsSection';
@@ -11,17 +11,27 @@ import type { BehanceShowcaseEmbed } from '@/lib/site-content';
 interface ProjectsPageShellProps {
   projects: WorkspaceProject[];
   sourceUrl: string;
-  initialWorkspace: WorkspaceFilter;
   behanceShowcaseEmbeds: BehanceShowcaseEmbed[];
 }
+
+const subscribeToHistory = (onChange: () => void): (() => void) => {
+  window.addEventListener('popstate', onChange);
+  return () => window.removeEventListener('popstate', onChange);
+};
+
+const readUrlWorkspace = (): WorkspaceFilter =>
+  new URLSearchParams(window.location.search).get('workspace') === 'designing' ? 'designing' : 'coding';
+
+const readServerWorkspace = (): WorkspaceFilter => 'coding';
 
 export default function ProjectsPageShell({
   projects,
   sourceUrl,
-  initialWorkspace,
   behanceShowcaseEmbeds,
 }: ProjectsPageShellProps) {
-  const [workspace, setWorkspace] = useState<WorkspaceFilter>(initialWorkspace);
+  const urlWorkspace = useSyncExternalStore(subscribeToHistory, readUrlWorkspace, readServerWorkspace);
+  const [pickedWorkspace, setWorkspace] = useState<WorkspaceFilter | null>(null);
+  const workspace = pickedWorkspace ?? urlWorkspace;
 
   return (
     <main className="min-h-screen bg-[#f8f5f2]">

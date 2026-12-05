@@ -63,10 +63,10 @@ export async function POST(request: Request) {
       url: urlData.publicUrl,
       name: file.name,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("About image upload error:", error);
     return NextResponse.json(
-      { error: error?.message || "Upload failed" },
+      { error: error instanceof Error ? error.message : "Upload failed" },
       { status: 500 }
     );
   }

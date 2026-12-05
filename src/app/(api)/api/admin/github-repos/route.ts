@@ -77,10 +77,22 @@ export async function GET() {
     }
 
     const owner = getOwner();
-    const ghRes = await fetch(
+    let ghRes = await fetch(
       `https://api.github.com/users/${owner}/repos?per_page=100&sort=updated&type=owner`,
       { headers: createGithubHeaders(), next: { revalidate: 300 } }
     );
+
+    if (ghRes.status === 401 && process.env.GITHUB_PERSONAL_ACCESS_TOKEN?.trim()) {
+      console.warn('[Admin GitHub API] 401 Unauthorized with token. Retrying unauthenticated...');
+      const publicHeaders: HeadersInit = {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+      ghRes = await fetch(
+        `https://api.github.com/users/${owner}/repos?per_page=100&sort=updated&type=owner`,
+        { headers: publicHeaders, next: { revalidate: 300 } }
+      );
+    }
 
     let githubRepos: RawGithubRepo[] = [];
     if (ghRes.ok) {

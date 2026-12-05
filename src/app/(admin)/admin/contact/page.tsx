@@ -306,7 +306,7 @@ export default function AdminContactPage() {
                           <div className="relative">
                             <select
                               value={submission.status}
-                              onChange={(e) => updateStatus(submission.id, e.target.value as any)}
+                              onChange={(e) => updateStatus(submission.id, e.target.value as "unread" | "read" | "replied")}
                               className="h-10 rounded-full bg-white border-2 border-[#e4e4e7] px-6 pr-10 text-[10px] font-extrabold uppercase tracking-widest outline-none focus:border-[#0020d7] transition-all appearance-none cursor-pointer text-[#0b0b0c] shadow-sm"
                             >
                               <option value="unread">Unread</option>

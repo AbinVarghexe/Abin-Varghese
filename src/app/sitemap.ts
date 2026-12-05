@@ -1,54 +1,49 @@
 import type { MetadataRoute } from "next";
 import { getGithubWorkspaceProjects } from "@/lib/github-projects";
-import { pinterestPins } from "@/lib/pinterest-content";
+import { CASE_STUDIES } from "@/lib/case-studies";
 import { getServicesContent } from "@/lib/services-content";
 import { getAbsoluteUrl } from "@/seo/config";
 
 // Regenerate every 24 hours — keeps project list fresh without hammering GitHub API
 export const revalidate = 86400;
 
-function now() {
-  return new Date();
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     {
       url: getAbsoluteUrl("/"),
-      lastModified: now(),
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: getAbsoluteUrl("/about"),
-      lastModified: now(),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: getAbsoluteUrl("/projects"),
-      lastModified: now(),
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: getAbsoluteUrl("/services"),
-      lastModified: now(),
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: getAbsoluteUrl("/contact"),
-      lastModified: now(),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
-      url: getAbsoluteUrl("/pinterest"),
-      lastModified: now(),
-      changeFrequency: "monthly",
-      priority: 0.5,
+      url: getAbsoluteUrl("/agents"),
+      changeFrequency: "weekly",
+      priority: 0.6,
     },
+    ...CASE_STUDIES.map(({ slug }) => ({
+      url: getAbsoluteUrl(`/work/${slug}`),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
   ];
 
   try {
@@ -57,7 +52,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push(
       ...services.map((service) => ({
         url: getAbsoluteUrl(`/services/${service.id}`),
-        lastModified: now(),
         changeFrequency: "monthly" as const,
         priority: 0.75,
       }))
@@ -81,15 +75,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error("Unable to add project entries to the sitemap.", error);
   }
-
-  entries.push(
-    ...pinterestPins.map((pin) => ({
-      url: getAbsoluteUrl(`/pinterest/${pin.id}`),
-      lastModified: now(),
-      changeFrequency: "monthly" as const,
-      priority: 0.45,
-    }))
-  );
 
   return entries;
 }

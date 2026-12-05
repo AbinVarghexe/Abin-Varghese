@@ -1,6 +1,6 @@
 import Image from "next/image";
+import { canOptimizeImage } from "@/lib/image-source";
 import Link from "next/link";
-import AboutHeroMusic from "@/components/about/AboutHeroMusic";
 
 import type { AboutContent } from "@/lib/about-content-defaults";
 import type { SiteCopyContent } from "@/types/site-copy";
@@ -27,7 +27,7 @@ function SideImage({ imageUrl, href, alt, className, aspectClassName, imageClass
         <div className="absolute top-[3px] left-[3px] w-1 h-1 bg-white/60 rounded-full" />
       </div>
       <div className={`relative w-full ${aspectClassName} bg-[#ddd] overflow-hidden`}>
-        <Image src={imageUrl} alt={alt} fill className={imageClassName} unoptimized />
+        <Image src={imageUrl} alt={alt} fill sizes="(max-width: 768px) 40vw, 240px" className={imageClassName} unoptimized={!canOptimizeImage(imageUrl)} />
       </div>
     </>
   );
@@ -120,12 +120,10 @@ export default function ScrapbookHero({ content, copy }: ScrapbookHeroProps) {
         </p>
       </div>
 
-      <AboutHeroMusic />
-
       <div className="relative w-full max-w-[900px] h-[420px] md:h-[800px] flex items-center justify-center mt-0 md:mt-24">
         <div className="absolute z-10 w-[95%] max-w-[320px] md:max-w-none md:w-[560px] bg-[#fcfcfc] p-2 pb-6 md:p-5 md:pb-12 shadow-[0_30px_60px_rgba(0,0,0,0.3)] transform rotate-[-2deg] transition-transform duration-500 hover:rotate-1 border border-black/5">
           <div className="relative w-full aspect-[3.5/4] bg-[#e2e2e2] overflow-hidden border border-black/10">
-            <Image src={content.aboutImage} alt="Abin" fill className="object-cover object-center" unoptimized />
+            <Image src={content.aboutImage} alt="Abin Varghese" fill priority sizes="(max-width: 768px) 90vw, 560px" className="object-cover object-center" unoptimized={!canOptimizeImage(content.aboutImage)} />
           </div>
         </div>
 

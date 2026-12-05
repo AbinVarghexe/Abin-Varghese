@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored bundles and throwaway files are not application source.
+    "public/**",
+    "scratch/**",
+    "skills/**",
+    "temp_*.tsx",
   ]),
 ]);
 

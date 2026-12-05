@@ -187,7 +187,7 @@ export default function PinCard({
       !videoPosterFromImageUrl &&
       !pin.mediaPath?.trim()
     ) {
-      setIsLoaded(true);
+      queueMicrotask(() => setIsLoaded(true));
     }
   }, [pin.mediaType, pin.mediaPath, videoPosterFromImageUrl, isIframeEmbed]);
 

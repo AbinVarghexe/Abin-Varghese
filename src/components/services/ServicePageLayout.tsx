@@ -1,8 +1,7 @@
 'use client';
 
 import React, { Suspense, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { Environment, Float, OrbitControls, useGLTF } from '@react-three/drei';
+import dynamic from 'next/dynamic';
 import { motion, useScroll, useTransform, useSpring, useMotionValue, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Sparkles, CheckCircle2, Zap, Film, Palette, Globe, Cpu, Eye, Box, ExternalLink, ArrowUpRight, Figma, Github, Code2, Instagram, Youtube, Dribbble, Calendar, Clock, User } from 'lucide-react';
 import Link from 'next/link';
@@ -52,32 +51,16 @@ function VideoPreview({ videoUrl, poster }: { videoUrl: string; poster?: string 
 }
 
 /** Full-panel GLB preview for portfolio-linked MODEL rows (admin uses Supabase / public URLs). */
-function ShowcaseGlbScene({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-  return (
-    <>
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[8, 10, 6]} intensity={1.85} />
-      <Environment preset="city" />
-      <Float speed={1.6} rotationIntensity={0.35} floatIntensity={0.42}>
-        <primitive object={scene} scale={1} position={[0, 0, 0]} rotation={[0.15, 0.45, 0]} />
-      </Float>
-      <OrbitControls enableZoom autoRotate autoRotateSpeed={0.75} />
-    </>
-  );
-}
-
-function ShowcaseGlbPreview({ url }: { url: string }) {
-  return (
-    <div className="absolute inset-0 min-h-[240px] w-full bg-zinc-950">
-      <Canvas camera={{ position: [0, 0, 4], fov: 42 }} className="h-full w-full touch-none">
-        <Suspense fallback={null}>
-          <ShowcaseGlbScene url={url} />
-        </Suspense>
-      </Canvas>
+// Code-split: three.js + drei are chunk-loaded only when a GLB row is near
+// the viewport, instead of shipping on every /services/[slug] visit.
+const ShowcaseGlbPreview = dynamic(() => import('./ShowcaseGlbPreview'), {
+  ssr: false,
+  loading: () => (
+    <div className="absolute inset-0 min-h-[240px] w-full bg-zinc-950 flex items-center justify-center">
+      <div className="h-10 w-10 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
     </div>
-  );
-}
+  ),
+});
 
 interface ServicePageLayoutProps {
   service: Service;

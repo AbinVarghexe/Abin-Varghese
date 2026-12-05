@@ -19,7 +19,7 @@ interface ArchGalleryProps {
 }
 
 function useLottieData(url?: string) {
-  const [animationData, setAnimationData] = useState<any>(null);
+  const [animationData, setAnimationData] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -43,6 +43,22 @@ const LottieCardPlayer = ({ url, fallbackImage }: { url?: string, fallbackImage?
   const isUrlVideo = url?.toLowerCase().endsWith('.mp4');
   const isFallbackVideo = fallbackImage?.toLowerCase().endsWith('.mp4');
   
+  // Priority 2: GIF or Static Image check
+  const checkIsImage = (src?: string) => {
+    if (!src) return false;
+    const s = src.toLowerCase();
+    return s.includes('pinimg') || s.includes('pinterest') || 
+           s.endsWith('.gif') || s.endsWith('.png') || 
+           s.endsWith('.jpg') || s.endsWith('.jpeg') || s.endsWith('.webp');
+  };
+
+  const isUrlImage = checkIsImage(url);
+  const isFallbackImage = checkIsImage(fallbackImage);
+
+  // Hooks run before any early return; media URLs need no Lottie fetch.
+  const isMedia = isUrlVideo || isFallbackVideo || isUrlImage || isFallbackImage;
+  const { animationData, error } = useLottieData(isMedia ? undefined : url);
+
   if (isUrlVideo || isFallbackVideo) {
     const videoSrc = isUrlVideo ? url : fallbackImage;
     return (
@@ -58,18 +74,6 @@ const LottieCardPlayer = ({ url, fallbackImage }: { url?: string, fallbackImage?
       </div>
     );
   }
-
-  // Priority 2: GIF or Static Image check
-  const checkIsImage = (src?: string) => {
-    if (!src) return false;
-    const s = src.toLowerCase();
-    return s.includes('pinimg') || s.includes('pinterest') || 
-           s.endsWith('.gif') || s.endsWith('.png') || 
-           s.endsWith('.jpg') || s.endsWith('.jpeg') || s.endsWith('.webp');
-  };
-
-  const isUrlImage = checkIsImage(url);
-  const isFallbackImage = checkIsImage(fallbackImage);
 
   if (isUrlImage || isFallbackImage) {
     const imgSrc = isUrlImage ? url : fallbackImage;
@@ -89,8 +93,7 @@ const LottieCardPlayer = ({ url, fallbackImage }: { url?: string, fallbackImage?
     );
   }
 
-  // Priority 3: Lottie Animation fetch
-  const { animationData, error } = useLottieData(url);
+  // Priority 3: Lottie Animation
 
   if (url && !animationData && !error) {
     return <div className="w-full h-full bg-zinc-100 animate-pulse" />;

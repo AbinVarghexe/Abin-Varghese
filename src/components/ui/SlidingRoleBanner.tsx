@@ -56,44 +56,91 @@ export default function SlidingRoleBanner({
     strip.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
 
     /* Wait one frame so layout is complete before measuring */
-    let rafId: number;
     let cleanupFn: () => void;
 
-    rafId = requestAnimationFrame(() => {
+    const rafId = requestAnimationFrame(() => {
       // unit = half of scrollWidth because DOM has exactly 2 copies
       const unit = content.scrollWidth / 2;
       if (unit <= 0) return;
 
       const setter = gsap.quickSetter(content, 'x', 'px');
 
-      let  accumulated = 0; // target x (keeps growing / shrinking forever)
-      let  currentX    = 0; // smoothed display x
+      let  accumulated = 0;
+      let  currentX    = 0;
       let  lastScrollY = window.scrollY;
       let  animRafId: number;
+      let isOnScreen = true;
+      let isTabVisible = !document.hidden;
+      let active = true;
+      let isTicking = false;
+
+      const tick = () => {
+        const diff = accumulated - currentX;
+        currentX += diff * 0.12;
+
+        let x = currentX % unit;
+        if (x > 0) x -= unit;
+
+        setter(x);
+
+        // Idle sleep: stop requestAnimationFrame when delta is settled
+        if (Math.abs(diff) < 0.1) {
+          currentX = accumulated;
+          let finalX = currentX % unit;
+          if (finalX > 0) finalX -= unit;
+          setter(finalX);
+          isTicking = false;
+          return;
+        }
+
+        animRafId = requestAnimationFrame(tick);
+      };
+
+      const startTicking = () => {
+        if (!isTicking && active) {
+          isTicking = true;
+          animRafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const updateGating = () => {
+        const next = isOnScreen && isTabVisible;
+        if (next === active) return;
+        active = next;
+        if (active) {
+          lastScrollY = window.scrollY;
+          startTicking();
+        } else {
+          isTicking = false;
+          cancelAnimationFrame(animRafId);
+        }
+      };
 
       const onScroll = () => {
         const scrollY  = window.scrollY;
         const delta    = scrollY - lastScrollY;
         lastScrollY    = scrollY;
-        // direction: scrolling down moves text left or right
         accumulated   += direction === 'left' ? -delta * speed : delta * speed;
+        startTicking();
       };
 
-      const tick = () => {
-        // Lerp for smoothness (mimics scrub feel)
-        currentX += (accumulated - currentX) * 0.12;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          isOnScreen = entries[0]?.isIntersecting ?? true;
+          updateGating();
+        },
+        { rootMargin: '10% 0px' }
+      );
+      observer.observe(strip);
 
-        // Modulo-wrap so x stays in [-unit, 0]
-        // Using JS remainder + correction to always give non-positive value
-        let x = currentX % unit;
-        if (x > 0) x -= unit;
-
-        setter(x);
-        animRafId = requestAnimationFrame(tick);
+      const handleVisibility = () => {
+        isTabVisible = !document.hidden;
+        updateGating();
       };
+      document.addEventListener('visibilitychange', handleVisibility);
 
       window.addEventListener('scroll', onScroll, { passive: true });
-      animRafId = requestAnimationFrame(tick);
+      updateGating();
 
       const handleResize = () => {
         const mob  = window.innerWidth < 768;
@@ -103,6 +150,8 @@ export default function SlidingRoleBanner({
       window.addEventListener('resize', handleResize);
 
       cleanupFn = () => {
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', handleVisibility);
         window.removeEventListener('scroll', onScroll);
         window.removeEventListener('resize', handleResize);
         cancelAnimationFrame(animRafId);

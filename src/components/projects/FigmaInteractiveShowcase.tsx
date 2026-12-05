@@ -54,7 +54,7 @@ export function FigmaInteractiveShowcase({ projects }: FigmaInteractiveShowcaseP
     setLoadedIds(prev => new Set(prev).add(id));
   };
 
-  const FigmaSkeleton = () => (
+  const figmaSkeleton = (
     <div className="absolute inset-0 bg-zinc-50 flex overflow-hidden">
       {/* Sidebar Skeleton */}
       <div className="w-16 md:w-20 border-r border-zinc-200 flex flex-col items-center py-6 gap-6 shrink-0">
@@ -177,7 +177,7 @@ export function FigmaInteractiveShowcase({ projects }: FigmaInteractiveShowcaseP
                       loading="lazy"
                       onLoad={() => setReadyIds(prev => new Set(prev).add(featuredProject.id))}
                     />
-                    {!readyIds.has(featuredProject.id) && <FigmaSkeleton />}
+                    {!readyIds.has(featuredProject.id) && figmaSkeleton}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -296,7 +296,7 @@ export function FigmaInteractiveShowcase({ projects }: FigmaInteractiveShowcaseP
                         loading="lazy"
                         onLoad={() => setReadyIds(prev => new Set(prev).add(project.id))}
                       />
-                      {!readyIds.has(project.id) && <FigmaSkeleton />}
+                      {!readyIds.has(project.id) && figmaSkeleton}
                     </motion.div>
                   )}
                 </AnimatePresence>

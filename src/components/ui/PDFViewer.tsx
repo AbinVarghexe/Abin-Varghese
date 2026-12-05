@@ -78,7 +78,7 @@ function PdfThumbnail({ url }: { url: string }) {
         <div className="absolute inset-0 flex items-center justify-center bg-white rounded-xl border-2 border-[#d4bc96]/40 shadow-lg z-10">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-3 border-[#8b5a2b]/20 border-t-[#8b5a2b] rounded-full animate-spin" />
-            <p className="text-xs text-[#8b5a2b]/60 font-serif italic animate-pulse">Loading preview...</p>
+            <p className="text-xs text-[#8b5a2b]/60 font-serif animate-pulse">Loading preview...</p>
           </div>
         </div>
       )}
@@ -161,7 +161,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ url, title = 'Document' }) => {
       {!iframeLoaded && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-10 bg-[#fdfaf5]/80">
           <div className="w-10 h-10 border-3 border-[#8b5a2b]/20 border-t-[#8b5a2b] rounded-full animate-spin" />
-          <p className="text-[#8b5a2b] font-serif italic text-sm animate-pulse">
+          <p className="text-[#8b5a2b] font-serif text-sm animate-pulse">
             Unrolling the chronicle...
           </p>
         </div>

@@ -1,10 +1,19 @@
 /**
  * NVIDIA NIM API Client
- * Handles embeddings (nv-embedqa-e5-v5) and LLM (llama-3.3-70b-instruct)
+ * Handles embeddings (NIM_EMBED_MODEL) and the chat LLM (NIM_CHAT_MODEL)
  * Free tier: https://build.nvidia.com
  */
 
 const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
+// meta/llama-3.3-70b-instruct was retired by NVIDIA on 2026-08-26 (HTTP 410).
+// Override with NVIDIA_NIM_CHAT_MODEL when this one is retired too.
+const NIM_CHAT_MODEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+// nvidia/nv-embedqa-e5-v5 was retired on 2026-08-25. This model returns 2048-dim vectors.
+const NIM_EMBED_MODEL = process.env.NVIDIA_NIM_EMBED_MODEL || "nvidia/nemotron-3.5-embed-1b";
+const CHAT_TIMEOUT_MS = 30_000;
+const EMBED_TIMEOUT_MS = 8_000;
+/** Upstream error bodies are logged, so keep them short. */
+const MAX_ERROR_BODY_CHARS = 200;
 
 function getNimKey(): string {
   const key = process.env.NVIDIA_NIM_API_KEY;
@@ -12,7 +21,7 @@ function getNimKey(): string {
   return key;
 }
 
-// ── EMBEDDING (1024 dims) ────────────────────────────────────────────────────
+// ── EMBEDDING ────────────────────────────────────────────────────
 
 export async function embedText(text: string): Promise<number[]> {
   const key = getNimKey();
@@ -24,15 +33,16 @@ export async function embedText(text: string): Promise<number[]> {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "nvidia/nv-embedqa-e5-v5",
+      model: NIM_EMBED_MODEL,
       input: text,
       input_type: "query",
       encoding_format: "float",
     }),
+    signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
   });
 
   if (!response.ok) {
-    const err = await response.text();
+    const err = (await response.text()).slice(0, MAX_ERROR_BODY_CHARS);
     throw new Error(`NIM Embed Error ${response.status}: ${err}`);
   }
 
@@ -55,15 +65,16 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "nvidia/nv-embedqa-e5-v5",
+        model: NIM_EMBED_MODEL,
         input: batch,
         input_type: "passage",
         encoding_format: "float",
       }),
+      signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
     });
 
     if (!response.ok) {
-      const err = await response.text();
+      const err = (await response.text()).slice(0, MAX_ERROR_BODY_CHARS);
       throw new Error(`NIM Batch Embed Error ${response.status}: ${err}`);
     }
 
@@ -98,21 +109,23 @@ export async function chatCompletion(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "meta/llama-3.3-70b-instruct",
+      model: NIM_CHAT_MODEL,
       messages,
       max_tokens: options?.maxTokens ?? 350,
       temperature: options?.temperature ?? 0.65,
       stream: false,
     }),
+    signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
   });
 
   if (!response.ok) {
-    const err = await response.text();
+    const err = (await response.text()).slice(0, MAX_ERROR_BODY_CHARS);
     throw new Error(`NIM Chat Error ${response.status}: ${err}`);
   }
 
   const data = await response.json() as {
-    choices: { message: { content: string } }[];
+    choices?: { message?: { content?: string | null } }[];
   };
-  return data.choices[0]?.message?.content ?? "Neural sync failed.";
+  // Empty string, not a placeholder: callers decide what to show for no answer.
+  return data.choices?.[0]?.message?.content ?? "";
 }

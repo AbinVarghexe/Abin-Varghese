@@ -29,14 +29,16 @@ export function CreativeMobileStack({
   // Sync internal stack when external currentIndex changes (e.g., from buttons)
   useEffect(() => {
     if (stack[0].originalIndex !== currentIndex) {
-      setStack((prev) => {
-        const next = [...prev];
-        const targetIdx = next.findIndex((item) => item.originalIndex === currentIndex);
-        if (targetIdx !== -1) {
-          const [targetItem] = next.splice(targetIdx, 1);
-          return [targetItem, ...next];
-        }
-        return prev;
+      queueMicrotask(() => {
+        setStack((prev) => {
+          const next = [...prev];
+          const targetIdx = next.findIndex((item) => item.originalIndex === currentIndex);
+          if (targetIdx !== -1) {
+            const [targetItem] = next.splice(targetIdx, 1);
+            return [targetItem, ...next];
+          }
+          return prev;
+        });
       });
     }
   }, [currentIndex, stack]);
@@ -80,7 +82,7 @@ export function CreativeMobileStack({
 }
 
 function SwipeCard({ item, index, total, onSwipe }: { 
-  item: any; 
+  item: { title: string; description: string; image?: string; lottieUrl?: string; color?: string; originalIndex?: number }; 
   index: number; 
   total: number; 
   onSwipe: () => void;

@@ -498,7 +498,7 @@ export default function AdminContentPage() {
           <ArraySection
             title="Career & Experience Timeline"
             items={siteCopy.aboutTimelineEntries}
-            onAdd={() => addArrayItem("aboutTimelineEntries", { role: "New Position", organization: "", duration: "", copy: "" } as SiteCopyTimelineEntry)}
+            onAdd={() => addArrayItem("aboutTimelineEntries", { role: "New Position", organization: "", duration: "", copy: "", category: "experience" } as SiteCopyTimelineEntry)}
             onRemove={(index) => removeArrayItem("aboutTimelineEntries", index)}
             renderItem={(item, index) => (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -517,6 +517,17 @@ export default function AdminContentPage() {
                   value={item.duration}
                   onChange={(value) => updateArrayItem("aboutTimelineEntries", index, { ...item, duration: value })}
                 />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">Section</label>
+                  <select
+                    value={item.category ?? "experience"}
+                    onChange={(e) => updateArrayItem("aboutTimelineEntries", index, { ...item, category: e.target.value as "experience" | "education" })}
+                    className="h-11 rounded-xl border border-black/10 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-black/30"
+                  >
+                    <option value="experience">Experience</option>
+                    <option value="education">Education</option>
+                  </select>
+                </div>
                 <div className="md:col-span-2">
                   <TextareaField
                     label="Summary"

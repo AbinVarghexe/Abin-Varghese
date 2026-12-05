@@ -153,8 +153,8 @@ export default function AdminAboutPage() {
       const data = await response.json();
       onUrl(data.url);
       toast.success(`${type === "resume" ? "Document" : "Asset"} synchronized.`, { id: toastId });
-    } catch (error: any) {
-      toast.error(error.message || "Upload failed.", { id: toastId });
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Upload failed.", { id: toastId });
     }
   }
 
@@ -427,7 +427,7 @@ export default function AdminAboutPage() {
                   addLabel="Register Milestone"
                   items={siteCopy.aboutTimelineEntries}
                   onAdd={() => {
-                    const next = [...siteCopy.aboutTimelineEntries, { role: "New Role", organization: "", duration: "", copy: "" }];
+                    const next = [...siteCopy.aboutTimelineEntries, { role: "New Role", organization: "", duration: "", copy: "", category: "experience" as const }];
                     updateSiteCopy("aboutTimelineEntries", next);
                   }}
                   onRemove={(idx) => {
@@ -474,6 +474,21 @@ export default function AdminAboutPage() {
                         }} 
                         icon={History} 
                       />
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">Section</label>
+                        <select
+                          value={entry.category ?? "experience"}
+                          onChange={(e) => {
+                            const next = [...siteCopy.aboutTimelineEntries];
+                            next[idx] = { ...next[idx], category: e.target.value as "experience" | "education" };
+                            updateSiteCopy("aboutTimelineEntries", next);
+                          }}
+                          className="h-11 rounded-xl border border-black/10 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-black/30"
+                        >
+                          <option value="experience">Experience</option>
+                          <option value="education">Education</option>
+                        </select>
+                      </div>
                       <TextareaField 
                         label="Narrative Context" 
                         value={entry.copy} 
@@ -682,7 +697,7 @@ function AboutAdminTabs({
       <div className="flex items-center overflow-x-auto scrollbar-hide no-scrollbar gap-1 p-1">
         {aboutAdminTabs.map((tab) => {
           const active = activeTab === tab.id;
-          const Icon = tab.icon as any;
+          const Icon = tab.icon as React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
           return (
             <button
               key={tab.id}

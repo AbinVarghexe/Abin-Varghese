@@ -80,6 +80,10 @@ function normalizeCreativeCategories(value: unknown): SiteCopyCreativeCategory[]
   return normalized.length > 0 ? normalized : siteCopyDefaults.homeCreativeCategories;
 }
 
+function normalizeTimelineCategory(value: unknown): "experience" | "education" | undefined {
+  return value === "education" || value === "experience" ? value : undefined;
+}
+
 function normalizeTimelineEntries(value: unknown): SiteCopyTimelineEntry[] {
   if (!Array.isArray(value)) {
     return siteCopyDefaults.aboutTimelineEntries;
@@ -89,11 +93,13 @@ function normalizeTimelineEntries(value: unknown): SiteCopyTimelineEntry[] {
     .map((item) => {
       if (!isRecord(item)) return null;
 
+      const category = normalizeTimelineCategory(item.category);
       return {
         role: normalizeString(item.role, ""),
         organization: normalizeString(item.organization, ""),
         duration: normalizeString(item.duration, ""),
         copy: normalizeString(item.copy, ""),
+        ...(category ? { category } : {}),
       };
     })
     .filter((item): item is SiteCopyTimelineEntry => Boolean(item && item.role));
@@ -278,10 +284,13 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     aboutResumeUrl: normalizeString(target.aboutResumeUrl, siteCopyDefaults.aboutResumeUrl),
     aboutDesignResumeUrl: normalizeString(target.aboutDesignResumeUrl, siteCopyDefaults.aboutDesignResumeUrl),
     navLinks: Array.isArray(target.navLinks) && target.navLinks.length > 0
-      ? target.navLinks.map((item: any) => ({
-          name: normalizeString(item.name, ""),
-          path: normalizeString(item.path, "/"),
-        })).filter((item: any) => item.name && item.path)
+      ? target.navLinks.map((item: unknown) => {
+          const entry = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
+          return {
+            name: normalizeString(entry.name, ""),
+            path: normalizeString(entry.path, "/"),
+          };
+        }).filter((item) => item.name && item.path)
       : siteCopyDefaults.navLinks,
     preloaderText: normalizeString(target.preloaderText, siteCopyDefaults.preloaderText),
     homeBackgroundImage: normalizeString(target.homeBackgroundImage, siteCopyDefaults.homeBackgroundImage),
@@ -302,7 +311,7 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     seoDescription: normalizeString(target.seoDescription, siteCopyDefaults.seoDescription),
     seoTwitterHandle: normalizeString(target.seoTwitterHandle, siteCopyDefaults.seoTwitterHandle),
     seoKeywords: Array.isArray(target.seoKeywords) && target.seoKeywords.length > 0
-      ? target.seoKeywords.map((k: any) => normalizeString(k, ""))
+      ? target.seoKeywords.map((k: unknown) => normalizeString(k, ""))
       : siteCopyDefaults.seoKeywords,
     seoOgImageAlt: normalizeString(target.seoOgImageAlt, siteCopyDefaults.seoOgImageAlt),
     seoJobTitle: normalizeString(target.seoJobTitle, siteCopyDefaults.seoJobTitle),
@@ -310,10 +319,10 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     seoEducation: normalizeString(target.seoEducation, siteCopyDefaults.seoEducation),
     seoPhone: normalizeString(target.seoPhone, siteCopyDefaults.seoPhone),
     seoKnowsAbout: Array.isArray(target.seoKnowsAbout) && target.seoKnowsAbout.length > 0
-      ? target.seoKnowsAbout.map((k: any) => normalizeString(k, ""))
+      ? target.seoKnowsAbout.map((k: unknown) => normalizeString(k, ""))
       : siteCopyDefaults.seoKnowsAbout,
     seoKnowsLanguage: Array.isArray(target.seoKnowsLanguage) && target.seoKnowsLanguage.length > 0
-      ? target.seoKnowsLanguage.map((k: any) => normalizeString(k, ""))
+      ? target.seoKnowsLanguage.map((k: unknown) => normalizeString(k, ""))
       : siteCopyDefaults.seoKnowsLanguage,
     seoProfileImage: normalizeString(target.seoProfileImage, siteCopyDefaults.seoProfileImage),
   };

@@ -52,7 +52,7 @@ export async function GET() {
     let totalSlotsCount = 0;
 
     for (const [date, dailySlots] of Object.entries(slots)) {
-      const arr = dailySlots as any[];
+      const arr = Array.isArray(dailySlots) ? dailySlots : [];
       if (arr && arr.length > 0) {
         totalSlotsCount += arr.length;
         if (!firstAvailableDate) {
@@ -81,7 +81,7 @@ export async function GET() {
       message: "Fully booked right now",
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     // This endpoint is used for a UI hint; it should not fail the page with a 500.
     // Return a safe fallback to avoid Lighthouse console/network errors.
     const isProd = process.env.NODE_ENV === "production";
@@ -94,7 +94,7 @@ export async function GET() {
       available: true,
       message: "Available for new projects",
       note: "Availability check temporarily unavailable",
-      ...(isProd ? {} : { debug: error?.message ?? String(error) }),
+      ...(isProd ? {} : { debug: error instanceof Error ? error.message : String(error) }),
     });
   }
 }

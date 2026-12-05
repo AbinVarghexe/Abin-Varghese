@@ -1,12 +1,17 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cx } from "@/utils/cx";
+import { Input } from "@/components/base/input/input";
+import { Textarea } from "@/components/base/textarea/textarea";
+import { Button } from "@/components/base/buttons/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import {
-  AlertCircle,
-  Check,
-  Plus,
-  type LucideIcon,
-} from "lucide-react";
+  RiAddLine,
+  RiAlertLine,
+  RiArrowDownSLine,
+  RiCheckLine,
+} from "@remixicon/react";
+import type { LucideIcon } from "lucide-react";
 
 interface AdminSectionWorkspaceProps {
   sectionLabel: string;
@@ -18,55 +23,53 @@ interface AdminSectionWorkspaceProps {
 }
 
 /**
- * AdminSectionWorkspace - Unified Design System
- * Uses tokens from src/styles/globals.css (Warm Canvas Theme)
+ * AdminSectionWorkspace - BoardUI Design System
+ * Uses BoardUI semantic tokens and base primitives.
  */
 export default function AdminSectionWorkspace({
   sectionLabel,
   sectionTitle,
   sectionDescription,
   icon: Icon,
-  iconColor = "#0020d7", // Frontend Brand Blue
+  iconColor,
   children,
 }: AdminSectionWorkspaceProps) {
   return (
-    <div className="flex flex-col flex-1 min-h-full overflow-hidden rounded-[33px] border-[5px] border-[#e4e4e7] bg-white shadow-2xl shadow-black/5">
-      <div className="flex flex-col flex-1 bg-[#f7f4ef]/30">
-        {/* Header */}
-        <header className="sticky top-0 z-30 border-b border-[#e4e4e7] bg-white/90 px-8 py-8 backdrop-blur-2xl">
-          <div className="flex items-start gap-6">
-            {Icon ? (
-              <div
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-white border-2 border-[#e4e4e7] shadow-sm transition-transform hover:scale-105"
-                style={{ color: iconColor }}
-              >
-                <Icon className="h-7 w-7" strokeWidth={1.5} />
-              </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#0020d7] font-extrabold">
-                {sectionLabel}
-              </p>
-              <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-[#0b0b0c]">
-                {sectionTitle}
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-[14px] text-[#4a4a68] leading-relaxed font-medium">
-                {sectionDescription}
-              </p>
+    <div className="flex flex-col flex-1 min-h-full overflow-hidden rounded-3xl border border-border-default bg-background-primary-default shadow-sm">
+      {/* Header */}
+      <header className="border-b border-separator-border bg-background-primary-default px-6 py-6 sm:px-8">
+        <div className="flex items-start gap-4">
+          {Icon ? (
+            <div
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border-default bg-background-secondary-default shadow-xs"
+              style={iconColor ? { color: iconColor } : undefined}
+            >
+              <Icon className="size-6" strokeWidth={1.75} />
             </div>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="text-caption-1-semibold uppercase tracking-wider text-text-accent-primary">
+              {sectionLabel}
+            </p>
+            <h2 className="mt-1 text-title-1-semibold text-text-primary">
+              {sectionTitle}
+            </h2>
+            <p className="mt-1 max-w-2xl text-body-regular text-text-secondary">
+              {sectionDescription}
+            </p>
           </div>
-        </header>
-
-        {/* Content Container */}
-        <div className="flex-1 space-y-12 p-8 lg:p-12 pb-32 bg-[#f7f4ef]">
-          {children}
         </div>
+      </header>
+
+      {/* Content Container */}
+      <div className="flex-1 space-y-8 bg-background-secondary-default/40 p-6 sm:p-8 pb-24">
+        {children}
       </div>
     </div>
   );
 }
 
-/* ─── Reusable UI Primitives ─── */
+/* ─── Reusable UI Primitives (BoardUI-backed) ─── */
 
 export function SectionPanel({
   children,
@@ -77,8 +80,8 @@ export function SectionPanel({
 }) {
   return (
     <div
-      className={cn(
-        "rounded-[28px] border-[3px] border-[#e4e4e7] bg-white p-8 shadow-sm transition-all hover:shadow-md",
+      className={cx(
+        "rounded-2xl border border-border-default bg-background-primary-default p-6 shadow-xs transition-shadow hover:shadow-sm",
         className
       )}
     >
@@ -97,16 +100,16 @@ export function SectionTitle({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="mb-8 flex items-start gap-5">
+    <div className="mb-6 flex items-start gap-3.5">
       {TitleIcon ? (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-[#0020d7]/5 text-[#0020d7] border border-[#0020d7]/10">
-          <TitleIcon className="h-6 w-6" strokeWidth={1.5} />
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-default bg-background-secondary-default text-text-accent-primary">
+          <TitleIcon className="size-5" strokeWidth={1.75} />
         </div>
       ) : null}
       <div>
-        <h3 className="text-[18px] font-bold tracking-tight text-[#0b0b0c]">{title}</h3>
+        <h3 className="text-title-3-semibold text-text-primary">{title}</h3>
         {copy ? (
-          <p className="mt-1 text-[13px] text-[#4a4a68] leading-relaxed font-medium">{copy}</p>
+          <p className="mt-0.5 text-body-regular text-text-secondary">{copy}</p>
         ) : null}
       </div>
     </div>
@@ -133,20 +136,16 @@ export function Field({
   icon?: LucideIcon;
 }) {
   return (
-    <label className={`block space-y-2.5 text-[13px] ${className}`}>
-      <span className="text-[#4a4a68] font-bold ml-1 tracking-tight flex items-center gap-2">
-        {FieldIcon && <FieldIcon size={14} className="text-[#0020d7]" />}
-        {label}
-      </span>
-      <input
-        type={type}
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        placeholder={placeholder}
-        className="w-full rounded-[18px] border-2 border-[#e4e4e7] bg-white px-5 py-4 text-[14px] text-[#0b0b0c] font-medium outline-none transition-all placeholder:text-[#c1c1c1] focus:border-[#0020d7] focus:ring-4 focus:ring-[#0020d7]/5 shadow-sm"
-      />
-    </label>
+    <Input
+      label={label}
+      type={type}
+      value={value || ""}
+      onChange={onChange}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      leadingIcon={FieldIcon}
+      className={className}
+    />
   );
 }
 
@@ -157,7 +156,7 @@ export function TextareaField({
   className = "",
   rows = 4,
   placeholder,
-  icon: AreaIcon,
+  icon: _AreaIcon,
 }: {
   label: string;
   value: string;
@@ -167,20 +166,16 @@ export function TextareaField({
   placeholder?: string;
   icon?: LucideIcon;
 }) {
+  void _AreaIcon;
   return (
-    <label className={`block space-y-2.5 text-[13px] ${className}`}>
-      <span className="text-[#4a4a68] font-bold ml-1 tracking-tight flex items-center gap-2">
-        {AreaIcon && <AreaIcon size={14} className="text-[#0020d7]" />}
-        {label}
-      </span>
-      <textarea
-        rows={rows}
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full resize-y rounded-[22px] border-2 border-[#e4e4e7] bg-white px-5 py-4.5 text-[14px] text-[#0b0b0c] font-medium outline-none transition-all placeholder:text-[#c1c1c1] focus:border-[#0020d7] focus:ring-4 focus:ring-[#0020d7]/5 shadow-sm"
-      />
-    </label>
+    <Textarea
+      label={label}
+      rows={rows}
+      value={value || ""}
+      onChange={onChange}
+      placeholder={placeholder}
+      className={className}
+    />
   );
 }
 
@@ -198,13 +193,13 @@ export function SelectField({
   className?: string;
 }) {
   return (
-    <label className={`block space-y-2.5 text-[13px] ${className}`}>
-      <span className="text-[#4a4a68] font-bold ml-1">{label}</span>
+    <label className={cx("flex flex-col gap-1.5 text-body-medium", className)}>
+      <span className="text-body-medium text-text-primary">{label}</span>
       <div className="relative">
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full appearance-none rounded-[18px] border-2 border-[#e4e4e7] bg-white px-5 py-3.5 text-[14px] text-[#0b0b0c] font-medium outline-none transition-all focus:border-[#0020d7] focus:ring-4 focus:ring-[#0020d7]/5"
+          className="h-9 w-full appearance-none rounded-2lg border border-border-default bg-background-tertiary-default px-3 pe-8 text-body-medium text-text-primary outline-none transition-[background-color,box-shadow] focus:ring-2 focus:ring-border-focus-ring"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -212,11 +207,10 @@ export function SelectField({
             </option>
           ))}
         </select>
-        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-5 text-[#4a4a68]">
-          <svg className="h-5 w-5 fill-current" viewBox="0 0 20 20">
-            <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-          </svg>
-        </div>
+        <RiArrowDownSLine
+          className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-secondary"
+          aria-hidden
+        />
       </div>
     </label>
   );
@@ -235,19 +229,24 @@ export function TinyButton({
   disabled?: boolean;
   className?: string;
 }) {
-  const classes = {
-    default:
-      "rounded-full border-2 border-[#e4e4e7] bg-white px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#4a4a68] hover:bg-[#f7f4ef] transition-all active:scale-95",
-    danger:
-      "rounded-full border-2 border-[#ff3b30]/20 bg-[#ff3b30]/5 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#ff3b30] hover:bg-[#ff3b30]/10 transition-all active:scale-95",
-    primary:
-      "rounded-full border-2 border-[#0020d7]/20 bg-[#0020d7]/5 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#0020d7] hover:bg-[#0020d7]/10 transition-all active:scale-95",
-  };
+  const mappedVariant =
+    variant === "danger"
+      ? "danger"
+      : variant === "primary"
+        ? "primary"
+        : "secondary";
 
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`${classes[variant]} ${className}`}>
+    <Button
+      type="button"
+      size="small"
+      variant={mappedVariant}
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+    >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -264,19 +263,17 @@ export function ActionButton({
   className?: string;
   variant?: "primary" | "secondary" | "danger";
 }) {
-  const classes = {
-    primary:
-      "inline-flex items-center justify-center gap-2 rounded-full bg-[#0020d7] px-6 py-2.5 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-lg shadow-[#0020d7]/20 hover:scale-105 hover:bg-[#001bb0] disabled:opacity-50 transition-all active:scale-95",
-    secondary:
-      "inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#929292] bg-white px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-widest text-[#0b0b0c] hover:bg-[#f7f4ef] transition-all active:scale-95",
-    danger:
-      "inline-flex items-center justify-center gap-2 rounded-full bg-[#ff3b30] px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-lg shadow-[#ff3b30]/20 hover:bg-[#e03126] transition-all active:scale-95",
-  };
-
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`${classes[variant]} ${className}`}>
+    <Button
+      type="button"
+      size="medium"
+      variant={variant}
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+    >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -307,51 +304,79 @@ export function ListEditor<T>({
   };
 
   return (
-    <div className="mt-10 rounded-[33px] border-[3px] border-[#e4e4e7] bg-[#f7f4ef]/50 p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
+    <div className="mt-6 rounded-2xl border border-border-default bg-background-secondary-default/60 p-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           {TitleIcon ? (
-            <div className="h-10 w-10 rounded-[14px] bg-white border-2 border-[#e4e4e7] flex items-center justify-center text-[#4a4a68]">
-              <TitleIcon size={20} strokeWidth={2} />
+            <div className="flex size-9 items-center justify-center rounded-xl border border-border-default bg-background-primary-default text-foreground-icon-secondary">
+              <TitleIcon className="size-4" strokeWidth={2} />
             </div>
           ) : null}
-          <h4 className="text-[16px] font-extrabold text-[#0b0b0c] tracking-tight">{title}</h4>
+          <h4 className="text-title-3-semibold text-text-primary">{title}</h4>
         </div>
-        <TinyButton variant="primary" onClick={onAdd}>{addLabel}</TinyButton>
+        <Button
+          type="button"
+          size="small"
+          variant="primary"
+          leadingIcon={RiAddLine}
+          onClick={onAdd}
+        >
+          {addLabel}
+        </Button>
       </div>
-      <div className={cn("grid grid-cols-1 gap-8", gridClasses[columns])}>
+      <div className={cx("grid grid-cols-1 gap-6", gridClasses[columns])}>
         {items.map((item, index) => (
           <div
             key={index}
-            className="flex flex-col rounded-[40px] border-[3px] border-[#e4e4e7] bg-white shadow-sm group hover:shadow-xl hover:border-[#0020d7]/10 transition-all overflow-hidden"
+            className="flex flex-col overflow-hidden rounded-2xl border border-border-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm"
           >
-            <div className="flex-1 p-8">
-               {renderItem(item, index)}
-            </div>
-            
-            <div className="p-6 bg-[#f7f4ef]/30 border-t-2 border-[#f7f4ef] flex flex-wrap justify-end gap-3">
+            <div className="flex-1 p-6">{renderItem(item, index)}</div>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border bg-background-secondary-default/40 px-6 py-4">
               {onMove ? (
                 <>
-                  <TinyButton onClick={() => onMove(index, -1)}>Move Up</TinyButton>
-                  <TinyButton onClick={() => onMove(index, 1)}>Move Down</TinyButton>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="secondary"
+                    onClick={() => onMove(index, -1)}
+                  >
+                    Move Up
+                  </Button>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="secondary"
+                    onClick={() => onMove(index, 1)}
+                  >
+                    Move Down
+                  </Button>
                 </>
               ) : null}
-              <TinyButton variant="danger" onClick={() => onRemove(index)}>
+              <Button
+                type="button"
+                size="small"
+                variant="danger"
+                onClick={() => onRemove(index)}
+              >
                 Remove Entry
-              </TinyButton>
+              </Button>
             </div>
           </div>
         ))}
-        
+
         {/* Visual Add Card */}
-        <button 
+        <button
+          type="button"
           onClick={onAdd}
-          className="min-h-[300px] py-10 rounded-[40px] border-[3px] border-dashed border-[#e4e4e7] bg-white/50 hover:bg-white hover:border-[#0020d7]/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
+          className="group flex min-h-[240px] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-default bg-background-primary-default/50 py-8 transition-colors hover:border-border-focus-ring hover:bg-background-primary-default"
         >
-           <div className="h-14 w-14 rounded-full bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white transition-all duration-300">
-              <Plus size={28} strokeWidth={3} />
-           </div>
-           <span className="text-[14px] font-extrabold text-[#4a4a68] uppercase tracking-widest group-hover:text-[#0b0b0c] transition-colors">{addLabel}</span>
+          <div className="flex size-12 items-center justify-center rounded-full bg-background-secondary-default text-foreground-icon-secondary transition-colors group-hover:bg-accent-500 group-hover:text-white">
+            <RiAddLine className="size-6" aria-hidden />
+          </div>
+          <span className="text-body-medium text-text-secondary transition-colors group-hover:text-text-primary">
+            {addLabel}
+          </span>
         </button>
       </div>
     </div>
@@ -365,20 +390,22 @@ export function StatusBadge({
   status: "success" | "error" | "warning" | "info";
   children: React.ReactNode;
 }) {
-  const classes = {
-    success: "bg-[#34c759]/10 text-[#34c759] border-[#34c759]/30",
-    error: "bg-[#ff3b30]/10 text-[#ff3b30] border-[#ff3b30]/30",
-    warning: "bg-[#ff9500]/10 text-[#ff9500] border-[#ff9500]/30",
-    info: "bg-[#0020d7]/10 text-[#0020d7] border-[#0020d7]/30",
+  const colorMap: Record<"success" | "error" | "warning" | "info", ChipColor> = {
+    success: "lime",
+    error: "rose",
+    warning: "yellow",
+    info: "blue",
   };
 
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-1 text-[11px] font-extrabold uppercase tracking-wider ${classes[status]}`}
-    >
-      {status === "success" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <AlertCircle className="h-3.5 w-3.5" strokeWidth={3} />}
+    <Chip variant="caption" color={colorMap[status]} className="gap-1.5">
+      {status === "success" ? (
+        <RiCheckLine className="size-3.5" aria-hidden />
+      ) : (
+        <RiAlertLine className="size-3.5" aria-hidden />
+      )}
       {children}
-    </span>
+    </Chip>
   );
 }
 

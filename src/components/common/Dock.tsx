@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion as m, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { motion as m, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LucideIcon } from 'lucide-react';
@@ -17,133 +17,158 @@ interface DockProps {
   className?: string;
 }
 
+const SECTION_IDS = ['act-01', 'act-02', 'projects', 'about-me', 'contact'] as const;
+
+function extractSectionId(link: string): string | null {
+  const hashIndex = link.indexOf('#');
+  if (hashIndex === -1) return null;
+  return link.slice(hashIndex + 1) || null;
+}
+
 export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
   const pathname = usePathname();
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  
-  // Determine active index based on current pathname
-  const activeIndex = items.findIndex(item => item.link === pathname);
-  
-  // Create a reference to force usage of motion import
-  const MotionDiv = m.div;
+  const reduceMotion = useReducedMotion();
+  const [activeSection, setActiveSection] = useState<string>('act-01');
+
+  useEffect(() => {
+    if (pathname !== '/') return;
+
+    let rafId = 0;
+    const updateActiveSection = () => {
+      rafId = 0;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
+      if (atBottom && document.getElementById('contact')) {
+        setActiveSection('contact');
+        return;
+      }
+
+      const triggerY = window.innerHeight * 0.38;
+      let current: string = SECTION_IDS[0];
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [pathname]);
+
+  const activeIndex = items.findIndex((item) => {
+    if (pathname === '/') {
+      const sectionId = extractSectionId(item.link);
+      return sectionId ? sectionId === activeSection : false;
+    }
+    return item.link === pathname;
+  });
+
+  const handleNavigate = (e: React.MouseEvent<HTMLAnchorElement>, link: string) => {
+    if (pathname !== '/') return;
+    const sectionId = extractSectionId(link);
+    if (!sectionId) return;
+    const target = document.getElementById(sectionId);
+    if (target) {
+      e.preventDefault();
+      setActiveSection(sectionId);
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      window.history.replaceState(null, '', `/#${sectionId}`);
+    }
+  };
 
   return (
-    <div className={`fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 ${className}`}>
-      <MotionDiv
-        className="flex items-center justify-center gap-4 px-6! py-3! rounded-lg shadow-lg p-4!"
-        initial={{ 
-          y: 100, 
-          opacity: 0,
-          borderWidth: '1px',
-          borderColor: 'rgba(0, 0, 0, 0.1)',
-        }}
-        animate={{ 
-          y: 0, 
-          opacity: 1,
-          borderWidth: '1px',
-          borderColor: 'rgba(0, 0, 0, 0.1)',
-        }}
-        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+    <nav
+      aria-label="Mobile navigation"
+      className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 ${className}`}
+    >
+      <m.div
+        className="flex items-center justify-center gap-1 rounded-full border border-black/10 px-2 py-1.5 shadow-[0_12px_36px_-8px_rgba(11,11,12,0.2)]"
+        initial={reduceMotion ? false : { y: 80, opacity: 0, scale: 0.92 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 28, delay: 0.15 }}
         style={{
-          borderStyle: 'solid',
-          backgroundColor: 'rgba(236, 236, 236, 0.7)',
-          backdropFilter: 'blur(16px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+          backgroundColor: 'rgba(244, 244, 246, 0.82)',
+          backdropFilter: 'blur(18px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(180%)',
         }}
       >
         {items.map((item, i) => (
-          <DockIcon 
+          <DockIcon
             key={item.name}
             item={item}
             isActive={activeIndex === i}
-            isHovered={hoveredIndex === i}
-            onHover={() => setHoveredIndex(i)}
-            onLeave={() => setHoveredIndex(null)}
+            reduceMotion={Boolean(reduceMotion)}
+            onNavigate={(e) => handleNavigate(e, item.link)}
           />
         ))}
-      </MotionDiv>
-    </div>
+      </m.div>
+    </nav>
   );
 };
 
 interface DockIconProps {
   item: DockItem;
   isActive: boolean;
-  isHovered: boolean;
-  onHover: () => void;
-  onLeave: () => void;
+  reduceMotion: boolean;
+  onNavigate: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
-const DockIcon: React.FC<DockIconProps> = ({ 
-  item, 
-  isActive, 
-  isHovered, 
-  onHover, 
-  onLeave 
+const DockIcon: React.FC<DockIconProps> = ({
+  item,
+  isActive,
+  reduceMotion,
+  onNavigate,
 }) => {
-  // Scale animation based on whether the icon is hovered or active
-  const iconScale = isHovered ? 1.4 : isActive ? 1.2 : 1;
-  
-  const activeColor = '#111827';
-  const inactiveColor = '#6b7280';
-  const indicatorColor = '#111827';
-  
-  // Use m instead of motion
-  const MotionDiv = m.div;
-  const MotionSpan = m.span;
-  
   return (
-    <Link href={item.link}>
-      <MotionDiv
-        className="relative flex flex-col items-center justify-center p-2"
-        onMouseEnter={onHover}
-        onMouseLeave={onLeave}
-        whileTap={{ scale: 0.95 }}
+    <Link
+      href={item.link}
+      onClick={onNavigate}
+      aria-label={item.name}
+      aria-current={isActive ? 'page' : undefined}
+      className="relative flex min-h-11 min-w-[54px] flex-col items-center justify-center rounded-full px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
+    >
+      {isActive && (
+        <m.span
+          layoutId="dock-active-pill"
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 30 }}
+          className="absolute inset-0 rounded-full bg-[#0b0b0c] shadow-[0_4px_14px_rgba(11,11,12,0.24)]"
+        />
+      )}
+
+      <m.div
+        className="relative z-10 flex flex-col items-center justify-center gap-0.5"
+        whileTap={reduceMotion ? undefined : { scale: 0.9 }}
+        animate={reduceMotion ? undefined : { scale: isActive ? 1.04 : 1 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 22 }}
       >
-        <AnimatePresence>
-          {isHovered && (
-            <MotionSpan
-              className="absolute -top-10 text-xs font-medium whitespace-nowrap"
-              style={{ color: activeColor }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 5 }}
-              transition={{ duration: 0.2 }}
-            >
-              {item.name}
-            </MotionSpan>
-          )}
-        </AnimatePresence>
-        
-        <MotionDiv
-          className="flex items-center justify-center"
-          animate={{ scale: iconScale }}
-          transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-        >
-          {item.icon ? (
-            <item.icon 
-              className="w-5 h-5" 
-              style={{ color: isActive ? activeColor : inactiveColor }}
-            />
-          ) : (
-            <span 
-              className="text-sm font-medium"
-              style={{ color: isActive ? activeColor : inactiveColor }}
-            >
-              {item.name.charAt(0)}
-            </span>
-          )}
-        </MotionDiv>
-        
-        {isActive && (
-          <MotionDiv
-            className="absolute -bottom-1 w-1.5 h-1.5 rounded-full"
-            style={{ backgroundColor: indicatorColor }}
-            layoutId="dock-indicator"
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+        {item.icon ? (
+          <item.icon
+            className="h-4 w-4 transition-colors duration-200"
+            style={{ color: isActive ? '#ffffff' : '#3f3f46' }}
+            strokeWidth={isActive ? 2.15 : 1.8}
           />
-        )}
-      </MotionDiv>
+        ) : null}
+        <span
+          className="text-[10px] font-medium leading-none tracking-tight transition-colors duration-200"
+          style={{ color: isActive ? '#ffffff' : '#3f3f46' }}
+        >
+          {item.name}
+        </span>
+      </m.div>
     </Link>
   );
 };

@@ -5,7 +5,25 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import AdminSectionWorkspace, { SectionPanel, SectionTitle, Field, TextareaField, SelectField, ActionButton, TinyButton, StatusBadge } from "@/components/admin/AdminSectionWorkspace";
 import { uploadToStorage } from "@/lib/supabase";
 import { Upload as UploadIcon, X as XIcon, Loader2, Sparkles, Pencil, AlertCircle, FolderKanban, Code, Palette, Github, Link2, ExternalLink, Trash2, Eye, EyeOff, Save, RefreshCw, Plus, FileText, Type, AlignLeft, Globe, Monitor, Box, PlayCircle } from "lucide-react";
-import { IconBrandBehance } from "@tabler/icons-react";
+const IconBrandBehance = (({ size = 20, className = "", ...props }: { size?: number | string; className?: string } & React.SVGProps<SVGSVGElement>) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M3 18v-12h4.5a3 3 0 0 1 0 6a3 3 0 0 1 0 6h-4.5" />
+    <path d="M3 12h4.5" />
+    <path d="M14 13h7a3.5 3.5 0 0 0 -7 0v2a3.5 3.5 0 0 0 6.64 1.5" />
+    <path d="M16 6h3" />
+  </svg>
+)) as unknown as LucideIcon;
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAdmin } from "@/components/admin/AdminContext";
@@ -175,7 +193,7 @@ export default function AdminProjectsPage() {
       const response = await fetch("/api/admin/github-repos", { cache: "no-store" });
       if (!response.ok) throw new Error("Failed to load GitHub repositories.");
       const data = await response.json();
-      setGithubRepos((data.repos || []).map((repo: any) => ({
+      setGithubRepos((data.repos || []).map((repo: GithubRepoAdminItem) => ({
         ...repo,
         draftImageUrl: repo.image_url || "",
         isSaving: false,
@@ -499,7 +517,7 @@ export default function AdminProjectsPage() {
                 key={tab.id}
                 onClick={() => {
                   setActiveSubTab(tab.id);
-                  resetForm(activeMainTab, (tab as any).category);
+                  resetForm(activeMainTab, "category" in tab && typeof tab.category === "string" ? tab.category : undefined);
                 }}
                 className={`flex items-center gap-2.5 px-6 py-3 rounded-[24px] text-[12px] font-bold transition-all ${
                   active 
@@ -526,13 +544,13 @@ export default function AdminProjectsPage() {
               { id: "PINTEREST", label: "Pinterest", icon: Palette },
             ].map((cat) => {
               const active = activeGraphicCategory === cat.id;
-              const Icon = cat.icon as any;
+              const Icon = cat.icon;
               return (
                 <button
                   key={cat.id}
                   onClick={() => {
-                    setActiveGraphicCategory(cat.id as any);
-                    resetForm("designing", "Graphic Design", cat.id as any);
+                    setActiveGraphicCategory(cat.id as "BEHANCE" | "PINTEREST");
+                    resetForm("designing", "Graphic Design", cat.id as "BEHANCE" | "PINTEREST");
                   }}
                   className={`flex items-center gap-2 px-5 py-2 rounded-full text-[11px] font-extrabold uppercase tracking-widest transition-all ${
                     active 
@@ -834,7 +852,7 @@ export default function AdminProjectsPage() {
                                 <SelectField
                                   label="Type"
                                   value={form.mediaType}
-                                  onChange={(v) => setForm({ ...form, mediaType: v as any })}
+                                  onChange={(v) => setForm({ ...form, mediaType: v as ProjectForm["mediaType"] })}
                                   options={[
                                     { label: "Image", value: "IMAGE" },
                                     { label: "Video", value: "VIDEO" },

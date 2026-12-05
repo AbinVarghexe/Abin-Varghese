@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { defaultOgImage, siteConfig, siteUrl } from "@/seo/config";
 
-const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+/** Public Search Console token for https://www.abinvarghese.app/; it ships in the page source. */
+const DEFAULT_GOOGLE_SITE_VERIFICATION = "1C8Mj24YsSwMGwPFZpFJGd0MZRNAL9ezoZ4QUi7KAa4";
+const googleSiteVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || DEFAULT_GOOGLE_SITE_VERIFICATION;
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -53,12 +56,6 @@ export const metadata: Metadata = {
   creator: siteConfig.creator,
   publisher: siteConfig.creator,
   category: "portfolio",
-  alternates: {
-    canonical: "/",
-    languages: {
-      "en-IN": "/",
-    },
-  },
   icons: {
     icon: [
       { url: "/Logo.svg", type: "image/svg+xml" },
@@ -108,12 +105,5 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  verification: googleSiteVerification
-    ? { google: googleSiteVerification }
-    : undefined,
-  other: {
-    // AI-crawlers — explicit allow
-    "Googlebot-News": "noindex",
-    "X-Robots-Tag": "index, follow",
-  },
+  verification: { google: googleSiteVerification },
 };

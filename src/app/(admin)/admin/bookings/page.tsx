@@ -26,8 +26,20 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
+interface CalBooking {
+  id?: string | number;
+  uid?: string;
+  title?: string;
+  startTime: string;
+  endTime?: string;
+  meetingUrl?: string;
+  videoCallUrl?: string;
+  attendees?: Array<{ name?: string; email?: string }>;
+  status?: string;
+}
+
 export default function AdminBookingsPage() {
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<CalBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -161,7 +173,7 @@ export default function AdminBookingsPage() {
                     <p className="text-[14px] text-[#4a4a68] mt-1.5 font-medium">No upcoming transmissions detected in the current cycle.</p>
                   </motion.div>
                 ) : (
-                  bookings.map((booking: any) => {
+                  bookings.map((booking: CalBooking) => {
                     const date = new Date(booking.startTime).toLocaleDateString("en-US", {
                       weekday: 'long', month: 'short', day: 'numeric'
                     });

@@ -1,41 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import "@/styles/admin.css"; // Import isolated admin styles
+import "@/styles/admin.css";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  FileCode2,
-  FolderKanban,
-  Home,
-  Layers3,
-  LayoutDashboard,
-  LogOut,
-  Mail,
-  User,
-  Save,
-} from "lucide-react";
+  RiCalendarLine,
+  RiDashboardLine,
+  RiDatabase2Line,
+  RiExternalLinkLine,
+  RiFileTextLine,
+  RiFolderLine,
+  RiHomeLine,
+  RiLogoutBoxRLine,
+  RiMailLine,
+  RiMenuLine,
+  RiSave3Line,
+  RiSparklingLine,
+  RiStackLine,
+  RiUserSmileLine,
+} from "@remixicon/react";
 import { useMemo, useState } from "react";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { AdminProvider, useAdmin } from "./AdminContext";
+import {
+  DashboardSidebar,
+  type DashboardNavItem,
+} from "@/components/application/dashboard/dashboard-sidebar";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { cx } from "@/utils/cx";
 
-const navItems = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard, color: "text-[#007aff]", bg: "bg-[#007aff]/5" },
-  { href: "/admin/home", label: "Home", icon: Home, color: "text-[#ff9500]", bg: "bg-[#ff9500]/5" },
-  { href: "/admin/about", label: "About", icon: User, color: "text-[#ff3b30]", bg: "bg-[#ff3b30]/5" },
-  { href: "/admin/projects", label: "Project Section", icon: FolderKanban, color: "text-[#af52de]", bg: "bg-[#af52de]/5" },
-  { href: "/admin/services", label: "Service Section", icon: Layers3, color: "text-[#34c759]", bg: "bg-[#34c759]/5" },
-  { href: "/admin/contact", label: "Contact", icon: Mail, color: "text-[#ff2d55]", bg: "bg-[#ff2d55]/5" },
-  { href: "/admin/import", label: "Import Section", icon: Database, color: "text-[#5856d6]", bg: "bg-[#5856d6]/5" },
+const ADMIN_NAV_ITEMS: DashboardNavItem[] = [
+  { key: "overview", label: "Overview", icon: RiDashboardLine, href: "/admin" },
+  { key: "home", label: "Home", icon: RiHomeLine, href: "/admin/home" },
+  { key: "about", label: "About", icon: RiUserSmileLine, href: "/admin/about" },
+  { key: "projects", label: "Projects", icon: RiFolderLine, href: "/admin/projects" },
+  { key: "services", label: "Services", icon: RiStackLine, href: "/admin/services" },
+  { key: "contact", label: "Contact", icon: RiMailLine, href: "/admin/contact" },
+  { key: "bookings", label: "Bookings", icon: RiCalendarLine, href: "/admin/bookings" },
+  { key: "content", label: "Site Copy", icon: RiFileTextLine, href: "/admin/content" },
+  { key: "jarvis", label: "Jarvis AI", icon: RiSparklingLine, href: "/admin/jarvis" },
+  { key: "import", label: "Import / Export", icon: RiDatabase2Line, href: "/admin/import" },
 ];
 
-export default function AdminShell({ 
+export default function AdminShell({
   children,
-  user
-}: { 
+  user,
+}: {
   children: React.ReactNode;
   user?: SupabaseUser;
 }) {
@@ -46,26 +59,27 @@ export default function AdminShell({
   );
 }
 
-function AdminShellContent({ 
+function AdminShellContent({
   children,
-  user
-}: { 
+  user,
+}: {
   children: React.ReactNode;
   user?: SupabaseUser;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true); // Default expanded for better productivity
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { saveAction, isSaving, statusText } = useAdmin();
 
-  const activeHref = useMemo(() => {
+  const activeItem = useMemo(() => {
     if (pathname === "/admin") {
-      return "/admin";
+      return ADMIN_NAV_ITEMS[0];
     }
-
-    const found = navItems.find((item) => pathname.startsWith(item.href) && item.href !== "/admin");
-    return found?.href ?? "/admin";
+    return (
+      ADMIN_NAV_ITEMS.find(
+        (item) => item.href && item.href !== "/admin" && pathname.startsWith(item.href)
+      ) ?? ADMIN_NAV_ITEMS[0]
+    );
   }, [pathname]);
 
   const handleSignOut = async () => {
@@ -81,149 +95,136 @@ function AdminShellContent({
   };
 
   if (pathname.startsWith("/admin/login")) {
-    return <div className="admin-theme">{children}</div>;
+    return <div className="admin-theme min-h-screen bg-background-full">{children}</div>;
   }
 
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.email?.split("@")[0] ||
+    "Admin";
+  const initials = displayName.slice(0, 2).toUpperCase();
+
   return (
-    <div className="admin-theme flex h-screen bg-[#f5f5f7] text-[#1d1d1f] font-sans overflow-hidden">
-      {/* Sidebar */}
-      <aside
-        className={`${isSidebarExpanded ? "w-64" : "w-[80px]"} h-screen bg-white/80 border-r border-black/5 flex flex-col relative z-20 transition-all duration-300 ease-in-out shrink-0 backdrop-blur-xl`}
-      >
-        {/* Header/Logo */}
-        <div
-          className={`p-6 flex items-center ${
-            isSidebarExpanded ? "justify-between" : "justify-center"
-          }`}
-        >
-          {isSidebarExpanded ? (
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-black rounded-[10px] flex items-center justify-center shadow-sm shrink-0">
-                <FileCode2 className="w-5 h-5 text-white" />
-              </div>
-              <div className="overflow-hidden">
-                <h1 className="text-[#1d1d1f] font-bold tracking-tight truncate text-[13px] uppercase">Studio</h1>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#34c759] shadow-[0_0_8px_rgba(52,199,89,0.5)]" />
-                  <span className="text-[10px] text-[#86868b] font-medium tracking-wide uppercase truncate">
-                    Editing
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="w-9 h-9 bg-black rounded-[10px] flex items-center justify-center shadow-sm shrink-0">
-              <FileCode2 className="w-5 h-5 text-white" />
-            </div>
-          )}
+    <div className="admin-theme flex h-screen w-full overflow-hidden bg-background-full text-text-primary font-sans">
+      {/* Desktop BoardUI Sidebar */}
+      <div className="hidden lg:flex h-full p-3 pe-0 shrink-0">
+        <DashboardSidebar
+          items={ADMIN_NAV_ITEMS}
+          selected={activeItem.key}
+          showThemeToggle
+          showFooterActions={false}
+        />
+      </div>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative z-10 h-full p-3">
+            <DashboardSidebar
+              mobile
+              onClose={() => setMobileMenuOpen(false)}
+              items={ADMIN_NAV_ITEMS}
+              selected={activeItem.key}
+              showThemeToggle
+              showFooterActions={false}
+            />
+          </div>
         </div>
+      )}
 
-        {/* Navigation */}
-        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 no-scrollbar">
-          {navItems.map((item) => {
-            const active = activeHref === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={!isSidebarExpanded ? item.label : undefined}
-                className={`w-full flex items-center ${isSidebarExpanded ? "gap-3 px-3" : "justify-center px-0"} py-2 rounded-lg transition-all duration-200 group ${
-                  active
-                    ? `bg-white border border-black/[0.03] shadow-sm relative text-[#1d1d1f]`
-                    : "hover:bg-black/[0.03] text-[#86868b] hover:text-[#1d1d1f]"
-                }`}
-              >
-                <div className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${active ? item.bg : "bg-transparent"}`}>
-                  <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? item.color : "text-[#86868b] group-hover:text-[#1d1d1f]"}`} strokeWidth={active ? 2 : 1.5} />
-                </div>
-                {isSidebarExpanded ? (
-                  <span className={`text-[13px] font-medium whitespace-nowrap truncate`}>{item.label}</span>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="px-4 py-4 border-t border-black/[0.05] space-y-1">
-          <button
-            type="button"
-            onClick={() => setIsSidebarExpanded((current) => !current)}
-            className={`w-full flex items-center ${isSidebarExpanded ? "justify-start px-3 gap-3" : "justify-center px-0"} py-2 rounded-lg text-[#86868b] hover:bg-black/[0.03] hover:text-[#1d1d1f] transition-all`}
-            title={isSidebarExpanded ? "Collapse" : "Expand"}
-          >
-            {isSidebarExpanded ? <ChevronLeft className="w-[18px] h-[18px]" /> : <ChevronRight className="w-[18px] h-[18px]" />}
-            {isSidebarExpanded && <span className="text-[13px] font-medium">Collapse</span>}
-          </button>
-          
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={isLoggingOut}
-            className={`w-full flex items-center ${isSidebarExpanded ? "justify-start px-3 gap-3" : "justify-center px-0"} py-2 rounded-lg text-[#86868b] hover:bg-[#ff3b30]/5 hover:text-[#ff3b30] transition-all disabled:opacity-50`}
-            title="Log Out"
-          >
-            <LogOut className={`w-[18px] h-[18px] ${isLoggingOut ? "animate-pulse" : ""}`} />
-            {isSidebarExpanded && <span className="text-[13px] font-medium">Logout</span>}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
+      {/* Main Content Area */}
       <main className="relative min-w-0 flex-1 h-screen overflow-y-auto overflow-x-hidden flex flex-col">
         {/* Top Header */}
-        <header className="h-20 shrink-0 border-b border-black/[0.05] bg-white/60 backdrop-blur-xl flex items-center justify-between px-12 z-10 sticky top-0">
-          <div className="flex items-center gap-4 flex-1">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-default bg-background-primary-default/85 px-4 sm:px-8 backdrop-blur-xl">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button
+              variant="secondary"
+              size="small"
+              iconOnly
+              leadingIcon={RiMenuLine}
+              aria-label="Open navigation menu"
+              className="lg:hidden"
+              onClick={() => setMobileMenuOpen(true)}
+            />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-title-3-semibold text-text-primary truncate">
+                {activeItem.label}
+              </span>
+              <Link
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cx(
+                  "hidden sm:inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption-1-medium",
+                  "text-text-secondary hover:text-text-primary hover:bg-background-secondary-hover transition-colors"
+                )}
+              >
+                <span>View Site</span>
+                <RiExternalLinkLine className="size-3.5" aria-hidden />
+              </Link>
+            </div>
           </div>
-          
-          <div className="flex items-center gap-6">
+
+          <div className="flex items-center gap-3 shrink-0">
             {saveAction && (
-              <div className="flex items-center gap-4 bg-white/50 border border-black/[0.05] rounded-full px-4 py-1.5 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className={`h-2 w-2 rounded-full ${isSaving ? "bg-[#007aff] animate-pulse shadow-[0_0_8px_rgba(0,122,255,0.4)]" : "bg-[#34c759] shadow-[0_0_8px_rgba(52,199,89,0.4)]"}`} />
-                  <p className="text-[11px] font-bold text-[#1d1d1f] uppercase tracking-widest opacity-80">
-                    {statusText}
-                  </p>
-                </div>
-                <div className="h-4 w-[1px] bg-black/[0.1] mx-1" />
-                <button 
-                  onClick={() => saveAction()}
+              <div className="flex items-center gap-2.5">
+                <Chip
+                  variant="caption"
+                  color={isSaving ? "blue" : "lime"}
+                  className="hidden sm:inline-flex"
+                >
+                  {statusText}
+                </Chip>
+                <Button
+                  variant="primary"
+                  size="medium"
+                  leadingIcon={RiSave3Line}
                   disabled={isSaving}
-                  className="flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#007aff] text-white text-[13px] font-bold uppercase tracking-widest hover:bg-[#0051d7] transition-all active:scale-95 disabled:opacity-50 shadow-lg shadow-[#007aff]/20"
+                  onClick={() => void saveAction()}
                 >
                   {isSaving ? "Saving..." : "Save Changes"}
-                  <Save size={16} strokeWidth={2.5} />
-                </button>
+                </Button>
               </div>
             )}
 
-            <div className="h-6 w-[1px] bg-black/[0.05] mx-1" />
+            <div className="h-5 w-px bg-separator-border hidden sm:block" />
 
-            <div className="flex items-center gap-3">
-              <div className="flex flex-col items-end hidden sm:flex">
-                <span className="text-[12px] font-semibold text-[#1d1d1f]">
-                  {user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Admin"}
+            <div className="flex items-center gap-2.5">
+              <div className="hidden md:flex flex-col items-end">
+                <span className="text-body-medium text-text-primary leading-tight">
+                  {displayName}
                 </span>
-                <span className="text-[10px] text-[#86868b]">System Admin</span>
+                <span className="text-caption-1-regular text-text-tertiary">
+                  System Admin
+                </span>
               </div>
-              {user?.user_metadata?.avatar_url ? (
-                <img
-                  src={user.user_metadata.avatar_url}
-                  alt="User"
-                  className="w-8 h-8 rounded-full border border-black/5"
-                />
-              ) : (
-                <div className="w-8 h-8 bg-[#f5f5f7] rounded-full flex items-center justify-center border border-black/5 shadow-inner">
-                  <User className="w-4 h-4 text-[#86868b]" />
-                </div>
-              )}
+              <Avatar
+                size="md"
+                color="blue"
+                src={user?.user_metadata?.avatar_url}
+                alt={displayName}
+                initials={initials}
+              />
+              <Button
+                variant="ghost"
+                size="small"
+                iconOnly
+                leadingIcon={RiLogoutBoxRLine}
+                aria-label="Sign out"
+                title="Sign out"
+                disabled={isLoggingOut}
+                onClick={handleSignOut}
+              />
             </div>
           </div>
         </header>
 
-        <div className="relative flex-1 flex flex-col p-8 lg:p-10">
-          <div className="pointer-events-none absolute -top-40 left-1/2 h-[30rem] w-[50rem] -translate-x-1/2 rounded-full bg-[#007aff]/5 blur-[120px]" />
+        {/* Page Body */}
+        <div className="relative flex-1 flex flex-col p-4 sm:p-6 lg:p-8">
           <div className="relative flex-1 flex flex-col">{children}</div>
         </div>
       </main>

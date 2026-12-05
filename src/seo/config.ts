@@ -22,13 +22,15 @@ export const siteConfig = {
   ],
 } as const;
 
-const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const CANONICAL_SITE_URL = "https://www.abinvarghese.app";
 
-export const siteUrl = (
-  configuredSiteUrl && configuredSiteUrl.length > 0
-    ? configuredSiteUrl
-    : "https://abinvarghese.app"
-).replace(/\/+$/, "");
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+
+/** The apex domain redirects to www, so canonicals and the sitemap must never use it. */
+export const siteUrl =
+  !configuredSiteUrl || configuredSiteUrl === "https://abinvarghese.app"
+    ? CANONICAL_SITE_URL
+    : configuredSiteUrl;
 
 export const defaultOgImage = `${siteUrl}/og-image.jpg`;
 

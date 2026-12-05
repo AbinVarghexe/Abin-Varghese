@@ -1,219 +1,200 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowUpRight, Instagram, Linkedin, Mail } from 'lucide-react';
-import { homeContentDefaults } from '@/lib/home-content-defaults';
-import { 
-  siteCopyDefaults, 
-  type PublicSiteShellContent 
-} from '@/types/site-copy';
-import { contactSectionDefaults } from '@/types/contact';
-import { InteractiveDotPattern } from '@/components/ui/InteractiveDotPattern';
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+import { IconBrandBehance, IconBrandGithub, IconBrandInstagram, IconBrandLinkedin, IconMail } from "@tabler/icons-react";
+import FooterScene from "@/components/layout/FooterScene";
+import { CASE_STUDIES } from "@/lib/case-studies";
+import { homeContentDefaults } from "@/lib/home-content-defaults";
+import { fetchSiteShellCached } from "@/lib/site-shell-client";
+import { contactSectionDefaults } from "@/types/contact";
+import { siteCopyDefaults, type PublicSiteShellContent } from "@/types/site-copy";
 
+interface FooterLink {
+  label: string;
+  href: string;
+}
 
-export default function Footer() {
-  const [shellContent, setShellContent] = useState<PublicSiteShellContent>({
-    siteCopy: siteCopyDefaults,
-    socialLinks: homeContentDefaults.socialLinks,
-    contactSettings: contactSectionDefaults,
-  });
+interface FooterColumn {
+  title: string;
+  links: FooterLink[];
+}
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--story-act-blue)]";
+const LINK = `inline-flex min-h-10 items-center text-[15px] text-black/55 transition-all duration-200 hover:translate-x-0.5 hover:text-black ${FOCUS}`;
+
+const DEFAULT_SHELL: PublicSiteShellContent = {
+  siteCopy: siteCopyDefaults,
+  socialLinks: homeContentDefaults.socialLinks,
+  contactSettings: contactSectionDefaults,
+};
+
+/** Admin content points "Skills" and "About" at old anchors; map them to the current homepage sections. */
+const navHref = (path: string) => {
+  if (path === "/#skills") return "/#act-02";
+  if (path === "/#about" || path === "/about") return "/#about-me";
+  return path;
+};
+
+const NAV_ORDER: Record<string, number> = {
+  home: 0,
+  skills: 1,
+  services: 1,
+  projects: 2,
+  project: 2,
+  work: 2,
+  about: 3,
+  "about me": 3,
+  contact: 4,
+};
+
+function buildColumns({ siteCopy }: PublicSiteShellContent, email: string): FooterColumn[] {
+  return [
+    {
+      title: "Explore",
+      links: [...siteCopy.navLinks]
+        .sort((a, b) => (NAV_ORDER[a.name.trim().toLowerCase()] ?? 99) - (NAV_ORDER[b.name.trim().toLowerCase()] ?? 99))
+        .map((link) => ({ label: link.name, href: navHref(link.path) })),
+    },
+    {
+      title: "Work",
+      links: [
+        { label: "All projects", href: "/projects" },
+        { label: "Design", href: "/#design" },
+        ...CASE_STUDIES.map((study) => ({ label: study.name, href: `/work/${study.slug}` })),
+      ],
+    },
+    {
+      title: "More",
+      links: [
+        { label: "About me", href: "/#about-me" },
+        { label: "Services", href: "/services" },
+        { label: "Contact", href: "/#contact" },
+        { label: "Text for agents", href: "/agents" },
+      ],
+    },
+    {
+      title: "Hire me",
+      links: [
+        { label: siteCopy.developerResumeLabel, href: siteCopy.aboutResumeUrl },
+        { label: siteCopy.designerResumeLabel, href: siteCopy.aboutDesignResumeUrl },
+        { label: "Email me", href: `mailto:${email}` },
+      ],
+    },
+  ];
+}
+
+function useShellContent() {
+  const [shell, setShell] = useState<PublicSiteShellContent>(DEFAULT_SHELL);
 
   useEffect(() => {
     let mounted = true;
-
-    async function loadShellContent() {
-      try {
-        const response = await fetch("/api/site-shell", { cache: "no-store" });
-        if (!response.ok) {
-          return;
-        }
-
-        const data = (await response.json()) as PublicSiteShellContent;
-        if (!mounted) {
-          return;
-        }
-
-        setShellContent({
-          siteCopy: data.siteCopy || siteCopyDefaults,
-          socialLinks: data.socialLinks || homeContentDefaults.socialLinks,
-          contactSettings: data.contactSettings || contactSectionDefaults,
+    fetchSiteShellCached()
+      .then((data) => {
+        if (!mounted) return;
+        setShell({
+          siteCopy: data.siteCopy || DEFAULT_SHELL.siteCopy,
+          socialLinks: data.socialLinks || DEFAULT_SHELL.socialLinks,
+          contactSettings: data.contactSettings || DEFAULT_SHELL.contactSettings,
         });
-      } catch {
-        // Keep defaults if the request fails.
-      }
-    }
-
-    void loadShellContent();
-
+      })
+      .catch((error: unknown) => {
+        // The defaults stay on screen; the failure is still worth seeing.
+        console.warn("Footer content could not be loaded", error);
+      });
     return () => {
       mounted = false;
     };
   }, []);
 
-  const navLinks = shellContent.siteCopy.navLinks.map(link => ({
-    name: link.name.toUpperCase(),
-    href: link.path,
-  }));
+  return shell;
+}
 
-  const socialLinks = [
-    { icon: <Instagram className="w-5 h-5" />, href: shellContent.socialLinks.instagram },
-    { icon: <Linkedin className="w-5 h-5" />, href: shellContent.socialLinks.linkedin },
-    { icon: <Mail className="w-5 h-5" />, href: `mailto:${shellContent.siteCopy.footerEmail || shellContent.contactSettings.contactEmail}` },
-  ];
+function Brand({ shell, email }: { shell: PublicSiteShellContent; email: string }) {
+  const { siteCopy, socialLinks } = shell;
+  const reduced = useReducedMotion() ?? false;
+  const socials = [
+    { label: "GitHub", href: socialLinks.github, Icon: IconBrandGithub },
+    { label: "LinkedIn", href: socialLinks.linkedin, Icon: IconBrandLinkedin },
+    { label: "Behance", href: socialLinks.behance, Icon: IconBrandBehance },
+    { label: "Instagram", href: socialLinks.instagram, Icon: IconBrandInstagram },
+    { label: "Email", href: `mailto:${email}`, Icon: IconMail },
+  ].filter((social) => Boolean(social.href));
 
   return (
-    <footer className="relative w-full min-h-screen bg-transparent overflow-hidden px-6 md:px-12 lg:px-20 pt-12 flex flex-col">
-      {/* ── Background Layer (Below Bot at z-10) ────────── */}
-      <div className="absolute inset-0 bg-white z-5 pointer-events-none" />
-
-      {/* ── Content Layer (Above Bot at z-10) ────────── */}
-      <div className="relative z-20 flex-grow flex flex-col justify-between">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 border-t border-black/20 pt-8">
-          {/* Left Section */}
-          <div className="lg:col-span-4 flex flex-col space-y-8 lg:pr-12">
-            <div className="flex items-center">
-              <Link href="/" aria-label="Abin Varghese Home" className="transition-opacity hover:opacity-80 flex items-center space-x-2">
-                <Image
-                  src="/Logo.svg"
-                  alt="Abin Varghese logo"
-                  width={46}
-                  height={40}
-                  className="h-12 w-auto"
-                />
-                <span className="font-bold text-3xl tracking-tight uppercase">ABIN VARGHESE</span>
-              </Link>
-            </div>
-            
-            <p className="text-black/60 text-sm max-w-sm leading-relaxed">
-              {shellContent.siteCopy.footerSupportCopy}
-            </p>
-
-            <div className="space-y-4 pt-4">
-              <p className="text-black/80 text-sm">{shellContent.siteCopy.footerLocation}</p>
-              <p className="text-black/80 text-sm">{shellContent.siteCopy.footerEmail || shellContent.contactSettings.contactEmail}</p>
-              <div className="flex space-x-4 pt-2">
-                {socialLinks.map((link, idx) => (
-                  <Link key={idx} href={link.href} className="text-black/60 hover:text-black transition-colors">
-                    {link.icon}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Middle Section - Navigation */}
-          <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l lg:border-r border-black/20">
-            <div className="flex flex-col h-full">
-                {navLinks.map((link, idx) => (
-                  <Link 
-                    key={idx} 
-                    href={link.href}
-                    className="group relative flex items-center justify-between p-8 md:p-9 border-b border-black/20 overflow-hidden transition-colors duration-300"
-                  >
-                    {/* Hover background slide effect */}
-                    <div className="absolute inset-0 bg-black translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-out" />
-                    
-                    <span className="relative z-10 font-bold text-lg tracking-wider group-hover:text-white transition-colors duration-300">
-                      {link.name}
-                    </span>
-                    <ArrowUpRight className="relative z-10 w-5 h-5 transform group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-white transition-all duration-300" />
-                  </Link>
-                ))}
-            </div>
-          </div>
-
-          {/* Right Section - CTA */}
-          <div className="lg:col-span-4 flex flex-col justify-between lg:pl-12 pt-8 lg:pt-0">
-            <div className="space-y-6">
-              <h2 className="text-4xl md:text-5xl lg:text-7xl font-medium leading-tight">
-                {shellContent.siteCopy.footerCtaHeading}
-              </h2>
-              <p className="text-black/60 text-xl max-w-sm">
-                {shellContent.siteCopy.footerCtaCopy}
-              </p>
-            </div>
-
-            <div className="flex flex-col md:flex-row justify-between items-end mt-24 text-xs tracking-widest text-black/40 uppercase">
-              <p>{shellContent.siteCopy.footerCopyright}</p>
-              {shellContent.siteCopy.footerCredit ? (
-                <p className="mt-4 md:mt-0">{shellContent.siteCopy.footerCredit}</p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Large Text */}
-        <div className="relative mt-auto h-[30vh] md:h-[35vh] -mb-6 md:-mb-12 lg:-mb-16 flex items-center justify-center">
-          <div 
-            className="absolute inset-0 z-0 overflow-hidden" 
-            style={{ 
-              maskImage: "linear-gradient(to bottom, transparent, black 15%)", 
-              WebkitMaskImage: "linear-gradient(to bottom, transparent, black 15%)" 
-            }}
+    <div className="flex max-w-sm flex-col items-start gap-4">
+      <Link href="/" aria-label="Abin Varghese, home" className={`group flex min-h-11 items-center gap-2.5 ${FOCUS}`}>
+        <Image src="/Logo.svg" alt="" width={36} height={32} className="h-8 w-auto transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-105" />
+        <span className="text-2xl font-semibold tracking-tight text-black">Abin Varghese</span>
+      </Link>
+      <p className="text-pretty text-[15px] leading-relaxed text-black/70">{siteCopy.footerSupportCopy}</p>
+      <ul className="-ml-3 flex flex-wrap">
+        {socials.map(({ label, href, Icon }) => (
+          <motion.li
+            key={label}
+            whileHover={reduced ? undefined : { y: -3, scale: 1.12 }}
+            whileTap={reduced ? undefined : { scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 380, damping: 18 }}
           >
-            <InteractiveDotPattern 
-              cx={2} 
-              cy={2} 
-              cr={1.5} 
-              width={20} 
-              height={20} 
-              dotColor="rgba(0, 0, 0, 0.08)" 
-              activeDotColor="rgba(0, 0, 0, 0.4)" 
-              hoverRadius={120} 
-            />
-          </div>
-          <div className="relative flex items-center justify-center">
-            <h1 className="flex text-[13vw] font-bold tracking-tighter leading-none select-none font-vina uppercase pointer-events-none">
-              {shellContent.siteCopy.footerLargeText.split("").map((char, i) => (
-                <span key={i} className="relative inline-block" style={{ minWidth: char === " " ? "0.3em" : "auto" }}>
-                  {/* Stroke Layer */}
-                  <motion.span
-                    className="absolute inset-0"
-                    initial={{ opacity: 0 }}
-                    animate={{ 
-                      opacity: [0, 1, 1, 0],
-                    }}
-                    transition={{
-                      duration: 4,
-                      delay: i * 0.1,
-                      repeat: Infinity,
-                      times: [0, 0.1, 0.9, 1],
-                      ease: "easeInOut"
-                    }}
-                    style={{ 
-                      WebkitTextStroke: "1px rgba(0, 0, 0, 0.3)",
-                      color: "transparent"
-                    }}
-                  >
-                    {char}
-                  </motion.span>
+            <a href={href} aria-label={label} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={`flex h-11 w-11 items-center justify-center rounded-full text-black/80 transition-colors hover:text-[var(--story-act-blue)] ${FOCUS}`}>
+              <Icon aria-hidden size={20} stroke={1.8} />
+            </a>
+          </motion.li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-                  {/* Fill Layer */}
-                  <motion.span
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ 
-                      opacity: [0, 0, 1, 0],
-                      y: [10, 0, 0, -10]
-                    }}
-                    transition={{
-                      duration: 4,
-                      delay: i * 0.1 + 0.4,
-                      repeat: Infinity,
-                      times: [0, 0.2, 0.8, 1],
-                      ease: "easeInOut"
-                    }}
-                    className="text-black"
-                  >
-                    {char}
-                  </motion.span>
-                </span>
-              ))}
-            </h1>
-          </div>
+function LinkColumn({ title, links }: FooterColumn) {
+  return (
+    <nav aria-label={title} className="flex flex-col items-start gap-2">
+      <p className="text-[15px] font-semibold text-black">{title}</p>
+      <ul className="flex flex-col items-start">
+        {links.map((link) => (
+          <li key={`${link.label}-${link.href}`}>
+            <Link href={link.href} className={LINK}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export default function Footer() {
+  const shell = useShellContent();
+  const { siteCopy, contactSettings } = shell;
+  const email = siteCopy.footerEmail || contactSettings.contactEmail;
+  const wordmark = (siteCopy.footerLargeText.trim().split(/\s+/)[0] || "abin").toLowerCase();
+
+  return (
+    <footer className="relative z-20 w-full overflow-hidden bg-white pb-20 md:pb-0">
+      {/* Sky, fading up into the white of the page */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[78%]">
+        <Image src="/Home/hero-bg-sky.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />
+        <div className="absolute inset-x-0 top-0 h-3/5 bg-gradient-to-b from-white via-white/75 to-transparent" />
+      </div>
+
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-12 px-6 pt-16 md:px-11 lg:flex-row lg:justify-between">
+        <Brand shell={shell} email={email} />
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:gap-x-16">
+          {buildColumns(shell, email).map((column) => (
+            <LinkColumn key={column.title} {...column} />
+          ))}
         </div>
+      </div>
+
+      <div className="relative mt-12 flex flex-col items-center gap-1 px-6 text-center text-sm font-medium text-black/75">
+        <p>{siteCopy.footerCopyright}</p>
+        {siteCopy.footerCredit ? <p>{siteCopy.footerCredit}</p> : null}
+      </div>
+
+      <div className="relative">
+        <FooterScene wordmark={wordmark} />
       </div>
     </footer>
   );

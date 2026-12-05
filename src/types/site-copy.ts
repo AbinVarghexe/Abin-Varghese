@@ -25,11 +25,14 @@ export interface SiteCopyTool {
   url?: string;
 }
 
+export type SiteCopyTimelineCategory = "experience" | "education";
+
 export interface SiteCopyTimelineEntry {
   role: string;
   organization: string;
   duration: string;
   copy: string;
+  category?: SiteCopyTimelineCategory;
 }
 
 export interface SiteCopyComparisonFeature {
@@ -175,58 +178,58 @@ export const siteCopyDefaults: SiteCopyContent = {
   ],
   homeRecentHeading: "My Recent [Project's]",
   homeRecentIntro:
-    "Exploring the intersection of high-performance engineering and creative visual storytelling across multiple digital disciplines.",
+    "Frontend engineering, UI design, and motion work across web apps and brand sites.",
   homeRecentWebTitle: "Web Development",
   homeRecentWebCopy:
-    "Building highly-performant, responsive web applications using modern technologies like React, Next.js, and Tailwind CSS. I specialize in turning complex requirements into seamless digital experiences.",
+    "Fast, responsive web applications built with React, Next.js, TypeScript, and Tailwind CSS.",
   homeRecentWebCtaLabel: "View Projects",
   homeRecentWebProjectIds: [],
   homeSlidingRoles:
     "Creative Director, UI Designer, Motion Graphics artist, Frontend Engineer, UX Researcher",
   homeCreativeTitle: "Creative [Stuff]",
   homeCreativeCopy:
-    "Beyond engineering, I dive deep into visual aesthetics and digital artistry. From cinematic motion graphics to immersive 3D environments, these pieces represent my passion for pushing the boundaries of creative storytelling.",
+    "Outside of frontend code, I work on motion graphics, video edits, 3D scenes, and brand visuals.",
   homeCreativeCtaLabel: "Contact me",
   homeCreativeCategories: [
     {
       title: "Motion Graphics",
-      description: "Bringing static designs to life with fluid animations and cinematic storytelling that captivates audiences.",
+      description: "Animated title sequences, UI motion, and short product loops built for the web and social.",
       image: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=600",
       lottieUrl: "https://v1.pinimg.com/videos/iht/expMp4/5f/13/31/5f1331c04272eb0210b7f42997bc4c5f_720w.mp4"
     },
     {
       title: "UI/UX Design",
-      description: "Crafting intuitive, user-centered interfaces that blend aesthetic beauty with seamless functional experiences.",
+      description: "Product interfaces, wireframes, and design systems built in Figma.",
       image: "https://i.pinimg.com/originals/06/78/0a/06780a83ccb6e905e4a62e58d670fc66.gif",
       lottieUrl: ""
     },
     {
       title: "Video Production",
-      description: "High-quality video editing and direction, focusing on rhythm, color grading, and impactful visual narratives.",
+      description: "Commercial edits, pacing, sound sync, and color grading in Premiere Pro and DaVinci Resolve.",
       image: "https://i.pinimg.com/originals/9c/06/f4/9c06f4f6c63b3e832b52bb0c60e0ffb6.gif",
       lottieUrl: ""
     },
     {
       title: "VFX Animation",
-      description: "Creating mind-bending visual effects and high-fidelity animations for a truly immersive digital experience.",
+      description: "Compositing, particle passes, and frame-by-frame visual effects in After Effects.",
       image: "https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=600",
       lottieUrl: "https://v1.pinimg.com/videos/iht/expMp4/48/e7/83/48e783773884e91eb65eb4a8bfbeee2c_720w.mp4"
     },
     {
       title: "3D Modeling",
-      description: "Developing detailed 3D assets and environments with realistic textures, lighting, and spatial depth.",
+      description: "3D models, materials, and studio lighting rendered in Blender and exported as GLB.",
       image: "https://images.unsplash.com/photo-1616423640778-28d1b53229bd?q=80&w=600",
       lottieUrl: "https://v1.pinimg.com/videos/iht/expMp4/99/25/c4/9925c401f8eaa36ac99d6472df701a84_720w.mp4"
     },
     {
       title: "Visual Branding",
-      description: "Designing cohesive brand identities that tell a unique story through color, typography, and iconography.",
+      description: "Logos, color palettes, type systems, and social kits for startups and creators.",
       image: "https://i.pinimg.com/originals/8b/f5/48/8bf54831ebcd64c99b13ffdde40c97fe.gif",
       lottieUrl: ""
     },
     {
       title: "Character Design",
-      description: "Giving personality to digital entities through expressive character concepts and detailed illustrations.",
+      description: "Illustrated mascots, portrait stickers, and rigged character poses for web and print.",
       image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=600",
       lottieUrl: "https://v1.pinimg.com/videos/iht/expMp4/68/3f/7b/683f7bd1a42b8ac5dd38110fe29ac0e9_720w.mp4"
     }
@@ -236,7 +239,7 @@ export const siteCopyDefaults: SiteCopyContent = {
     "I work with founders, teams, and growing brands on websites, interfaces, brand visuals, and creative assets that need both good design and careful execution.",
   homeReviewsHeading: "Highlights and [Achievements]",
   homeReviewsIntro:
-    "This section can hold achievements, recognitions, or real client feedback. It is now fully editable from the admin panel.",
+    "Hackathon wins, national event leadership, and recognitions across design and engineering.",
   homeReviewsItems: [
     {
       id: "nasa-space-apps",
@@ -267,7 +270,7 @@ export const siteCopyDefaults: SiteCopyContent = {
   aboutFooterTag: "Issue 2026 · Abin Varghese Archive",
   aboutIntroTitle: "Prologue",
   aboutIntroBody:
-    "I am Abin, a full-stack developer and UI/UX designer dedicated to building clear, useful products with refined interfaces. My path began with a fascination for typography, layouts, and brand identity, which naturally evolved from pure design into frontend engineering and comprehensive product development.\n\nCurrently, I'm a pre-final year B.Tech student in Computer Science and Engineering with a Minor in VLSI at Amal Jyothi College of Engineering (2023–Present). I approach every project as a real-world product rather than a simple exercise, focusing on solving complex problems and transforming rough concepts into polished, intuitive systems that add genuine value to the user experience.",
+    "I am Abin Varghese, a full-stack developer, UI/UX designer, motion graphics designer, and 3D animator dedicated to building clear, useful products with refined interfaces. My path began with a fascination for typography, layouts, and brand identity, which naturally evolved from pure design into frontend engineering and comprehensive product development.\n\nCurrently, I'm a B.Tech Computer Science and Engineering student (Minor in VLSI) at Amal Jyothi College of Engineering (2023–Present). Alongside my studies, I serve as CTO & Full-Stack Developer at INCIAL, Chief Creative Officer (CCO) at MakerHub IEDC AJCE, Web Team Lead at GDG on Campus AJCE, and a Designer at TEDxAJCE.",
   aboutBookImage: "/about/abin-varghese.png",
   aboutTimelineTitle: "Chronicles of Work",
   aboutTimelineEntries: [
@@ -277,6 +280,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "2023 to Present",
       copy:
         "Pre-final year student with a 7.19 CGPA, building a strong foundation in software engineering while actively working on real product and design projects.",
+      category: "education",
     },
     {
       role: "Full Stack Developer and UI/UX Designer",
@@ -284,6 +288,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "Jan 2024 to Present",
       copy:
         "Working across product design and development for client projects, with a focus on clean interfaces, usable systems, and solid frontend execution.",
+      category: "experience",
     },
     {
       role: "Freelance Full Stack Web Developer",
@@ -291,6 +296,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "Mar 2023 to Present",
       copy:
         "Building websites and web apps from planning and design to development, deployment, and handoff.",
+      category: "experience",
     },
     {
       role: "Data Science and Deep Learning Intern",
@@ -298,6 +304,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "Jun 2025",
       copy:
         "Worked on TensorFlow-based models for image classification and explored end-to-end deep learning workflows.",
+      category: "experience",
     },
     {
       role: "Machine Learning Intern",
@@ -305,6 +312,39 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "Apr 2025 to May 2025",
       copy:
         "Applied machine learning concepts in practical assignments and strengthened hands-on workflow knowledge.",
+      category: "experience",
+    },
+    {
+      role: "Chief Creative Officer (CCO)",
+      organization: "MakerHub IEDC AJCE",
+      duration: "2025 to Present",
+      copy:
+        "Leading creative direction, visual branding, and design coordination across flagship campus innovation programs including YIP 8.0, Incepta, EXLEVATE 3.0, and Startup Summit 2026.",
+      category: "experience",
+    },
+    {
+      role: "Web Team Lead",
+      organization: "GDG on Campus AJCE",
+      duration: "2025 to Present",
+      copy:
+        "Leading web development initiatives, technical workshops, and community web platforms for Google Developer Groups on Campus at AJCE.",
+      category: "experience",
+    },
+    {
+      role: "Core Lead — Tech & Media Team (SIH 2025)",
+      organization: "Smart India Hackathon · AJCE",
+      duration: "Dec 2025",
+      copy:
+        "Served as Core Lead on the Program Organising Team across both Tech and Media for the 5-day national-level Smart India Hackathon 2025 hosted at Amal Jyothi College of Engineering.",
+      category: "experience",
+    },
+    {
+      role: "Social Media & Visual Designer",
+      organization: "TEDxAJCE",
+      duration: "2023 to 2026",
+      copy:
+        "Three-year designer for TEDxAJCE; produced 58+ social media visuals, motion pieces, and brand assets for TEDxAJCE 2026 (Theme: ORIGIN — Begins Where It Matters).",
+      category: "experience",
     },
     {
       role: "DevOps with AI Industry Immersion",
@@ -312,6 +352,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       duration: "Feb 2026",
       copy:
         "Learned AWS, Docker, and AI-assisted DevOps workflows with a focus on deployment pipelines and CI/CD.",
+      category: "experience",
     },
   ],
   aboutTypewriterQuote: "\"Good design gets attention. Good product design keeps it.\"",
@@ -385,11 +426,11 @@ export const siteCopyDefaults: SiteCopyContent = {
   aboutResumeUrl: "/resume/Abin_Varghese_Resume.pdf",
   aboutDesignResumeUrl: "/resume/Abin-Varghese-Portfolio.pdf",
   navLinks: [
-    { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-    { name: "Projects", path: "/projects" },
-    { name: "Services", path: "/services" },
-    { name: "Contact", path: "/contact" },
+    { name: "Home", path: "/#act-01" },
+    { name: "Skills", path: "/#act-02" },
+    { name: "Projects", path: "/#projects" },
+    { name: "About", path: "/#about-me" },
+    { name: "Contact", path: "/#contact" },
   ],
   preloaderText: "Abin Varghese",
   homeBackgroundImage: "/Home/cloud.jpg",
@@ -408,7 +449,7 @@ export const siteCopyDefaults: SiteCopyContent = {
   seoSiteName: "Abin Varghese Portfolio",
   seoDefaultTitle: "Abin Varghese | Front-End Developer & UI/UX Designer",
   seoDescription:
-    "Portfolio of Abin Varghese, a front-end developer and UI/UX designer building performant Next.js experiences, modern interfaces, and conversion-focused digital products.",
+    "Portfolio of Abin Varghese — Computer Science B.Tech student at AJCE, Front-End Developer, UI/UX Designer, Motion Graphics Designer, and 3D Animator building Next.js products and brand systems.",
   seoTwitterHandle: "@abin_varghese",
   seoKeywords: [
     "Abin Varghese",
@@ -446,8 +487,13 @@ export const siteCopyDefaults: SiteCopyContent = {
     "JavaScript",
     "TypeScript",
     "Python",
+    "Motion Graphics",
+    "After Effects",
+    "Blender",
     "Framer Motion",
-    "Hugging Face Models",
+    "GSAP",
+    "Supabase",
+    "Docker",
   ],
   seoKnowsLanguage: ["en", "ml"],
   seoProfileImage: "/profile.jpg",

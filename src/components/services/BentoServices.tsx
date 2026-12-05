@@ -205,7 +205,7 @@ export default function BentoServices({ services }: BentoServicesProps) {
             className="text-4xl md:text-6xl font-bold pb-2 text-black tracking-tight w-full"
           >
             Built to Help You <br className="md:hidden" />
-            <span className="text-blue-600 font-serif italic font-medium">Grow</span> 
+            <span className="text-blue-600 font-serif font-medium">Grow</span> 
           </motion.h2>
           
           <motion.p

@@ -1,7 +1,6 @@
 'use client';
 
-import { motion, useAnimationControls } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import Image from 'next/image';
 
 interface LogoCarouselProps {
@@ -10,13 +9,23 @@ interface LogoCarouselProps {
   className?: string;
 }
 
+/**
+ * Infinite logo marquee.
+ *
+ * Two copies of the icon list + `translateX(-50%)` = perfectly seamless loop.
+ * Driven by a CSS animation (compositor-thread, battery-friendly) with a real
+ * `animation-play-state: paused` on hover — the previous framer-motion
+ * `animationPlayState` approach never paused and the 3-copy × -50% math made
+ * the loop jump once per cycle.
+ */
 export default function LogoCarousel({ logos, showTitle = true, className = "" }: LogoCarouselProps) {
-  // Ensure we have enough logos to create a seamless infinite loop.
-  // We repeat the list multiple times to ensure the carousel is wide enough for the animation.
-  const displayLogos = logos.length > 0 ? [...logos, ...logos, ...logos] : [];
-  const [isHovered, setIsHovered] = useState(false);
-
   if (logos.length === 0) return null;
+
+  // Exactly 2 copies → -50% is one full list length → seamless wrap.
+  const displayLogos = [...logos, ...logos];
+  // Base the loop duration on content width so speed stays consistent
+  // regardless of how many logos the admin panel adds.
+  const durationSeconds = Math.max(18, logos.length * 2.4);
 
   return (
     <div className={`relative w-full ${showTitle ? "py-12 md:py-16" : "py-0"} overflow-hidden ${className}`}>
@@ -28,32 +37,18 @@ export default function LogoCarousel({ logos, showTitle = true, className = "" }
           </div>
         )}
 
-        <div 
-          className="flex w-full"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
+        <div
+          className="flex w-full group/carousel"
           style={{
             maskImage: 'linear-gradient(90deg, transparent, black 20%, black 80%, transparent)',
             WebkitMaskImage: 'linear-gradient(90deg, transparent, black 20%, black 80%, transparent)',
           }}
         >
-          <motion.div
-            className="flex gap-12 md:gap-24 items-center whitespace-nowrap px-12"
-            animate={{
-              x: ['0%', '-50%'],
-            }}
-            transition={{
-              duration: 30, // Smooth slow speed
-              ease: 'linear',
-              repeat: Infinity,
-              // Only animate when not hovered
-              repeatType: 'loop',
-            }}
+          <div
+            className="flex items-center whitespace-nowrap px-12 will-change-transform logo-marquee__track"
             style={{
-              // Use animationPlayState to pause on hover
-              animationPlayState: isHovered ? 'paused' : 'running',
-              display: 'flex',
-              width: 'max-content',
+              animationDuration: `${durationSeconds}s`,
+              ['--logo-marquee-shift' as string]: '-50%',
             }}
           >
             {displayLogos.map((logo, index) => (
@@ -71,9 +66,28 @@ export default function LogoCarousel({ logos, showTitle = true, className = "" }
                 />
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </div>
+
+      <style jsx global>{`
+        @keyframes logo-marquee {
+          from { transform: translateX(0); }
+          to   { transform: translateX(var(--logo-marquee-shift, -50%)); }
+        }
+        .logo-marquee__track {
+          animation-name: logo-marquee;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+        }
+        /* Real hover pause — CSS play-state works where framer overrides didn't */
+        .group\\/carousel:hover .logo-marquee__track {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .logo-marquee__track { animation: none; }
+        }
+      `}</style>
     </div>
   );
 }

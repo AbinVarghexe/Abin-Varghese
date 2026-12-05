@@ -835,7 +835,7 @@ export function DesigningWorkspaceLayout({ projects, behanceShowcaseEmbeds = [] 
 
   // Reset visibleCount when tab changes
   useEffect(() => {
-    setVisibleCount(12);
+    queueMicrotask(() => setVisibleCount(12));
   }, [activeTab]);
 
   // Infinite Scroll Observer
@@ -980,7 +980,7 @@ export function DesigningWorkspaceLayout({ projects, behanceShowcaseEmbeds = [] 
             Design Session
           </p>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1034] md:text-7xl">
-            Curated <span className="font-serif italic font-medium text-[#1f5fff]">Designs</span>
+            Curated <span className="font-serif font-medium text-[#1f5fff]">Designs</span>
           </h2>
           <p className="mx-auto mt-2 md:mt-3 max-w-3xl text-sm md:text-base text-zinc-600 lg:text-lg">
             Browse only the design projects you have uploaded from the admin panel, grouped by category.
@@ -1254,7 +1254,7 @@ export default function WorkspaceProjectsSection({
                 Co Project
               </p>
               <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1034] md:text-7xl">
-                Curated <span className="font-serif italic font-medium text-[#1f5fff]">Projects</span>
+                Curated <span className="font-serif font-medium text-[#1f5fff]">Projects</span>
               </h2>
               <p className="mx-auto max-w-2xl text-sm md:text-base text-zinc-600 lg:text-lg">
                 Explore projects by workspace. Hover each card to quickly open the live site or repository, and click the card to view full project details.

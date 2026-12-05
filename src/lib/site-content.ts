@@ -275,12 +275,14 @@ export async function getBehanceShowcaseEmbeds(): Promise<BehanceShowcaseEmbed[]
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter(
-          (item: any) =>
-            typeof item?.id === "string" &&
-            typeof item?.src === "string" &&
-            typeof item?.title === "string"
+          (item: unknown): item is { id: string; src: string; title: string } =>
+            typeof item === "object" &&
+            item !== null &&
+            typeof (item as Record<string, unknown>).id === "string" &&
+            typeof (item as Record<string, unknown>).src === "string" &&
+            typeof (item as Record<string, unknown>).title === "string"
         )
-        .map((item: any) => ({
+        .map((item) => ({
           id: item.id,
           src: item.src,
           title: item.title,
@@ -339,12 +341,14 @@ export async function getPinterestShowcaseItems(): Promise<PinterestShowcaseItem
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter(
-          (item: any) =>
-            typeof item?.id === "string" &&
-            typeof item?.src === "string" &&
-            typeof item?.title === "string"
+          (item: unknown): item is { id: string; src: string; title: string } =>
+            typeof item === "object" &&
+            item !== null &&
+            typeof (item as Record<string, unknown>).id === "string" &&
+            typeof (item as Record<string, unknown>).src === "string" &&
+            typeof (item as Record<string, unknown>).title === "string"
         )
-        .map((item: any) => ({
+        .map((item) => ({
           id: item.id,
           src: item.src,
           title: item.title,

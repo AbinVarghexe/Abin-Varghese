@@ -12,10 +12,17 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 
+interface RecentProjectOption {
+  id: string;
+  title: string;
+  category?: string;
+  imageUrl?: string;
+}
+
 interface RecentProjectsSectionProps {
   siteCopy: SiteCopyContent;
   setSiteCopy: React.Dispatch<React.SetStateAction<SiteCopyContent>>;
-  projects: any[];
+  projects: RecentProjectOption[];
 }
 
 export function RecentProjectsSection({

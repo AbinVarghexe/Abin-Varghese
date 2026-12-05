@@ -118,7 +118,7 @@ export default function WhyChooseMe({
           >
             {headingParts.before}
             {headingParts.accent ? (
-              <span className="text-blue-600 font-serif italic font-medium">{headingParts.accent}</span>
+              <span className="text-blue-600 font-serif font-medium">{headingParts.accent}</span>
             ) : null}
             {headingParts.after}
           </motion.h2>
@@ -226,7 +226,7 @@ export default function WhyChooseMe({
               <div className="flex justify-center md:justify-end p-5 md:p-8 bg-zinc-50/50">
                   <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-blue-500" />
-                      <span className="text-[9px] md:text-[10px] font-bold text-zinc-400 uppercase tracking-widest italic">
+                      <span className="text-[9px] md:text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
                           Premium Quality Guaranteed
                       </span>
                   </div>

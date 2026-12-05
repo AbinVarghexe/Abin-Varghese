@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
@@ -14,18 +14,43 @@ import { siteCopyDefaults } from "@/types/site-copy";
 
 import { splitAccentHeading } from "@/lib/accent-heading";
 
+interface RecentProjectItem {
+  id?: string;
+  title?: string;
+  imageUrl?: string;
+  liveUrl?: string | null;
+  githubUrl?: string;
+}
+
+interface RecentProjectsProps {
+  heading?: string;
+  intro?: string;
+  webTitle?: string;
+  webCopy?: string;
+  webCtaLabel?: string;
+  creativeTitle?: string;
+  creativeCopy?: string;
+  creativeCtaLabel?: string;
+  creativeCategories?: typeof siteCopyDefaults.homeCreativeCategories;
+  projects?: RecentProjectItem[];
+  showHeader?: boolean;
+  showWebBlock?: boolean;
+}
+
 export default function RecentProjects({
-  heading,
-  intro,
-  webTitle,
-  webCopy,
-  webCtaLabel,
-  creativeTitle,
-  creativeCopy,
-  creativeCtaLabel,
+  heading = "",
+  intro = "",
+  webTitle = "",
+  webCopy = "",
+  webCtaLabel = "",
+  creativeTitle = "",
+  creativeCopy = "",
+  creativeCtaLabel = "",
   creativeCategories,
-  projects = []
-}: any) {
+  projects = [],
+  showHeader = true,
+  showWebBlock = true,
+}: RecentProjectsProps) {
   const getHostname = (url: string) => {
     if (!url) return "Visit Site";
     try {
@@ -73,12 +98,14 @@ export default function RecentProjects({
            {hoveredUrl}
         </motion.div>
 
+        {showHeader ? (
+        <>
         {/* HEADER SECTION */}
         <div className="flex flex-col items-center text-center w-full mb-8">
           <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-black">
             {headingParts.before}
             {headingParts.accent ? (
-              <span className="text-blue-600 font-serif italic font-medium">{headingParts.accent}</span>
+              <span className="text-blue-600 font-serif font-medium">{headingParts.accent}</span>
             ) : null}
             {headingParts.after}
           </h2>
@@ -87,6 +114,11 @@ export default function RecentProjects({
           </p>
         </div>
 
+        </>
+        ) : null}
+
+        {showWebBlock ? (
+        <>
         {/* WEB DEVELOPMENT BLOCK */}
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
@@ -100,7 +132,7 @@ export default function RecentProjects({
             <h3 className="text-2xl md:text-3xl font-bold text-zinc-900">
               {webTitleParts.before}
               {webTitleParts.accent ? (
-                <span className="text-blue-600 font-serif italic font-medium">{webTitleParts.accent}</span>
+                <span className="text-blue-600 font-serif font-medium">{webTitleParts.accent}</span>
               ) : null}
               {webTitleParts.after}
             </h3>
@@ -112,9 +144,9 @@ export default function RecentProjects({
           {/* Mobile View: Website Cards */}
           <div className="md:hidden w-full flex flex-col gap-10 mt-2 mb-12">
             <MobileProjectStack 
-              projects={projects.slice(0, 4).map((p: any) => ({
-                id: p.id,
-                url: getHostname(p.liveUrl || p.githubUrl),
+              projects={projects.slice(0, 4).map((p, index) => ({
+                id: Number(p.id) || index + 1,
+                url: getHostname(p.liveUrl || p.githubUrl || ""),
                 image: p.imageUrl || "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=600&auto=format&fit=crop"
               }))} 
             />
@@ -159,7 +191,7 @@ export default function RecentProjects({
              <div className="absolute left-8 md:left-16 text-zinc-900 max-w-sm z-30 w-2/3 md:w-auto pointer-events-none flex flex-col items-start">
                 <h4 className="text-xl md:text-3xl font-medium mb-2 border-l-4 pl-4 border-zinc-300">Interactive &amp;<br />Dynamic UIs</h4>
                 <p className="text-zinc-500 text-xs md:text-sm pl-4 mb-6 leading-relaxed">
-                  Explore some of my recent frontend projects, featuring seamless animations, modern architectures, and highly responsive user interfaces tailored for high conversion.
+                  Recent frontend projects built with React, Next.js, and responsive layouts.
                 </p>
                 
                 <Link
@@ -207,7 +239,7 @@ export default function RecentProjects({
                }}
              >
                <CardSwap pauseOnHover={false}>
-                 {projects.slice(0, 3).map((project: any, index: number) => {
+                 {projects.slice(0, 3).map((project, index: number) => {
                    const siteHostname = project.liveUrl ? getHostname(project.liveUrl) : (project.githubUrl ? getHostname(project.githubUrl) : "Visit Site");
                    
                    return (
@@ -240,6 +272,9 @@ export default function RecentProjects({
              </div>
           </div>
         </motion.div>
+
+        </>
+        ) : null}
 
         {/* CREATIVE STUFF BLOCK */}
         <motion.div 

@@ -7,29 +7,21 @@ import {
   ImageIcon,
   Plus,
   Upload,
-  Wrench,
   Home,
   Package,
   FolderKanban,
   Building2,
   User,
-  Layers,
   Trophy,
-  Save,
   ArrowUp,
   ArrowDown,
-  Trash2,
   Sparkles,
+  Trash2,
   Zap,
   Globe,
-  Settings,
   ShieldCheck,
   Layout,
-  MousePointer2,
   AlignLeft,
-  Monitor,
-  Code,
-  Loader2
 } from "lucide-react";
 import AdminSectionWorkspace, { 
   SectionTitle, 
@@ -38,19 +30,14 @@ import AdminSectionWorkspace, {
   SectionPanel, 
   TinyButton, 
   ListEditor, 
-  ActionButton, 
-  StatusBadge,
-  SelectField
 } from "@/components/admin/AdminSectionWorkspace";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAdmin } from "@/components/admin/AdminContext";
 
-import { aboutContentDefaults, type AboutContent } from "@/lib/about-content-defaults";
 import { heroContentDefaults, type HeroContent } from "@/lib/hero-content-defaults";
 import { homeContentDefaults, type HomeContent } from "@/lib/home-content-defaults";
 import { type SiteCopyContent, siteCopyDefaults, type SiteCopyTool } from "@/types/site-copy";
-import type { Service } from "@/constants/services";
 import type { Achievement } from "@/lib/achievements";
 
 type ProjectOption = {
@@ -64,7 +51,7 @@ type ProjectOption = {
 
 type DraftAchievement = Achievement & { localId: string; persisted: boolean };
 
-type HomeAdminTab = "hero" | "toolbox" | "projects" | "brands" | "about" | "services" | "achievements";
+type HomeAdminTab = "hero" | "toolbox" | "projects" | "brands" | "about" | "achievements";
 
 const homeAdminTabs: Array<{
   id: HomeAdminTab;
@@ -72,12 +59,11 @@ const homeAdminTabs: Array<{
   description: string;
   icon: React.ElementType;
 }> = [
-  { id: "hero", label: "Hero Context", description: "Intro, CTA, socials", icon: Home },
+  { id: "hero", label: "Hero Context", description: "Name, CTA, banner, socials", icon: Home },
   { id: "toolbox", label: "Toolbox Assets", description: "Categories, tools, icons", icon: Package },
   { id: "projects", label: "Featured Work", description: "Curated work selections", icon: FolderKanban },
-  { id: "brands", label: "Brand Node", description: "Scrolling partner logos", icon: Building2 },
-  { id: "about", label: "Identity", description: "Bio and profile imagery", icon: User },
-  { id: "services", label: "Offerings", description: "Core service architecture", icon: Layers },
+  { id: "brands", label: "Brand Node", description: "Partner strip logos", icon: Building2 },
+  { id: "about", label: "Identity", description: "Homepage bio narrative", icon: User },
   { id: "achievements", label: "Milestones", description: "Verified success cards", icon: Trophy },
 ];
 
@@ -113,9 +99,7 @@ function uid(prefix: string) {
 export default function AdminHomePage() {
   const [hero, setHero] = useState<HeroContent>(heroContentDefaults);
   const [home, setHome] = useState<HomeContent>(homeContentDefaults);
-  const [about, setAbout] = useState<AboutContent>(aboutContentDefaults);
   const [siteCopy, setSiteCopy] = useState<SiteCopyContent>(siteCopyDefaults);
-  const [services, setServices] = useState<Service[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [achievements, setAchievements] = useState<DraftAchievement[]>([]);
   const [deletedAchievementIds, setDeletedAchievementIds] = useState<string[]>([]);
@@ -130,11 +114,10 @@ export default function AdminHomePage() {
     async function load() {
       setLoading(true);
       try {
-        const [contentRes, copyRes, projectsRes, servicesRes, achievementsRes] = await Promise.all([
+        const [contentRes, copyRes, projectsRes, achievementsRes] = await Promise.all([
           fetch("/api/admin/site-content", { cache: "no-store" }),
           fetch("/api/admin/site-copy", { cache: "no-store" }),
           fetch("/api/admin/all-projects", { cache: "no-store" }),
-          fetch("/api/admin/services", { cache: "no-store" }),
           fetch("/api/admin/achievements", { cache: "no-store" }),
         ]);
 
@@ -142,17 +125,12 @@ export default function AdminHomePage() {
           const data = await contentRes.json();
           setHero(data.hero || heroContentDefaults);
           setHome({ ...homeContentDefaults, ...(data.home || {}) });
-          setAbout({ ...aboutContentDefaults, ...(data.about || {}) });
         }
         if (copyRes.ok) {
           const data = await copyRes.json();
           setSiteCopy({ ...siteCopyDefaults, ...(data.siteCopy || {}) });
         }
         if (projectsRes.ok) setProjects(await projectsRes.json());
-        if (servicesRes.ok) {
-          const data = await servicesRes.json();
-          setServices(data.services || []);
-        }
         if (achievementsRes.ok) {
           const data: Achievement[] = await achievementsRes.json();
           setAchievements(
@@ -163,7 +141,7 @@ export default function AdminHomePage() {
             }))
           );
         }
-      } catch (error) {
+      } catch {
         toast.error("Initialization failure. System offline.");
       } finally {
         setLoading(false);
@@ -208,26 +186,6 @@ export default function AdminHomePage() {
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     );
   }
-  function addService() {
-    const newService: Service = {
-      id: uid("service"),
-      title: "New Service",
-      description: "Brief description",
-      detailedDescription: "Detailed description",
-      accentColor: "#0020d7",
-      providedServices: [],
-    };
-    setServices([...services, newService]);
-  }
-
-  function updateService(id: string, updates: Partial<Service>) {
-    setServices(services.map((s) => (s.id === id ? { ...s, ...updates } : s)));
-  }
-
-  function removeService(id: string) {
-    setServices(services.filter((s) => s.id !== id));
-  }
-
   function addAchievement() {
     const achievementId = crypto.randomUUID();
     const newAchievement: DraftAchievement = {
@@ -282,20 +240,10 @@ export default function AdminHomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ type: "home", data: home }),
         }),
-        fetch("/api/admin/site-content", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: "about", data: about }),
-        }),
         fetch("/api/admin/site-copy", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ siteCopy }),
-        }),
-        fetch("/api/admin/services", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ services }),
         }),
       ];
 
@@ -339,13 +287,13 @@ export default function AdminHomePage() {
       );
       setDeletedAchievementIds([]);
       toast.success("Homepage successfully synchronized.", { id: toastId });
-    } catch (error) {
+    } catch {
       toast.error("Deployment failed. Check integrity logs.", { id: toastId });
     } finally {
       setSaving(false);
       saveInFlightRef.current = false;
     }
-  }, [about, achievements, deletedAchievementIds, hero, home, services, siteCopy]);
+  }, [achievements, deletedAchievementIds, hero, home, siteCopy]);
 
   useEffect(() => {
     setSaveAction(saveHome);
@@ -390,23 +338,19 @@ export default function AdminHomePage() {
             >
               {activeTab === "hero" && (
                 <SectionPanel className="flex flex-col gap-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle title="Hero Identity" copy="Establish the primary narrative for your brand's entry point." icon={Layout} />
+                  <SectionTitle title="Hero Identity" copy="Primary name and CTA label shown in the hero section." icon={Layout} />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <Field label="Introductory Salutation" value={hero.heroGreeting} onChange={(v) => setHero({ ...hero, heroGreeting: v })} icon={MousePointer2} />
                     <Field label="Primary Designation (Name)" value={hero.heroName} onChange={(v) => setHero({ ...hero, heroName: v })} icon={User} />
-                    <TextareaField label="Core Narrative / Role" value={hero.heroSubcopy} onChange={(v) => setHero({ ...hero, heroSubcopy: v })} className="md:col-span-2" rows={3} icon={AlignLeft} />
-                    <Field label="Location Metadata" value={hero.heroAvailabilityText} onChange={(v) => setHero({ ...hero, heroAvailabilityText: v })} icon={Globe} />
-                    <Field label="Audience tags (comma-separated)" value={hero.heroAudienceTags} onChange={(v) => setHero({ ...hero, heroAudienceTags: v })} icon={Sparkles} placeholder="AV, UI, UX" />
-                    <Field label="System Status Line" value={siteCopy.heroStatusLine} onChange={(v) => updateSiteCopy("heroStatusLine", v)} icon={Zap} />
+                    <Field label="Primary CTA Label" value={hero.heroCtaPrimaryLabel} onChange={(v) => setHero({ ...hero, heroCtaPrimaryLabel: v })} icon={Zap} />
                   </div>
 
                   <div className="pt-10 border-t-2 border-[#f7f4ef]">
                     <SectionTitle
-                      title="Landing marquees"
-                      copy="Diagonal scrolling ribbons under the hero—comma-separated phrases. Saves with Home (banner) or Site Copy (roles strip)."
+                      title="Role Marquee"
+                      copy="Comma-separated roles for the crossed scrolling ribbons below the hero."
                       icon={Sparkles}
                     />
-                    <div className="mt-10 grid grid-cols-1 gap-6 md:gap-8">
+                    <div className="mt-8 grid grid-cols-1 gap-6">
                       <TextareaField
                         label="Scrolling banner phrases"
                         placeholder="Web Developer, Graphic Designer, Motion Designer"
@@ -415,58 +359,6 @@ export default function AdminHomePage() {
                         onChange={(v) => setHome({ ...home, scrollingBannerItems: v })}
                         icon={AlignLeft}
                       />
-                      <TextareaField
-                        label="Sliding roles strip"
-                        placeholder="Creative Director, UI Designer, Frontend Engineer"
-                        rows={3}
-                        value={siteCopy.homeSlidingRoles}
-                        onChange={(v) => updateSiteCopy("homeSlidingRoles", v)}
-                        icon={AlignLeft}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-10 border-t-2 border-[#f7f4ef]">
-                    <SectionTitle title="Internal route targets" copy="Hero and UI links use these paths (e.g. primary CTA can fall back to Projects)." icon={Globe} />
-                    <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      {(Object.entries(home.pageLinks) as Array<[keyof HomeContent["pageLinks"], string]>).map(
-                        ([key, pathVal]) => (
-                          <Field
-                            key={key}
-                            label={`${key.charAt(0).toUpperCase() + key.slice(1)} path`}
-                            value={pathVal}
-                            onChange={(v) =>
-                              setHome({
-                                ...home,
-                                pageLinks: { ...home.pageLinks, [key]: v },
-                              })
-                            }
-                            placeholder={`/${key}`}
-                          />
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-10 border-t-2 border-[#f7f4ef]">
-                    <SectionTitle title="Call to Action Protocols" copy="Manage redirect destinations and button labels." icon={Zap} />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
-                      <div className="p-8 rounded-[33px] bg-[#f7f4ef]/50 border-2 border-[#e4e4e7] space-y-6 relative overflow-hidden group">
-                        <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#0020d7]">Primary Protocol</p>
-                        <Field label="Button Label" value={hero.heroCtaPrimaryLabel} onChange={(v) => setHero({ ...hero, heroCtaPrimaryLabel: v })} />
-                        <Field label="Redirect URI" value={hero.heroCtaPrimaryUrl} onChange={(v) => setHero({ ...hero, heroCtaPrimaryUrl: v })} icon={ExternalLink} />
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                          <Zap size={40} className="text-[#0020d7]" />
-                        </div>
-                      </div>
-                      <div className="p-8 rounded-[33px] bg-white border-2 border-[#e4e4e7] space-y-6 relative overflow-hidden group">
-                        <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#4a4a68]">Secondary Protocol</p>
-                        <Field label="Button Label" value={hero.heroCtaSecondaryLabel} onChange={(v) => setHero({ ...hero, heroCtaSecondaryLabel: v })} />
-                        <Field label="Redirect URI" value={hero.heroCtaSecondaryUrl} onChange={(v) => setHero({ ...hero, heroCtaSecondaryUrl: v })} icon={ExternalLink} />
-                        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                          <Settings size={40} className="text-[#0b0b0c]" />
-                        </div>
-                      </div>
                     </div>
                   </div>
 
@@ -541,11 +433,7 @@ export default function AdminHomePage() {
 
               {activeTab === "projects" && (
                 <SectionPanel className="flex flex-col gap-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle title="Featured Repository" copy="Curate high-impact work for the landing page." icon={FolderKanban} />
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <Field label="Section Heading" value={siteCopy.homeRecentHeading} onChange={(v) => updateSiteCopy("homeRecentHeading", v)} />
-                    <TextareaField label="Intro Narrative" value={siteCopy.homeRecentIntro} onChange={(v) => updateSiteCopy("homeRecentIntro", v)} rows={2} />
-                  </div>
+                  <SectionTitle title="Featured Repository" copy="Select and order coding projects shown in the Selected Deployments showcase." icon={FolderKanban} />
 
                   <div className="p-10 rounded-[40px] bg-[#f7f4ef] border-2 border-[#e4e4e7]">
                     <h4 className="text-[15px] font-extrabold text-[#0b0b0c] mb-8 flex items-center gap-3">
@@ -671,63 +559,10 @@ export default function AdminHomePage() {
               )}
 
               {activeTab === "about" && (
-                <SectionPanel className="flex flex-col gap-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle title="Identity Architecture" copy="Bio narrative and profile visual assets." icon={User} />
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-                    {[1, 2, 3].map(num => (
-                      <div key={num} className="flex flex-col gap-6 p-8 rounded-[40px] bg-white border-2 border-[#e4e4e7] shadow-sm group">
-                        <div className="aspect-[4/5] rounded-[28px] bg-[#f7f4ef] border-2 border-[#e4e4e7] flex items-center justify-center overflow-hidden relative shadow-inner">
-                          {((about as any)[`homeAboutImage${num}`]) ? (
-                            <img src={(about as any)[`homeAboutImage${num}`]} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                          ) : (
-                            <ImageIcon size={40} className="text-[#4a4a68] opacity-20" />
-                          )}
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                             <div className="bg-white/20 backdrop-blur-md rounded-full p-4 border border-white/30">
-                               <Upload size={24} className="text-white" />
-                             </div>
-                          </div>
-                        </div>
-                        <Field 
-                          label={`Asset URI ${num}`} 
-                          value={(about as any)[`homeAboutImage${num}`]} 
-                          onChange={(v) => setAbout({ ...about, [`homeAboutImage${num}`]: v } as any)} 
-                          icon={ImageIcon}
-                        />
-                      </div>
-                    ))}
-                    <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t-2 border-[#f7f4ef]">
-                      <Field label="Section Heading" value={siteCopy.homeAboutHeading} onChange={(v) => updateSiteCopy("homeAboutHeading", v)} />
-                      <div className="grid grid-cols-2 gap-4">
-                        <Field label="CTA Label" value={siteCopy.homeAboutCtaLabel} onChange={(v) => updateSiteCopy("homeAboutCtaLabel", v)} />
-                        <Field label="CTA Destination" value={siteCopy.homeAboutCtaUrl} onChange={(v) => updateSiteCopy("homeAboutCtaUrl", v)} icon={ExternalLink} />
-                      </div>
-                      <TextareaField label="Narrative Payload" value={siteCopy.homeAboutBody} onChange={(v) => updateSiteCopy("homeAboutBody", v)} className="md:col-span-2" rows={8} icon={AlignLeft} />
-                    </div>
-                  </div>
+                <SectionPanel className="flex flex-col gap-8 bg-white/50 backdrop-blur-sm">
+                  <SectionTitle title="Identity Narrative" copy="Opening bio paragraph displayed in the homepage About section." icon={User} />
+                  <TextareaField label="Homepage Bio Narrative" value={siteCopy.homeAboutBody} onChange={(v) => updateSiteCopy("homeAboutBody", v)} rows={8} icon={AlignLeft} />
                 </SectionPanel>
-              )}
-              {activeTab === "services" && (
-                <ListEditor
-                  title="Service Offerings"
-                  addLabel="Add Service Protocol"
-                  items={services}
-                  onAdd={addService}
-                  onRemove={(idx) => removeService(services[idx].id)}
-                  icon={Layers}
-                  renderItem={(service) => (
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Field label="Service Title" value={service.title} onChange={(v) => updateService(service.id, { title: v })} icon={Sparkles} />
-                        <Field label="Accent Color Hex" value={service.accentColor} onChange={(v) => updateService(service.id, { accentColor: v })} icon={Zap} />
-                        <Field label="Redirect Destination" value={service.projectsUrl || ""} onChange={(v) => updateService(service.id, { projectsUrl: v })} icon={ExternalLink} />
-                        <Field label="Redirect Label" value={service.projectsLabel || ""} onChange={(v) => updateService(service.id, { projectsLabel: v })} icon={MousePointer2} />
-                      </div>
-                      <TextareaField label="Brief Summary" value={service.description} onChange={(v) => updateService(service.id, { description: v })} rows={2} icon={AlignLeft} />
-                      <TextareaField label="Detailed Narrative" value={service.detailedDescription} onChange={(v) => updateService(service.id, { detailedDescription: v })} rows={4} icon={AlignLeft} />
-                    </div>
-                  )}
-                />
               )}
 
               {activeTab === "achievements" && (
@@ -818,7 +653,7 @@ function HomeAdminTabs({
       <div className="flex items-center overflow-x-auto scrollbar-hide no-scrollbar gap-1 p-1">
         {homeAdminTabs.map((tab) => {
           const active = activeTab === tab.id;
-          const Icon = tab.icon as any;
+          const Icon = tab.icon as React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
           return (
             <button
               key={tab.id}

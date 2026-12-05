@@ -106,7 +106,7 @@ async function enrichGraphicsDesignBehanceEmbeds(services: Service[]): Promise<S
         return item;
       }
 
-      let next = { ...item };
+      const next = { ...item };
       let itemChanged = false;
 
       if (next.embedIframeSrc?.trim()) {

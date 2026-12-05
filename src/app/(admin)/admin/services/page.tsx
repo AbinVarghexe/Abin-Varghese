@@ -446,7 +446,7 @@ export default function AdminServicesPage() {
 
                 {projectItems.length === 0 && (
                   <div className="p-10 rounded-[28px] border-4 border-dashed border-[#e4e4e7] text-center bg-white/50 hidden">
-                    <p className="text-[12px] font-extrabold text-[#4a4a68] uppercase tracking-widest opacity-40 italic">Empty Showcase Repository</p>
+                    <p className="text-[12px] font-extrabold text-[#4a4a68] uppercase tracking-widest opacity-40">Empty Showcase Repository</p>
                   </div>
                 )}
               </div>

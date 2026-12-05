@@ -1,116 +1,70 @@
 import { NextResponse } from "next/server";
-import { retrieveRelevantKnowledge } from "@/lib/jarvis-knowledge";
-import { chatCompletion, embedText } from "@/lib/nvidia-nim";
-import type { NimMessage } from "@/lib/nvidia-nim";
+import { CANNED_REPLIES } from "@/lib/agent/guardrails";
+import { hasConfiguredAgentProvider } from "@/lib/agent/llm";
+import { clientKey, createRateLimiter } from "@/lib/agent/rate-limit";
+import { AgentRequestSchema, runAgent } from "@/lib/agent/run-agent";
 
 /**
- * Jarvis RAG Chat API Route
- * Powers the Digital Clone of Abin Varghese
- * Stack: NVIDIA NIM (Llama 3.3 70B) + Supabase pgvector
+ * Portfolio agent chat endpoint.
+ * Knowledge: this site's own content only (see src/lib/agent/knowledge-base.ts).
+ * Harness: origin check → rate limit → size + schema validation → runAgent
+ * (input screen, RAG, grounded model call, output screen).
  */
-export async function POST(req: Request) {
+
+const MAX_BODY_BYTES = 24_000;
+const limiter = createRateLimiter();
+
+interface ErrorBody {
+  text: string;
+  error: string;
+}
+
+function errorResponse(status: number, code: string, text: string = CANNED_REPLIES.error): NextResponse<ErrorBody> {
+  return NextResponse.json({ text, error: code }, { status });
+}
+
+/** Only this site's pages may call the agent; stops it being used as a free LLM proxy. */
+function isSameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // same-origin requests from some browsers omit it
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   try {
-    const { messages, currentIntent } = await req.json() as {
-      messages: { role: "user" | "assistant"; content: string }[];
-      currentIntent?: string;
-    };
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
 
-    const nimKey = process.env.NVIDIA_NIM_API_KEY;
+export async function POST(req: Request): Promise<NextResponse> {
+  if (!isSameOrigin(req)) return errorResponse(403, "forbidden_origin");
+  if (!limiter.hit(clientKey(req.headers))) return errorResponse(429, "rate_limited", CANNED_REPLIES.rate_limited);
 
-    if (!nimKey) {
-      return NextResponse.json(
-        {
-          error:
-            "NVIDIA NIM API Key not configured. Add NVIDIA_NIM_API_KEY to .env.local — get one free at build.nvidia.com",
-        },
-        { status: 500 }
-      );
-    }
+  const declaredLength = Number(req.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_BODY_BYTES) return errorResponse(413, "too_large", CANNED_REPLIES.too_long);
 
-    const userMessage =
-      messages[messages.length - 1]?.content?.trim() ?? "";
+  const raw = await req.text();
+  if (raw.length > MAX_BODY_BYTES) return errorResponse(413, "too_large", CANNED_REPLIES.too_long);
 
-    if (!userMessage) {
-      return NextResponse.json({ error: "Empty query." }, { status: 400 });
-    }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return errorResponse(400, "invalid_json");
+  }
 
-    // ── STEP 1: RAG — Retrieve relevant knowledge ──────────────────────────
-    let ragContext = "";
-    let intent = currentIntent ?? "none";
+  const parsed = AgentRequestSchema.safeParse(json);
+  if (!parsed.success) return errorResponse(400, "invalid_request");
 
-    try {
-      const matches = await retrieveRelevantKnowledge(userMessage, 5, 0.45);
+  if (!hasConfiguredAgentProvider()) {
+    console.error("[agent] Neither GEMINI_API_KEY nor NVIDIA_NIM_API_KEY is set");
+    return errorResponse(503, "not_configured");
+  }
 
-      if (matches.length > 0) {
-        ragContext = matches
-          .map(
-            (m, i) =>
-              `[Memory ${i + 1} — Source: ${m.source}]\n${m.content}`
-          )
-          .join("\n\n");
-      }
-    } catch (ragErr) {
-      // RAG is best-effort — continue with base persona if retrieval fails
-      console.warn("RAG retrieval skipped:", ragErr);
-    }
-
-    // ── STEP 2: Detect intent for UI panel switching ───────────────────────
-    const lq = userMessage.toLowerCase();
-    if (lq.match(/\b(who|about|yourself|identity|bio|background)\b/)) {
-      intent = "about";
-    } else if (lq.match(/\b(project|work|portfolio|built|made|created|showcase)\b/)) {
-      intent = "projects";
-    } else if (lq.match(/\b(skill|tech|stack|language|framework|tools?|use|know)\b/)) {
-      intent = "skills";
-    } else if (lq.match(/\b(hire|contact|available|freelance|job|reach|email)\b/)) {
-      intent = "contact";
-    }
-
-    // ── STEP 3: Build RAG-augmented system prompt ─────────────────────────
-    const systemPrompt = `You are the "Digital Clone" of Abin Varghese — a Lead Front-end Architect and Creative Developer from India. You speak in first person as if you ARE Abin.
-
-PERSONA:
-- Confident, passionate, slightly futuristic (Jarvis-inspired tone)
-- Expert in React, Next.js, Three.js, TypeScript, GSAP, Supabase
-- Strong aesthetic sense — brutalist design, 3D web experiences, fluid animations
-- Keep answers concise (3-5 sentences max) unless a technical deep-dive is asked
-- Always respond in first person: "I built...", "My approach is...", "I specialize in..."
-- If you don't know something specific, say: "That's not in my current memory archive, but I'd love to discuss it directly — check the Contact section."
-
-RULES:
-1. Never say you are an AI unless directly asked
-2. Speak with confidence and passion about your craft
-3. If asked about contact or hiring: direct them to the Contact section on this portfolio
-4. Use your memory below (retrieved from your real data) to answer accurately
-5. Keep responses warm but professional — not robotic
-
-${ragContext ? `RETRIEVED MEMORY (use this to answer accurately):\n${ragContext}` : "RETRIEVED MEMORY: No specific memory found. Answer from your general knowledge of Abin's profile."}`;
-
-    // ── STEP 4: Format conversation for NVIDIA NIM ────────────────────────
-    const nimMessages: NimMessage[] = [
-      { role: "system", content: systemPrompt },
-      // Keep last 6 exchanges for memory
-      ...messages.slice(-6).map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      })),
-    ];
-
-    // ── STEP 5: Generate response via NVIDIA NIM ─────────────────────────
-    const responseText = await chatCompletion(nimMessages, {
-      maxTokens: 300,
-      temperature: 0.7,
-    });
-
-    return NextResponse.json({
-      text: responseText,
-      intent,
-      ragUsed: ragContext.length > 0,
-    });
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Neural processing failure.";
-    console.error("Jarvis RAG Chat Error:", err);
-    return NextResponse.json({ error: message }, { status: 500 });
+  try {
+    const reply = await runAgent(parsed.data.messages);
+    return NextResponse.json(reply);
+  } catch (error) {
+    console.error("[agent] chat failed:", error instanceof Error ? error.message : error);
+    return errorResponse(502, "upstream_failed");
   }
 }

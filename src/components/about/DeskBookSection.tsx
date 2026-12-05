@@ -1,19 +1,24 @@
 "use client";
 
 import Image from "next/image";
+import { canOptimizeImage } from "@/lib/image-source";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Dialog } from "@headlessui/react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
-import type { SiteCopyContent, SiteCopyTimelineEntry } from "@/types/site-copy";
+import type { SiteCopyContent } from "@/types/site-copy";
+import { useReducedMotion } from "framer-motion";
+import { useIsDesktop } from "@/lib/performance";
+import { buildBookFaces, buildBookPages, type PageContent } from "@/components/about/book/book-pages";
+const Book3D = dynamic(() => import("@/components/about/book/Book3D"), { ssr: false });
 
 const PDFViewer = dynamic(() => import("@/components/ui/PDFViewer"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-[#fdfaf5]/30">
       <div className="w-12 h-12 border-4 border-[#8b5a2b]/20 border-t-[#8b5a2b] rounded-full animate-spin" />
-      <p className="text-[#8b5a2b] font-serif italic animate-pulse">Summoning the scroll...</p>
+      <p className="text-[#8b5a2b] font-serif animate-pulse">Summoning the scroll...</p>
     </div>
   ),
 });
@@ -29,16 +34,6 @@ function getCompressedPdfUrl(url: string): string {
   return url.replace(/\.pdf$/i, '-compressed.pdf');
 }
 
-type PageContent = {
-  type: "text" | "timeline" | "certificates";
-  title?: string;
-  isChapterStart?: boolean;
-  body?: string[];
-  items?: SiteCopyTimelineEntry[];
-  achievements?: Array<{ name: string; content: string; designation?: string }>;
-  image?: string;
-  subtitle?: string;
-};
 
 export default function DeskBookSection({ copy }: DeskBookSectionProps) {
   const [spread, setSpread] = useState(0);
@@ -48,164 +43,18 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
   const keyboardRef = useRef<HTMLDivElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
 
-  // Pagination Logic - Dynamic Flow Engine
-  const pages = useMemo(() => {
-    const list: PageContent[] = [];
-
-    // Capacity defines how much text fits on each specific page index
-    const getCapacity = (index: number) => {
-        if (index === 0) return 450; // Wider image takes more space
-        if (index === 1) return 800;
-        return 750; // Reverted to spacious two-entry capacity
-    };
-
-    // Flow paragraph text across pages
-    const flowText = (text: string, title?: string, image?: string) => {
-        let remaining = text;
-        let isFirstPage = true;
-        while (remaining.length > 0) {
-            const limit = getCapacity(list.length);
-            const paragraphs = remaining.split(/\n\s*\n/).filter(Boolean);
-            let currentChunk = "";
-            let pIndex = 0;
-
-            while (pIndex < paragraphs.length) {
-                const p = paragraphs[pIndex];
-                if (currentChunk.length + p.length <= limit) {
-                    currentChunk += (currentChunk ? "\n\n" : "") + p;
-                    pIndex++;
-                } else if (!currentChunk && p.length > limit) {
-                    // Split at the last space within the character limit to maximize space usage
-                    let breakPoint = p.lastIndexOf(" ", limit);
-                    if (breakPoint === -1) breakPoint = limit;
-                    currentChunk = p.substring(0, breakPoint + 1).trim();
-                    paragraphs[pIndex] = p.substring(breakPoint + 1).trim();
-                    break;
-                } else break;
-            }
-
-            list.push({
-                type: "text",
-                title: isFirstPage ? title : undefined,
-                isChapterStart: isFirstPage && !!title,
-                body: [currentChunk],
-                image: isFirstPage ? image : undefined,
-            });
-
-            remaining = paragraphs.slice(pIndex).join("\n\n").trim();
-            isFirstPage = false;
-        }
-    };
-
-    // Flow timeline entries across pages
-    const flowTimeline = (items: SiteCopyTimelineEntry[], title: string, subtitle?: string) => {
-        let remaining = [...items];
-        let isFirst = true;
-
-        while (remaining.length > 0) {
-            const limit = getCapacity(list.length);
-            const currentList: SiteCopyTimelineEntry[] = [];
-            let currentChars = 0;
-            let consumed = 0;
-
-            for (const entry of remaining) {
-                // Ensure max 2 entries per page for better spacing
-                if (currentList.length >= 2) break;
-
-                // Calculation refined: limit copy contribution to 200 due to line-clamp-4 protection
-                // Increased buffer to 120 for more aggressive page breaks on long technical roles
-                const entryWeight = entry.role.length + entry.organization.length + Math.min(entry.copy.length, 200) + 120;
-                if (currentChars + entryWeight <= limit || currentList.length === 0) {
-                    currentList.push(entry);
-                    currentChars += entryWeight;
-                    consumed++;
-                } else break;
-            }
-
-            list.push({
-                type: "timeline",
-                title: isFirst ? title : `${title} (Cont.)`,
-                subtitle: isFirst ? subtitle : undefined,
-                isChapterStart: isFirst,
-                items: currentList,
-            });
-
-            remaining = remaining.slice(consumed);
-            isFirst = false;
-        }
-    };
-
-    // Flow certifications across pages
-    const flowCertifications = (certs: any[], title: string, subtitle?: string) => {
-        let remaining = [...certs];
-        let isFirst = true;
-
-        while (remaining.length > 0) {
-            const limit = getCapacity(list.length);
-            const currentList: any[] = [];
-            let currentWeight = 0;
-            let consumed = 0;
-
-            for (const cert of remaining) {
-              // Ensure max 3 certifications per page
-              if (currentList.length >= 3) break;
-
-                // Approximate weight for a certificate entry (+250 for layout overhead)
-                const weight = cert.name.length + cert.content.length + 250;
-                if (currentWeight + weight <= limit || currentList.length === 0) {
-                    currentList.push(cert);
-                    currentWeight += weight;
-                    consumed++;
-                } else break;
-            }
-
-            list.push({
-                type: "certificates",
-                title: isFirst ? title : `${title} (Cont.)`,
-                subtitle: isFirst ? subtitle : undefined,
-                achievements: currentList,
-                isChapterStart: isFirst
-            });
-
-            remaining = remaining.slice(consumed);
-            isFirst = false;
-        }
-    };
-
-    const nativeKeywords = /native|android|ios|mobile|react native|flutter/i;
-    const nativeEntries = copy.aboutTimelineEntries.filter((entry) =>
-      nativeKeywords.test(`${entry.role} ${entry.organization} ${entry.copy}`)
-    );
-
-    // 1. ABOUT ME
-    flowText(copy.aboutIntroBody, "About me", copy.aboutBookImage);
-
-    // 2. EDUCATION
-    const edu = copy.aboutTimelineEntries.filter(e => 
-        e.organization.toLowerCase().match(/college|university|school/) || 
-        e.role.toLowerCase().includes("b.tech")
-    );
-    if (edu.length) flowTimeline(edu, "Academic Foundation");
-
-    // 3. EXPERIENCE
-    const exp = copy.aboutTimelineEntries.filter(e => !edu.includes(e));
-    if (exp.length) flowTimeline(exp, "Professional Journey");
-
-    // 4. NATIVE
-    if (nativeEntries.length) flowTimeline(nativeEntries, "Native Experience");
-
-    // 5. CERTIFICATIONS
-    const certs = copy.homeReviewsItems || [];
-    if (certs.length) flowCertifications(certs, "Certifications");
-
-    return list;
-  }, [copy]);
+  const pages = useMemo(() => buildBookPages(copy), [copy]);
+  const faces = useMemo(() => buildBookFaces(pages), [pages]);
+  const isDesktop = useIsDesktop();
+  const reduceMotion = useReducedMotion();
+  // WebGL book on desktop; the CSS flip book stays as the reduced-motion fallback.
+  const use3DBook = isDesktop && !reduceMotion;
 
   const totalSpreads = pages.length;
 
   const playBookSound = useCallback((type: "open" | "turn" | "close") => {
     if (typeof window === "undefined") return;
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = audioContextRef.current ?? new AudioCtx();
     audioContextRef.current = ctx;
@@ -283,7 +132,7 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
               {content.title}
             </h2>
             {content.subtitle && (
-              <p className="mt-4 text-[#5c4636]/80 italic font-serif text-sm md:text-base leading-relaxed text-justify">
+              <p className="mt-4 text-[#5c4636]/80 font-serif text-sm md:text-base leading-relaxed text-justify">
                 {content.subtitle}
               </p>
             )}
@@ -299,7 +148,7 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
               <div className="flex justify-center w-full mt-4 mb-8 transform rotate-0 z-20">
                 <div className="relative w-32 h-36 md:w-48 md:h-52 bg-[#fffcf5] p-1.5 shadow-lg border border-[#e0cfa9]">
                   <div className="relative w-full h-full overflow-hidden grayscale-5 sepia-15">
-                    <Image src={content.image} alt="Abin Varghese" fill className="object-cover object-top" unoptimized />
+                    <Image src={content.image} alt="Abin Varghese" fill sizes="(max-width: 768px) 90vw, 480px" className="object-cover object-top" unoptimized={!canOptimizeImage(content.image)} />
                   </div>
                 </div>
               </div>
@@ -399,12 +248,12 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
       }}
     >
       {/* Desktop Toggle Button */}
-      <button 
+      {!use3DBook && (<button 
         onClick={spread === 0 ? openCover : undefined}
         className={`hidden md:block z-30 font-mono tracking-[0.4em] text-[10px] uppercase mb-16 transition-all duration-500 ${spread === 0 ? 'text-[#8b5a2b] opacity-100 hover:scale-110 cursor-pointer animate-pulse' : 'text-gray-400 opacity-20 cursor-default'}`}
       >
          {spread > 0 ? "Chronicle in Progress" : "Click to Unlock the tome"}
-      </button>
+      </button>)}
 
       {/* Mobile Ancient Scroll View */}
       <div className="flex md:hidden flex-col items-center w-full z-20 w-[95vw] sm:w-[90vw] mx-auto">
@@ -439,9 +288,9 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
                             <div className="w-20 h-20 mb-8 rounded-full border-4 border-[#8b5a2b]/40 flex items-center justify-center bg-[#cda47b] shadow-inner transform -rotate-12">
                                 <svg className="w-10 h-10 text-[#5c3a21] opacity-70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l4.5 9h-9L12 2zm0 2.5L9.5 9h5L12 4.5zm0 15.5l-4.5-9h9L12 20zM11 17.5l2.5-4.5h-5L12 17.5z"/></svg>
                             </div>
-                            <h1 className="text-[#382010] text-3xl font-serif uppercase mb-6 leading-tight tracking-[0.08em] font-bold">
+                            <h2 className="text-[#382010] text-3xl font-serif uppercase mb-6 leading-tight tracking-[0.08em] font-bold">
                                 The Magical<br/><span className="text-[#8b5a2b]">Chronicles</span>
-                            </h1>
+                            </h2>
                             <div className="w-24 h-[2px] bg-[#8b5a2b] opacity-40 mb-6 mx-auto"></div>
                             <span className="text-[#5c3a21] text-xs font-serif tracking-[0.4em] font-bold opacity-80 decoration-wavy mb-12">ABIN VARGHESE</span>
                         </div>
@@ -482,7 +331,10 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
 
       </div>
 
-      {/* Desktop Book View */}
+      {use3DBook ? (
+        <Book3D faces={faces} className="hidden md:flex" />
+      ) : (
+      <>
       <div 
         className="hidden md:block relative perspective-[3000px] transition-all duration-1000 ease-[cubic-bezier(0.645,0.045,0.355,1)] w-[95vw] sm:w-[650px] md:w-[850px] lg:w-[1050px] h-[500px] sm:h-[600px] md:h-[750px]"
         style={{ 
@@ -497,7 +349,7 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
              <div className="flex h-full">
                 <div className={`w-1/2 h-full bg-[#e8ccad] border-r border-[#9c7145]/20 transition-opacity duration-1000 ${spread === 0 ? 'opacity-0' : 'opacity-30'}`}></div>
                 <div className="w-1/2 h-full bg-[#f4e8d1] flex items-center justify-center opacity-30">
-                    <span className="font-serif italic text-xs text-[#8b5a2b] tracking-widest uppercase">The End of the Tome</span>
+                    <span className="font-serif text-xs text-[#8b5a2b] tracking-widest uppercase">The End of the Tome</span>
                 </div>
              </div>
         </div>
@@ -529,9 +381,9 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
                                     <div className="w-20 h-20 md:w-28 md:h-28 mb-10 rounded-full border-4 border-[#8b5a2b]/40 flex items-center justify-center bg-[#cda47b] shadow-inner transform -rotate-12 transition-transform hover:rotate-0 duration-700">
                                         <svg className="w-10 h-10 md:w-14 md:h-14 text-[#5c3a21] opacity-70" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l4.5 9h-9L12 2zm0 2.5L9.5 9h5L12 4.5zm0 15.5l-4.5-9h9L12 20zM11 17.5l2.5-4.5h-5L12 17.5z"/></svg>
                                     </div>
-                                    <h1 className="text-[#382010] text-3xl md:text-5xl font-serif uppercase mb-8 leading-tight tracking-[0.08em] font-bold">
+                                    <h2 className="text-[#382010] text-3xl md:text-5xl font-serif uppercase mb-8 leading-tight tracking-[0.08em] font-bold">
                                         The Magical<br/><span className="text-[#8b5a2b]">Chronicles</span>
-                                    </h1>
+                                    </h2>
                                     <div className="w-32 h-[2px] bg-[#8b5a2b] opacity-40 mb-8 mx-auto"></div>
                                     <span className="text-[#5c3a21] text-xs md:text-sm font-serif tracking-[0.4em] font-bold opacity-80 decoration-wavy">ABIN VARGHESE</span>
                                 </div>
@@ -562,9 +414,11 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
 
         <div className={`absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-[4px] bg-black/20 z-200 transition-opacity duration-1000 ${spread > 0 ? 'opacity-100' : 'opacity-0'} pointer-events-none`}></div>
       </div>
+      </>
+      )}
 
       <div className="mt-12 md:mt-24 flex flex-col items-center gap-10 z-50 w-full px-4">
-          <div className="hidden md:flex gap-8 md:gap-14 items-center">
+          <div className={`hidden ${use3DBook ? "" : "md:flex"} gap-8 md:gap-14 items-center`}>
             <button 
                 onClick={prevSpread} 
                 disabled={spread === 0}
@@ -598,72 +452,74 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
       {/* Resume/Portfolio Modal */}
       <AnimatePresence>
         {activePdfModal !== null && (
-          <Dialog open={activePdfModal !== null} onClose={() => setActivePdfModal(null)} className="relative z-[999999]">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-[#0b0b0c]/80 backdrop-blur-xl transition-opacity pointer-events-none z-[999999]" 
-              aria-hidden="true" 
-            />
-            <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6 md:p-8 z-[999999]">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="w-full max-w-5xl h-[85vh] md:h-[90vh] flex"
-              >
-                <Dialog.Panel className="w-full h-full bg-[#fdfaf5]/95 backdrop-blur-2xl border border-[#d4bc96]/30 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col relative rounded-[32px]">
-                
-                {/* Elegant Header */}
-                <div className="flex justify-between items-center px-6 md:px-8 py-5 border-b border-[#d4bc96]/30 bg-white/50 relative z-10">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-[#8b5a2b]/10 flex items-center justify-center border border-[#8b5a2b]/20">
-                      <svg className="w-5 h-5 text-[#8b5a2b]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <DialogPrimitive.Root open={activePdfModal !== null} onOpenChange={(open) => !open && setActivePdfModal(null)}>
+            <DialogPrimitive.Portal>
+              <DialogPrimitive.Overlay asChild>
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 bg-[#0b0b0c]/80 backdrop-blur-xl z-[999999]" 
+                  aria-hidden="true" 
+                />
+              </DialogPrimitive.Overlay>
+              <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6 md:p-8 z-[999999]">
+                <DialogPrimitive.Content asChild>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                    className="w-full max-w-5xl h-[85vh] md:h-[90vh] flex flex-col bg-[#fdfaf5]/95 backdrop-blur-2xl border border-[#d4bc96]/30 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden relative rounded-[32px] outline-none"
+                  >
+                    {/* Elegant Header */}
+                    <div className="flex justify-between items-center px-6 md:px-8 py-5 border-b border-[#d4bc96]/30 bg-white/50 relative z-10">
+                      <div className="flex items-center gap-4">
+                        <div className="h-10 w-10 rounded-full bg-[#8b5a2b]/10 flex items-center justify-center border border-[#8b5a2b]/20">
+                          <svg className="w-5 h-5 text-[#8b5a2b]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        </div>
+                        <div>
+                          <DialogPrimitive.Title className="text-sm md:text-base font-serif font-bold text-[#4a331e] uppercase tracking-[0.2em]">
+                            {activePdfModal === "resume" ? "Resume Archive" : "Design Resume Archive"}
+                          </DialogPrimitive.Title>
+                          <p className="text-[10px] md:text-xs font-mono text-[#8b5a2b]/60 uppercase tracking-widest mt-0.5">
+                            Abin Varghese • 2026 Edition
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <a 
+                          href={activePdfModal === "resume" ? copy.aboutResumeUrl : copy.aboutDesignResumeUrl} 
+                          download={activePdfModal === "resume" ? "Abin_Varghese_Resume.pdf" : "Abin_Varghese_Designer_Portfolio.pdf"}
+                          className="group flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-5 sm:py-2 bg-[#8b5a2b] border border-[#8b5a2b] text-[#fdfaf5] font-serif text-[10px] font-bold uppercase tracking-[0.2em] transition-all hover:bg-[#5a3b1c] hover:shadow-lg hover:shadow-[#8b5a2b]/20 rounded-full"
+                        >
+                          <span className="hidden sm:inline">Download</span>
+                          <svg className="w-4 h-4 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                        </a>
+                        <div className="w-px h-6 bg-[#d4bc96]/50 mx-0.5 sm:mx-1"></div>
+                        <button 
+                          onClick={() => setActivePdfModal(null)} 
+                          className="group w-10 h-10 flex items-center justify-center rounded-full bg-white border border-[#d4bc96]/50 text-[#8b5a2b] hover:bg-[#8b5a2b] hover:text-[#fdfaf5] hover:border-[#8b5a2b] transition-all hover:shadow-md hover:scale-105"
+                        >
+                          <span className="sr-only">Close</span>
+                          <svg className="w-4 h-4 transition-transform group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                      </div>
                     </div>
-                    <div>
-                      <Dialog.Title className="text-sm md:text-base font-serif font-bold text-[#4a331e] uppercase tracking-[0.2em]">
-                        {activePdfModal === "resume" ? "Resume Archive" : "Design Resume Archive"}
-                      </Dialog.Title>
-                      <p className="text-[10px] md:text-xs font-mono text-[#8b5a2b]/60 uppercase tracking-widest mt-0.5">
-                        Abin Varghese • 2026 Edition
-                      </p>
+                    
+                    {/* PDF Viewer Area */}
+                    <div className="w-full h-full relative">
+                      <PDFViewer 
+                        url={activePdfModal === "resume" ? copy.aboutResumeUrl : getCompressedPdfUrl(copy.aboutDesignResumeUrl)} 
+                        title={activePdfModal === "resume" ? "Resume Preview" : "Design Resume Preview"}
+                      />
                     </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <a 
-                      href={activePdfModal === "resume" ? copy.aboutResumeUrl : copy.aboutDesignResumeUrl} 
-                      download={activePdfModal === "resume" ? "Abin_Varghese_Resume.pdf" : "Abin_Varghese_Designer_Portfolio.pdf"}
-                      className="group flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-5 sm:py-2 bg-[#8b5a2b] border border-[#8b5a2b] text-[#fdfaf5] font-serif text-[10px] font-bold uppercase tracking-[0.2em] transition-all hover:bg-[#5a3b1c] hover:shadow-lg hover:shadow-[#8b5a2b]/20 rounded-full"
-                    >
-                      <span className="hidden sm:inline">Download</span>
-                      <svg className="w-4 h-4 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                    </a>
-                    <div className="w-px h-6 bg-[#d4bc96]/50 mx-0.5 sm:mx-1"></div>
-                    <button 
-                      onClick={() => setActivePdfModal(null)} 
-                      className="group w-10 h-10 flex items-center justify-center rounded-full bg-white border border-[#d4bc96]/50 text-[#8b5a2b] hover:bg-[#8b5a2b] hover:text-[#fdfaf5] hover:border-[#8b5a2b] transition-all hover:shadow-md hover:scale-105"
-                    >
-                      <span className="sr-only">Close</span>
-                      <svg className="w-4 h-4 transition-transform group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                  </div>
-                </div>
-                
-                {/* PDF Viewer Area */}
-                  {/* Dynamic PDF Viewer using react-pdf for robust mobile support */}
-                  <div className="w-full h-full relative">
-                    <PDFViewer 
-                      url={activePdfModal === "resume" ? copy.aboutResumeUrl : getCompressedPdfUrl(copy.aboutDesignResumeUrl)} 
-                      title={activePdfModal === "resume" ? "Resume Preview" : "Design Resume Preview"}
-                    />
-                  </div>
-              </Dialog.Panel>
-              </motion.div>
-            </div>
-          </Dialog>
+                  </motion.div>
+                </DialogPrimitive.Content>
+              </div>
+            </DialogPrimitive.Portal>
+          </DialogPrimitive.Root>
         )}
       </AnimatePresence>
 

@@ -4,20 +4,22 @@ import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import MouseTrail from "@/components/ui/MouseTrail";
 import { MobileDock } from "@/components/common/MobileDock";
 import Preloader from "@/components/layout/Preloader";
+import UiSoundBridge from "@/components/story/UiSoundBridge";
 import CalEmbed from "@/components/common/CalEmbed";
 import dynamic from "next/dynamic";
-import { motion, useScroll, useTransform } from "framer-motion";
-import Image from "next/image";
+import { motion } from "framer-motion";
 import { PreviewProvider } from "@/lib/contexts/PreviewContext";
 import { siteCopyDefaults, type SiteCopyContent } from "@/types/site-copy";
+import { fetchSiteShellCached } from "@/lib/site-shell-client";
+import { useIsDesktop, useIsTabVisible, prefersReducedMotion } from "@/lib/performance";
 
-const Hero3DLayer = dynamic(() => import("@/components/ui/Hero3DLayer"), {
+const JarvisAssistant = dynamic(() => import("@/components/ui/JarvisAssistant"), {
   ssr: false,
 });
-const JarvisAssistant = dynamic(() => import("@/components/ui/JarvisAssistant"), {
+
+const AgentLauncher = dynamic(() => import("@/components/characters/AgentLauncher"), {
   ssr: false,
 });
 
@@ -49,17 +51,18 @@ export default function ClientLayoutWrapper({
 }) {
   const pathname = usePathname();
   const isAdminPath = pathname?.startsWith("/admin");
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 5000], [0, -200]);
+  const isAgentsPath = pathname?.startsWith("/agents");
+  const isStandaloneShell = Boolean(isAdminPath || isAgentsPath);
   const [siteCopy, setSiteCopy] = useState<SiteCopyContent>(siteCopyDefaults);
+  const isDesktop = useIsDesktop();
+  const isTabVisible = useIsTabVisible();
+  const reduceMotion = prefersReducedMotion();
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const res = await fetch('/api/site-shell', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await fetchSiteShellCached();
         if (mounted) setSiteCopy(data.siteCopy || siteCopyDefaults);
       } catch { /* keep defaults */ }
     }
@@ -68,7 +71,7 @@ export default function ClientLayoutWrapper({
   }, []);
 
   useEffect(() => {
-    if (isAdminPath) {
+    if (isStandaloneShell) {
       return;
     }
 
@@ -169,49 +172,22 @@ export default function ClientLayoutWrapper({
     return () => {
       window.removeEventListener("load", printConsoleBanner);
     };
-  }, [isAdminPath, pathname]);
+  }, [isStandaloneShell, pathname]);
 
-  if (isAdminPath) {
+  if (isStandaloneShell) {
     return <>{children}</>;
   }
 
   return (
     <>
       <CalEmbed />
-      <Preloader />
-      <MouseTrail baseThickness={4} enableCustomCursor={true} enableFade={true} />
-      
-      {/* ── Global Neural Stage (3-Layer Architecture) ────────── */}
-      {pathname === "/" && (
-        <>
-          {/* Layer 1: Global Atmospheric BG (z-0) */}
-          <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-            <motion.div 
-              className="absolute inset-0 w-full h-[120%]"
-              style={{
-                y
-              }}
-            >
-              <Image
-                src={siteCopy.homeBackgroundImage}
-                alt="Atmospheric background"
-                fill
-                priority
-                className="object-cover opacity-60"
-              />
-              <div className="absolute inset-0 bg-linear-to-b from-white/20 via-transparent to-white/20" />
-            </motion.div>
-          </div>
+      {/* Home opens with the sketchbook intro instead of the logo preloader */}
+      {pathname === "/" ? null : <Preloader />}
+      <UiSoundBridge />
 
-          {/* Layer 2: 3D Interaction Layer (z-10) */}
-          <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden h-screen w-screen">
-            <JarvisAssistant />
-            <div className="hidden md:block h-full w-full">
-              <Hero3DLayer />
-            </div>
-          </div>
-        </>
-      )}
+      {/* Personal agent: available on every public page */}
+      <JarvisAssistant />
+      <AgentLauncher />
 
       <div className="hidden md:block select-none">
         <Navbar />
