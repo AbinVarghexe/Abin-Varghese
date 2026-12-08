@@ -37,6 +37,44 @@ function recency(duration: string): number {
   return ongoing * 1_000_000 + year * 100 + month;
 }
 
+/** Roles at the same organization sit together, newest first, as on LinkedIn. */
+function groupByOrganization(entries: readonly SiteCopyTimelineEntry[]): SiteCopyTimelineEntry[][] {
+  const groups = new Map<string, SiteCopyTimelineEntry[]>();
+  for (const entry of [...entries].sort((a, b) => recency(b.duration) - recency(a.duration))) {
+    const key = entry.organization.trim().toLowerCase() || entry.role;
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
+  }
+  return [...groups.values()];
+}
+
+/** From the first start to the latest end across a group's roles. */
+function groupSpan(roles: readonly SiteCopyTimelineEntry[]): string {
+  const parts = (duration: string) => duration.split(/\s+(?:to|–|-)\s+/i);
+  const start = parts(roles[roles.length - 1].duration)[0];
+  const end = parts(roles[0].duration).at(-1);
+  return end && end !== start ? `${start} to ${end}` : start;
+}
+
+/** Several roles at one organization: its name once, then a connected line of roles. */
+function RoleStack({ roles }: { roles: readonly SiteCopyTimelineEntry[] }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h4 className={ITEM_TITLE}>{roles[0].organization}</h4>
+      <ol className="flex flex-col">
+        {roles.map((role, index) => (
+          <li key={`${role.role}-${role.duration}`} className="relative flex flex-col gap-1.5 pb-5 pl-6 last:pb-0">
+            <span aria-hidden className="absolute left-0 top-2 h-2 w-2 rounded-full bg-[var(--story-act-blue)]" />
+            {index < roles.length - 1 ? <span aria-hidden className="absolute -bottom-2 left-[3.5px] top-5 w-px bg-black/15" /> : null}
+            <h5 className="text-base font-semibold text-black md:text-lg">{role.role}</h5>
+            <span className={CAPTION}>{role.duration}</span>
+            <p className="text-pretty text-base leading-relaxed text-black/80">{role.copy}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function GridCrosshair({ className }: { className: string }) {
   return (
     <span
@@ -130,7 +168,7 @@ function TimelineGroup({
   reduced: boolean;
 }) {
   if (entries.length === 0) return null;
-  const sorted = [...entries].sort((a, b) => recency(b.duration) - recency(a.duration));
+  const groups = groupByOrganization(entries);
   return (
     <div className="flex flex-col">
       <motion.div
@@ -144,7 +182,9 @@ function TimelineGroup({
         <h3 className={CASE_TITLE}>{title}</h3>
       </motion.div>
       <ol className="flex flex-col">
-        {sorted.map((entry, index) => (
+        {groups.map((roles, index) => {
+          const [entry] = roles;
+          return (
           <motion.li
             key={`${entry.organization}-${entry.role}`}
             initial={reduced ? false : { opacity: 0, y: 16 }}
@@ -158,15 +198,20 @@ function TimelineGroup({
                 aria-hidden
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-black/20 transition-all duration-300 group-hover:scale-125 group-hover:bg-[var(--story-act-blue)]"
               />
-              <span className={CAPTION}>{entry.duration}</span>
+              <span className={CAPTION}>{roles.length > 1 ? groupSpan(roles) : entry.duration}</span>
             </div>
-            <div className="flex flex-col gap-2 transition-transform duration-300 ease-out group-hover:translate-x-1">
-              <h4 className={`${ITEM_TITLE} transition-colors duration-200 group-hover:text-[var(--story-act-blue)]`}>{entry.role}</h4>
-              <p className="text-sm font-medium text-[var(--story-act-blue)] md:text-[15px]">{entry.organization}</p>
-              <p className="text-pretty text-base leading-relaxed text-black/80">{entry.copy}</p>
-            </div>
+            {roles.length > 1 ? (
+              <RoleStack roles={roles} />
+            ) : (
+              <div className="flex flex-col gap-2 transition-transform duration-300 ease-out group-hover:translate-x-1">
+                <h4 className={`${ITEM_TITLE} transition-colors duration-200 group-hover:text-[var(--story-act-blue)]`}>{entry.role}</h4>
+                <p className="text-sm font-medium text-[var(--story-act-blue)] md:text-[15px]">{entry.organization}</p>
+                <p className="text-pretty text-base leading-relaxed text-black/80">{entry.copy}</p>
+              </div>
+            )}
           </motion.li>
-        ))}
+          );
+        })}
       </ol>
     </div>
   );
