@@ -21,7 +21,13 @@ import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro
 import type { SpeechChunk } from "@/lib/agent/speech-chunks";
 import "@/components/agent/agent-theme.css";
 
-const ERROR_REPLY = "I couldn't reach my brain just now. Give it another try in a moment.";
+/** Shown in the notice, not as chat bubbles, so failures don't pile up in the thread. */
+const CHAT_ERRORS = {
+  offline: "I can't reach the server. Check your connection, then retry.",
+  blocked: "The site's security check stopped that. Reload the page to continue.",
+  server: "The assistant couldn't answer just now.",
+} as const;
+type ChatError = keyof typeof CHAT_ERRORS;
 const METER_BARS = 18;
 const CHAT_TIMEOUT_MS = 40_000;
 
@@ -118,7 +124,7 @@ export default function JarvisAssistant() {
   const requestRef = useRef<AbortController | null>(null);
   const reduceMotion = useReducedMotion();
   const { isSpeaking, failed, speak, cancel: cancelSpeech } = useSpeech(isMuted);
-  const [chatFailed, setChatFailed] = useState(false);
+  const [chatError, setChatError] = useState<ChatError | null>(null);
 
   useEffect(() => setIsMounted(true), []);
 
@@ -160,12 +166,14 @@ export default function JarvisAssistant() {
       setInput("");
       if (typeof unlockAudio === "function") unlockAudio();
       cancelSpeech();
-      setChatFailed(false);
+      setChatError(null);
       // A retry answers the question already in the thread instead of adding it again.
       const thread = useJarvisStore.getState().messages;
-      const history = isRetry
+      const turns = isRetry
         ? thread.slice(0, thread.map((m) => m.role).lastIndexOf("user") + 1)
         : [...thread, { role: "user" as const, content: text }];
+      // Questions that never got an answer are left out, so roles keep alternating.
+      const history = turns.filter((m, i) => !(m.role === "user" && turns[i + 1]?.role === "user"));
       if (!isRetry) addMessage(text, "user");
       setThinking(true);
       const request = new AbortController();
@@ -181,19 +189,23 @@ export default function JarvisAssistant() {
         const data = (await res.json().catch(() => ({}))) as ChatResponse;
         if (requestRef.current !== request) return;
         // The server sends a friendly `text` even for refusals and rate limits.
-        const reply = data.text?.trim() || ERROR_REPLY;
+        const reply = data.text?.trim();
+        if (!reply || res.status >= 500) {
+          console.warn(`Agent chat failed with status ${res.status}`);
+          setIntent("none");
+          setChatError(res.status === 403 ? "blocked" : "server");
+          return;
+        }
         addMessage(reply, "assistant");
         setIntent(res.ok && !data.blocked ? ((data.intent as AssistantIntent) ?? "none") : "none");
         setServerFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
-        if (res.status >= 500) setChatFailed(true);
-        else if (spoken) speak(reply, data.speech);
+        if (spoken) speak(reply, data.speech);
       } catch (error) {
         // Closed or reset while waiting: nothing to report.
         if (requestRef.current !== request) return;
         console.warn("Agent chat request failed:", error);
-        addMessage(ERROR_REPLY, "assistant");
         setIntent("none");
-        setChatFailed(true);
+        setChatError("offline");
       } finally {
         clearTimeout(timeout);
         if (requestRef.current === request) {
@@ -240,7 +252,7 @@ export default function JarvisAssistant() {
     clearHistory();
     setIntent("none");
     setServerFollowUps([]);
-    setChatFailed(false);
+    setChatError(null);
     voice.clearError();
   };
 
@@ -259,8 +271,13 @@ export default function JarvisAssistant() {
   const lastQuestion = [...messages].reverse().find((m) => m.role === "user")?.content;
   const notice = voice.error
     ? { message: voice.error, actionLabel: "Try again", onAction: voice.toggle, onDismiss: voice.clearError }
-    : chatFailed && lastQuestion
-      ? { message: "That question didn't get an answer.", actionLabel: "Retry", onAction: () => void send(lastQuestion, { isRetry: true }), onDismiss: () => setChatFailed(false) }
+    : chatError && lastQuestion
+      ? {
+          message: CHAT_ERRORS[chatError],
+          actionLabel: chatError === "blocked" ? "Reload" : "Retry",
+          onAction: chatError === "blocked" ? () => window.location.reload() : () => void send(lastQuestion, { isRetry: true }),
+          onDismiss: () => setChatError(null),
+        }
       : failed
         ? { message: "The voice couldn't play. The reply is written above.", actionLabel: "Play again", onAction: () => speak(failed.text, failed.signed), onDismiss: cancelSpeech }
         : null;
