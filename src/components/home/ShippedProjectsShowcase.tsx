@@ -560,7 +560,7 @@ export default function ShippedProjectsShowcase({
                   </span>
 
                   {/* Column 5: Description */}
-                  <span className="text-[13px] leading-relaxed text-zinc-600 sm:text-base sm:text-zinc-700 lg:line-clamp-2">
+                  <span className="line-clamp-1 min-w-0 text-[13px] leading-relaxed text-zinc-600 sm:text-base sm:text-zinc-700 lg:line-clamp-2">
                     {project.description || "Web application and product build."}
                   </span>
                 </motion.button>

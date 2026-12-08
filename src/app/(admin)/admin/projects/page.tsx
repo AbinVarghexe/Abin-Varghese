@@ -1,5 +1,6 @@
 "use client";
 
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import AdminSectionWorkspace, { SectionPanel, SectionTitle, Field, TextareaField, SelectField, ActionButton, TinyButton, StatusBadge } from "@/components/admin/AdminSectionWorkspace";
@@ -117,7 +118,7 @@ const projectMainTabs: Array<{ id: ProjectMainTab; label: string; icon: LucideIc
 
 const codingSubTabs: Array<{ id: ProjectSubTab; label: string; icon: LucideIcon }> = [
   { id: "live-website", label: "Live Website", icon: Globe },
-  { id: "git-integration", label: "Git Integration", icon: Github },
+  { id: "git-integration", label: "GitHub", icon: Github },
 ];
 
 const designingSubTabs: Array<{ id: ProjectSubTab; label: string; icon: LucideIcon; category: string }> = [
@@ -474,100 +475,49 @@ export default function AdminProjectsPage() {
 
   return (
     <AdminSectionWorkspace
-      sectionLabel="Portfolio Assets"
-      sectionTitle="Project Management"
-      sectionDescription="Organize your coding and design work into specific segments and integrations."
+      sectionTitle="Projects"
+      sectionDescription="Your coding and design work."
       icon={FolderKanban}
     >
       {/* Main Tab Bar */}
-      <div className="flex items-center gap-4 mb-10 overflow-x-auto no-scrollbar pb-2">
-        {projectMainTabs.map((tab) => {
-          const active = activeMainTab === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setActiveMainTab(tab.id);
+      <div className="flex flex-col gap-3 border-b border-separator-border pb-5">
+        <PillTabList aria-label="Kind of work" className="flex flex-wrap gap-2">
+          {projectMainTabs.map((tab) => (
+            <PillTab key={tab.id} variant="gray" isSelected={activeMainTab === tab.id} className="border border-border-default px-3.5 py-2" onSelect={() => {
+              setActiveMainTab(tab.id);
                 const firstSub = tab.id === "coding" ? "live-website" : "graphic";
                 setActiveSubTab(firstSub);
                 resetForm(tab.id, tab.id === "designing" ? designingSubTabs.find(t => t.id === firstSub)?.category : undefined);
-              }}
-              className={`flex items-center gap-3 px-8 py-4 rounded-2xl text-[14px] font-semibold uppercase tracking-widest transition-all border-2 ${
-                active 
-                  ? "bg-accent-500 border-accent-500 text-white shadow-xl shadow-accent-500/20" 
-                  : "bg-white border-border-default text-text-secondary hover:border-accent-500/20"
-              }`}
-            >
-              <Icon size={18} strokeWidth={2.5} />
+            }}>
               {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Sub Tab Bar */}
-      <div className="flex flex-col gap-6 mb-12">
-        <div className="flex items-center gap-2 p-2 rounded-3xl bg-white border-2 border-border-default overflow-x-auto no-scrollbar max-w-fit">
-          {(activeMainTab === "coding" ? codingSubTabs : designingSubTabs).map((tab) => {
-            const active = activeSubTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setActiveSubTab(tab.id);
-                  resetForm(activeMainTab, "category" in tab && typeof tab.category === "string" ? tab.category : undefined);
-                }}
-                className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-[12px] font-semibold transition-all ${
-                  active 
-                    ? "bg-background-secondary-default text-accent-500 ring-2 ring-accent-500/10" 
-                    : "text-text-secondary hover:bg-background-secondary-default/50"
-                }`}
-              >
-                <Icon size={14} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Nested Graphic Category Selector */}
+            </PillTab>
+          ))}
+        </PillTabList>
+        <PillTabList aria-label="Section" className="flex flex-wrap gap-1">
+          {(activeMainTab === "coding" ? codingSubTabs : designingSubTabs).map((tab) => (
+            <PillTab key={tab.id} variant="gray" isSelected={activeSubTab === tab.id} onSelect={() => {
+              setActiveSubTab(tab.id);
+              resetForm(activeMainTab, "category" in tab && typeof tab.category === "string" ? tab.category : undefined);
+            }}>
+              {tab.label}
+            </PillTab>
+          ))}
+        </PillTabList>
         {activeMainTab === "designing" && activeSubTab === "graphic" && (
-          <motion.div 
-            initial={{ opacity: 0, x: -10 }} 
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-background-secondary-default/50 border-2 border-dashed border-border-default max-w-fit"
-          >
-            {[
-              { id: "BEHANCE", label: "Behance", icon: IconBrandBehance },
-              { id: "PINTEREST", label: "Pinterest", icon: Palette },
-            ].map((cat) => {
-              const active = activeGraphicCategory === cat.id;
-              const Icon = cat.icon;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => {
-                    setActiveGraphicCategory(cat.id as "BEHANCE" | "PINTEREST");
-                    resetForm("designing", "Graphic Design", cat.id as "BEHANCE" | "PINTEREST");
-                  }}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all ${
-                    active 
-                      ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" 
-                      : "bg-white text-text-secondary border border-border-default hover:bg-background-secondary-default"
-                  }`}
-                >
-                  <Icon size={12} />
-                  {cat.label}
-                </button>
-              );
-            })}
-          </motion.div>
+          <PillTabList aria-label="Graphic source" className="flex flex-wrap gap-1">
+            {(["BEHANCE", "PINTEREST"] as const).map((category) => (
+              <PillTab key={category} variant="gray" isSelected={activeGraphicCategory === category} onSelect={() => {
+                setActiveGraphicCategory(category);
+                resetForm("designing", "Graphic Design", category);
+              }}>
+                {category === "BEHANCE" ? "Behance" : "Pinterest"}
+              </PillTab>
+            ))}
+          </PillTabList>
         )}
       </div>
 
-      <main className="max-w-[1400px] mx-auto space-y-10 pb-40">
+      <div className="w-full space-y-6 pb-16">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${activeMainTab}-${activeSubTab}-${activeGraphicCategory}`}
@@ -577,31 +527,31 @@ export default function AdminProjectsPage() {
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
             {activeSubTab === "git-integration" ? (
-               <SectionPanel className="bg-white shadow-xl shadow-black/5">
-                 <SectionTitle title="GitHub Intelligence Layer" copy="Synchronize your repository visibility." icon={Github} />
+               <SectionPanel className="bg-white">
+                 <SectionTitle title="GitHub repositories" copy="Choose which repositories appear." icon={Github} />
                  <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                    {isLoadingGithubRepos ? (
                      Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 rounded-3xl bg-background-secondary-default animate-pulse" />)
                    ) : githubRepos.map(repo => (
-                     <div key={repo.full_name} className={`p-8 rounded-3xl border-2 transition-all ${repo.enabled ? "bg-white border-accent-500/10 shadow-xl shadow-accent-500/5" : "bg-background-secondary-default/50 border-border-default"}`}>
+                     <div key={repo.full_name} className={`p-8 rounded-3xl border transition-all ${repo.enabled ? "bg-white border-accent-500/10" : "bg-background-secondary-default/50 border-border-default"}`}>
                         <div className="flex items-start justify-between mb-6">
                            <div className="min-w-0">
                               <h5 className="text-[15px] font-semibold text-text-primary truncate">{repo.name}</h5>
-                              <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest opacity-60 truncate">{repo.full_name}</p>
+                              <p className="text-[11px] font-semibold text-accent-500 opacity-60 truncate">{repo.full_name}</p>
                            </div>
                            <button onClick={() => handleGithubRepoEnabledToggle(repo)} className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all ${repo.enabled ? "bg-accent-500" : "bg-background-secondary-hover"}`}>
                              <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-all ${repo.enabled ? "translate-x-6" : "translate-x-1"}`} />
                            </button>
                         </div>
-                        <Field label="Terminal Banner" value={repo.draftImageUrl} onChange={(v) => updateGithubRepoState(repo.full_name, c => ({ ...c, draftImageUrl: v }))} />
+                        <Field label="Banner image" value={repo.draftImageUrl} onChange={(v) => updateGithubRepoState(repo.full_name, c => ({ ...c, draftImageUrl: v }))} />
                      </div>
                    ))}
                  </div>
                </SectionPanel>
             ) : activeMainTab === "designing" && activeSubTab === "graphic" && activeGraphicCategory === "BEHANCE" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white shadow-xl shadow-black/5">
+              <SectionPanel className="bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-                  <SectionTitle title="Behance Visual Showcase" copy="Manage high-fidelity project embeds and showreels." icon={IconBrandBehance} />
+                  <SectionTitle title="Behance" copy="Embedded Behance projects." icon={IconBrandBehance} />
                   <div className="flex flex-wrap items-center gap-3">
                     <TinyButton onClick={() => resetForm("designing", "Graphic Design", "BEHANCE", { draft: true })}>
                       <Plus size={12} strokeWidth={3} /> Portfolio row
@@ -614,8 +564,8 @@ export default function AdminProjectsPage() {
                 </div>
                 
                 <AdminSectionWorkspace.ListEditor
-                  title="Embed Index"
-                  addLabel="Add Showcase Embed"
+                  title="Embeds"
+                  addLabel="Add embed"
                   items={behanceEmbeds}
                   onAdd={() => setBehanceEmbeds([...behanceEmbeds, { id: crypto.randomUUID(), src: "", title: "" }])}
                   onRemove={(idx) => setBehanceEmbeds(behanceEmbeds.filter((_, i) => i !== idx))}
@@ -623,7 +573,7 @@ export default function AdminProjectsPage() {
                   renderItem={(embed, idx) => (
                     <div className="flex flex-col gap-8">
                       <div className="space-y-6">
-                        <Field label="Showcase Title" value={embed.title} onChange={(v) => {
+                        <Field label="Title" value={embed.title} onChange={(v) => {
                           const next = [...behanceEmbeds];
                           next[idx] = { ...next[idx], title: v };
                           setBehanceEmbeds(next);
@@ -634,7 +584,7 @@ export default function AdminProjectsPage() {
                           setBehanceEmbeds(next);
                         }} icon={Code} placeholder="https://www.behance.net/embed/project/..." />
                       </div>
-                      <div className="aspect-video rounded-2xl bg-white border-4 border-border-default overflow-hidden relative shadow-inner">
+                      <div className="aspect-video rounded-2xl bg-white border border-border-default overflow-hidden relative">
                         {embed.src ? (
                           <iframe 
                             src={embed.src} 
@@ -645,7 +595,7 @@ export default function AdminProjectsPage() {
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-4 opacity-20">
                             <IconBrandBehance size={48} />
-                            <span className="text-[11px] font-semibold uppercase tracking-widest">Embed Preview Standby</span>
+                            <span className="text-[11px] font-semibold">Embed Preview Standby</span>
                           </div>
                         )}
                       </div>
@@ -654,9 +604,9 @@ export default function AdminProjectsPage() {
                 />
               </SectionPanel>
             ) : activeMainTab === "designing" && activeSubTab === "web" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white shadow-xl shadow-black/5">
+              <SectionPanel className="bg-white">
                 <div className="flex items-center justify-between mb-10">
-                  <SectionTitle title="Web Design Portfolio" copy="Manage your high-fidelity UI/UX concepts and prototypes." icon={Monitor} />
+                  <SectionTitle title="Web design" copy="UI and UX concepts." icon={Monitor} />
                   <ActionButton onClick={() => resetForm("designing", "Web Design", "FIGMA", { draft: true })}>
                     <Plus size={14} /> Add Web Design
                   </ActionButton>
@@ -664,7 +614,7 @@ export default function AdminProjectsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover:shadow-xl hover:border-accent-500/10 transition-all overflow-hidden">
+                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover: hover:border-accent-500/10 transition-all overflow-hidden">
                       <div className="aspect-video bg-background-secondary-default relative overflow-hidden">
                         {p.mediaUrl ? (
                           <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
@@ -680,7 +630,7 @@ export default function AdminProjectsPage() {
                       </div>
                       <div className="p-6 border-t-2 border-separator-border">
                          <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title || "Untitled Project"}</h5>
-                         <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest mt-1.5 truncate">
+                         <p className="text-[11px] font-semibold text-accent-500 mt-1.5 truncate">
                            {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
                          </p>
                       </div>
@@ -690,19 +640,19 @@ export default function AdminProjectsPage() {
                   {/* Add Card */}
                   <button 
                     onClick={() => resetForm("designing", "Web Design", "FIGMA", { draft: true })}
-                    className="min-h-[250px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
+                    className="min-h-[250px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover: transition-all group flex flex-col items-center justify-center gap-4"
                   >
                      <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
                         <Plus size={32} strokeWidth={3} />
                      </div>
-                     <span className="text-[15px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary transition-colors">New Web Design</span>
+                     <span className="text-[15px] font-semibold text-text-secondary group-hover:text-text-primary transition-colors">New Web Design</span>
                   </button>
                 </div>
               </SectionPanel>
             ) : activeMainTab === "designing" && activeSubTab === "graphic" && activeGraphicCategory === "PINTEREST" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white shadow-xl shadow-black/5">
+              <SectionPanel className="bg-white">
                 <div className="flex items-center justify-between mb-10">
-                  <SectionTitle title="Pinterest Inspiration Board" copy="Manage your creative moodboards and pin collections." icon={Palette} />
+                  <SectionTitle title="Pinterest" copy="Pins shown with your design work." icon={Palette} />
                   <ActionButton onClick={() => resetForm("designing", "Graphic Design", "PINTEREST", { draft: true })}>
                     <Plus size={14} /> Add New Pin
                   </ActionButton>
@@ -710,7 +660,7 @@ export default function AdminProjectsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover:shadow-xl hover:border-accent-500/10 transition-all overflow-hidden">
+                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover: hover:border-accent-500/10 transition-all overflow-hidden">
                       <div className="aspect-[3/4] bg-background-secondary-default relative overflow-hidden">
                         {p.mediaUrl ? (
                           <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
@@ -726,7 +676,7 @@ export default function AdminProjectsPage() {
                       </div>
                       <div className="p-6 border-t-2 border-separator-border">
                          <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title}</h5>
-                         <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest mt-1.5 truncate">
+                         <p className="text-[11px] font-semibold text-accent-500 mt-1.5 truncate">
                            {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
                          </p>
                       </div>
@@ -736,23 +686,23 @@ export default function AdminProjectsPage() {
                   {/* Add Card */}
                   <button 
                     onClick={() => resetForm("designing", "Graphic Design", "PINTEREST", { draft: true })}
-                    className="min-h-[400px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
+                    className="min-h-[400px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover: transition-all group flex flex-col items-center justify-center gap-4"
                   >
                      <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
                         <Plus size={32} strokeWidth={3} />
                      </div>
-                     <span className="text-[15px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary transition-colors">Add Pinterest Pin</span>
+                     <span className="text-[15px] font-semibold text-text-secondary group-hover:text-text-primary transition-colors">Add Pinterest Pin</span>
                   </button>
                 </div>
               </SectionPanel>
             ) : (
               <div className="grid grid-cols-1 gap-12 xl:grid-cols-12">
                 {/* Editor */}
-                <SectionPanel className="xl:col-span-8 bg-white shadow-xl shadow-black/5">
+                <SectionPanel className="xl:col-span-8 bg-white">
                   <div className="flex items-center justify-between mb-10">
                     <SectionTitle 
-                      title={form.type === "PINTEREST" ? (selectedId ? "Edit Pinterest Pin" : "Add New Pin") : (selectedId ? "Refine Entry" : "Draft New Entity")} 
-                      copy={form.type === "PINTEREST" ? "Sync your inspiration directly with your board." : "Establish the technical parameters and visual identity."} 
+                      title={form.type === "PINTEREST" ? (selectedId ? "Edit Pinterest Pin" : "Add New Pin") : (selectedId ? "Refine Entry" : "New project")} 
+                      copy={form.type === "PINTEREST" ? "Sync your inspiration directly with your board." : "Fill in the details, then save."} 
                       icon={form.type === "PINTEREST" ? Palette : (selectedId ? Pencil : Sparkles)} 
                     />
                     <div className="flex items-center gap-3">
@@ -769,7 +719,7 @@ export default function AdminProjectsPage() {
                     <div className="space-y-12">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <Field 
-                          label={form.type === "PINTEREST" ? "Pin Title" : form.type === "BEHANCE" ? "Showcase Title" : "Project Name"} 
+                          label={form.type === "PINTEREST" ? "Pin Title" : form.type === "BEHANCE" ? "Title" : "Project Name"} 
                           value={form.title} 
                           onChange={(v) => setForm({ ...form, title: v })} 
                           icon={Type} 
@@ -792,7 +742,7 @@ export default function AdminProjectsPage() {
                         />
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                           <div className="space-y-6">
-                            <Field label="Media URI" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
+                            <Field label="Media link" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
                             <input type="file" className="hidden" id="asset-upload" onChange={handleUpload} />
                             <ActionButton onClick={() => document.getElementById("asset-upload")?.click()} disabled={isUploading} variant="secondary" className="w-full">
                                {isUploading ? <Loader2 size={14} className="animate-spin" /> : <UploadIcon size={14} />}
@@ -810,7 +760,7 @@ export default function AdminProjectsPage() {
                             ) : (
                               <div className="flex flex-col items-center gap-4 opacity-20">
                                 <UploadIcon size={48} />
-                                <span className="text-[11px] font-semibold uppercase tracking-widest text-center px-4">Awaiting Visual</span>
+                                <span className="text-[11px] font-semibold text-center px-4">Awaiting Visual</span>
                               </div>
                             )}
                           </div>
@@ -825,7 +775,7 @@ export default function AdminProjectsPage() {
                         value={form.category}
                         onChange={(v) => setForm({ ...form, category: v })}
                         options={[
-                          { label: "Default Category", value: "" },
+                          { label: "No category", value: "" },
                           { label: "Graphic Design", value: "Graphic Design" },
                           { label: "Web Design", value: "Web Design" },
                           { label: "Motion Graphics", value: "Motion Graphics" },
@@ -834,19 +784,19 @@ export default function AdminProjectsPage() {
                           { label: "Mobile", value: "Mobile" },
                         ]}
                       />
-                      <TextareaField label="Brief Summary" value={form.description} onChange={(v) => setForm({ ...form, description: v })} className="md:col-span-2" rows={2} icon={AlignLeft} />
+                      <TextareaField label="Summary" value={form.description} onChange={(v) => setForm({ ...form, description: v })} className="md:col-span-2" rows={2} icon={AlignLeft} />
                       <Field label="Project Link" value={form.externalUrl} onChange={(v) => setForm({ ...form, externalUrl: v })} icon={ExternalLink} placeholder="https://..." />
-                      <Field label="Interactive Iframe" value={form.iframeUrl} onChange={(v) => setForm({ ...form, iframeUrl: v })} icon={Code} />
+                      <Field label="Embed link" value={form.iframeUrl} onChange={(v) => setForm({ ...form, iframeUrl: v })} icon={Code} />
                       
                       <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-8">
-                        <SectionTitle title="Asset Preview" copy="Live synchronization of media and interactive components." icon={UploadIcon} />
+                        <SectionTitle title="Preview" copy="How the media will look." icon={UploadIcon} />
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                             <div className="space-y-6">
-                              <Field label="Media URI" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
+                              <Field label="Media link" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
                               <input type="file" className="hidden" id="media-upload" onChange={handleUpload} />
                               <ActionButton onClick={() => document.getElementById("media-upload")?.click()} disabled={isUploading} variant="secondary" className="w-full">
                                 {isUploading ? <Loader2 size={14} className="animate-spin" /> : <UploadIcon size={14} />}
-                                Upload Asset
+                                Upload
                               </ActionButton>
                               <div className="grid grid-cols-2 gap-4">
                                 <SelectField
@@ -860,10 +810,10 @@ export default function AdminProjectsPage() {
                                     { label: "3D Model", value: "MODEL" },
                                   ]}
                                 />
-                                <Field label="Accent Hex" value={form.dominantColor} onChange={(v) => setForm({ ...form, dominantColor: v })} icon={Palette} />
+                                <Field label="Accent colour" value={form.dominantColor} onChange={(v) => setForm({ ...form, dominantColor: v })} icon={Palette} />
                               </div>
                             </div>
-                            <div className="aspect-video rounded-3xl bg-background-secondary-default border-4 border-border-default overflow-hidden flex items-center justify-center relative shadow-inner">
+                            <div className="aspect-video rounded-3xl bg-background-secondary-default border border-border-default overflow-hidden flex items-center justify-center relative">
                               {form.iframeUrl ? (
                                 <iframe src={form.iframeUrl} className="w-full h-full border-0" title="Iframe Preview" />
                               ) : form.mediaUrl ? (
@@ -875,7 +825,7 @@ export default function AdminProjectsPage() {
                               ) : (
                                 <div className="flex flex-col items-center gap-4 opacity-20">
                                   <UploadIcon size={48} />
-                                  <span className="text-[11px] font-semibold uppercase tracking-widest">No Asset Loaded</span>
+                                  <span className="text-[11px] font-semibold">No Asset Loaded</span>
                                 </div>
                               )}
                             </div>
@@ -883,11 +833,11 @@ export default function AdminProjectsPage() {
                       </div>
 
                       <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-6">
-                        <Field label="Stack / Tags" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} icon={Code} />
-                        <TextareaField label="Markdown Narrative" value={form.content} onChange={(v) => setForm({ ...form, content: v })} rows={8} icon={FileText} />
-                        <div className="p-6 rounded-2xl bg-background-secondary-default/50 border-2 border-border-default flex items-center gap-4">
-                            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-6 w-6 rounded-lg border-2 border-border-default text-accent-500" />
-                            <span className="text-[13px] font-semibold uppercase tracking-widest text-text-primary">Feature in Highlights</span>
+                        <Field label="Tags" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} icon={Code} />
+                        <TextareaField label="Details (Markdown)" value={form.content} onChange={(v) => setForm({ ...form, content: v })} rows={8} icon={FileText} />
+                        <div className="p-6 rounded-2xl bg-background-secondary-default/50 border border-border-default flex items-center gap-4">
+                            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-6 w-6 rounded-lg border border-border-default text-accent-500" />
+                            <span className="text-[13px] font-semibold text-text-primary">Feature in Highlights</span>
                         </div>
                       </div>
                     </div>
@@ -900,16 +850,16 @@ export default function AdminProjectsPage() {
 
                 {/* Quick Selector */}
                 <div className="xl:col-span-4 space-y-8">
-                  <SectionPanel className="p-8 bg-white/50 backdrop-blur-sm sticky top-28">
-                    <SectionTitle title="Quick Selector" copy="Manage your project stack." icon={FolderKanban} />
+                  <SectionPanel className="sticky top-28">
+                    <SectionTitle title="All projects" copy="Pick one to edit." icon={FolderKanban} />
                     <div className="pt-6 border-t-2 border-separator-border space-y-4">
                       <div className="grid grid-cols-2 gap-3 max-h-[700px] overflow-y-auto no-scrollbar pr-1 pb-4">
-                        <button onClick={() => resetForm(undefined, undefined, undefined, { draft: true })} className={`flex flex-col items-center justify-center gap-3 p-4 rounded-2xl border-2 border-dashed transition-all aspect-square ${!selectedId ? "bg-accent-500/5 border-accent-500 text-accent-500" : "bg-white/50 border-border-default text-text-secondary hover:border-accent-500/30"}`}>
+                        <button onClick={() => resetForm(undefined, undefined, undefined, { draft: true })} className={`flex flex-col items-center justify-center gap-3 p-4 rounded-2xl border border-dashed transition-all aspect-square ${!selectedId ? "bg-accent-500/5 border-accent-500 text-accent-500" : "bg-white/50 border-border-default text-text-secondary hover:border-accent-500/30"}`}>
                           <div className={`h-10 w-10 rounded-full flex items-center justify-center ${!selectedId ? "bg-accent-500 text-white" : "bg-background-secondary-default"}`}><Plus size={20} strokeWidth={3} /></div>
-                          <span className="text-[11px] font-semibold uppercase tracking-widest">Add New</span>
+                          <span className="text-[11px] font-semibold">Add New</span>
                         </button>
                         {filteredProjects.map(p => (
-                          <button key={p.id} onClick={() => selectProject(p)} className={`flex flex-col text-left rounded-2xl border-2 transition-all overflow-hidden aspect-square relative group ${selectedId === p.id ? "border-accent-500 ring-4 ring-accent-500/5" : "bg-white border-border-default hover:border-accent-500/20"}`}>
+                          <button key={p.id} onClick={() => selectProject(p)} className={`flex flex-col text-left rounded-2xl border transition-all overflow-hidden aspect-square relative group ${selectedId === p.id ? "border-accent-500 ring-4 ring-accent-500/5" : "bg-white border-border-default hover:border-accent-500/20"}`}>
                             <div className="flex-1 bg-background-secondary-default relative overflow-hidden">
                               {p.mediaUrl ? <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" /> : <div className="w-full h-full flex items-center justify-center opacity-20"><FolderKanban size={24} /></div>}
                               {p.featured && <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-accent-500 text-white flex items-center justify-center"><Sparkles size={12} /></div>}
@@ -927,7 +877,7 @@ export default function AdminProjectsPage() {
             )}
           </motion.div>
         </AnimatePresence>
-      </main>
+      </div>
     </AdminSectionWorkspace>
   );
 }

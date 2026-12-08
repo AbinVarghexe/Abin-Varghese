@@ -175,6 +175,9 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       // Retired experiments: send old links to the single-page home.
+      { source: '/admin/home', destination: '/admin/page/hero', permanent: false },
+      { source: '/admin/about', destination: '/admin/page/about-me', permanent: false },
+      { source: '/admin/content', destination: '/admin/page/search', permanent: false },
       { source: "/one-page", destination: "/", permanent: true },
       { source: "/pinterest/:path*", destination: "/#design", permanent: true },
     ];
