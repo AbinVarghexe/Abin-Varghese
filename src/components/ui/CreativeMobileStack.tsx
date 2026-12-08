@@ -162,6 +162,8 @@ function SwipeCard({ item, index, total, onSwipe }: {
                     const imgSrc = isUrlImage ? url : fallbackImage;
                     return (
                       <img 
+                        loading="lazy"
+                        decoding="async"
                         src={imgSrc} 
                         alt={item.title} 
                         className="w-full h-full object-cover pointer-events-none" 

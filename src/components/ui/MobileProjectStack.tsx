@@ -107,6 +107,8 @@ export const MobileProjectStack = ({
                 {/* Content */}
                 <div className="flex-1 w-full relative bg-zinc-50">
                   <img 
+                    loading="lazy"
+                    decoding="async"
                     src={project.image} 
                     alt={project.url} 
                     className="absolute inset-0 w-full h-full object-cover object-top"

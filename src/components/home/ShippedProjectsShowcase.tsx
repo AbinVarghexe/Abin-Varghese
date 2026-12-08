@@ -50,12 +50,10 @@ function formatProjectDate(value: string): string {
 
 function CoverCardMedia({
   project,
-  priority,
   isReflection = false,
   liveEnabled = false,
 }: {
   project: WorkspaceProject;
-  priority?: boolean;
   isReflection?: boolean;
   liveEnabled?: boolean;
 }) {
@@ -117,7 +115,6 @@ function CoverCardMedia({
         alt={isReflection ? "" : `${project.title} preview`}
         fill
         sizes="520px"
-        priority={priority}
         unoptimized
         onError={() => setFailed(true)}
         className="object-cover object-top"
@@ -428,7 +425,6 @@ export default function ShippedProjectsShowcase({
                     <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                       <CoverCardMedia
                         project={project}
-                        priority={absOffset <= 2}
                         liveEnabled={isActive && isStageInView}
                       />
                     </div>

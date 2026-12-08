@@ -16,6 +16,8 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   axes: ["opsz"],
+  // Only the admin uses Inter, so public pages should not preload it.
+  preload: false,
 });
 
 const poppins = Poppins({

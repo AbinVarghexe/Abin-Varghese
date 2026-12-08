@@ -79,6 +79,8 @@ const LottieCardPlayer = ({ url, fallbackImage }: { url?: string, fallbackImage?
     const imgSrc = isUrlImage ? url : fallbackImage;
     return (
       <img 
+        loading="lazy"
+        decoding="async"
         src={imgSrc} 
         alt="Creative content" 
         className="w-full h-full object-cover"
