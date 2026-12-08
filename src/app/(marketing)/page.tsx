@@ -37,24 +37,27 @@ function parseCommaPhrases(raw: string) {
   return raw.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
-export const metadata: Metadata = createPageMetadata({
-  title: "Abin Varghese | Front-End Developer & UI/UX Designer",
-  description:
-    "Abin Varghese is a front-end developer and UI/UX designer from Kerala, India, building high-performance Next.js apps, modern interfaces, and digital products. Available for freelance.",
-  path: "/",
-  keywords: [
-    "Abin Varghese",
-    "Abin Varghese portfolio",
-    "Next.js developer portfolio",
-    "React front-end developer",
-    "UI UX designer portfolio",
-    "Front-End Developer Kerala",
-    "Hire React developer India",
-    "Freelance Next.js developer",
-    "Web developer Kottayam",
-    "UI designer portfolio India",
-  ],
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const { seoDescription } = await getSiteCopyContent();
+
+  return createPageMetadata({
+    title: "Abin Varghese | Front-End Developer & UI/UX Designer",
+    description: seoDescription,
+    path: "/",
+    keywords: [
+      "Abin Varghese",
+      "Abin Varghese portfolio",
+      "Next.js developer portfolio",
+      "React front-end developer",
+      "UI UX designer portfolio",
+      "Front-End Developer Kerala",
+      "Hire React developer India",
+      "Freelance Next.js developer",
+      "Web developer Kottayam",
+      "UI designer portfolio India",
+    ],
+  });
+}
 
 export default async function Home() {
   const [heroData, homeData, siteCopy, allProjects, dbAchievements, contactSettings, githubStats, behanceEmbeds] =
