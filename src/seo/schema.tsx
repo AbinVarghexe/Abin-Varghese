@@ -53,10 +53,7 @@ export function PersonSchema({
     sameAs: socialProfiles,
     jobTitle,
     description,
-    worksFor: {
-      "@type": "Organization",
-      name: employer,
-    },
+    ...(employer ? { worksFor: { "@type": "Organization", name: employer } } : {}),
     alumniOf: {
       "@type": "CollegeOrUniversity",
       name: education,
