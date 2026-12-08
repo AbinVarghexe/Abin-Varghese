@@ -1,8 +1,15 @@
 import React from "react";
+import "@/styles/admin.css";
+import type { Metadata } from "next";
 import AdminShell from "@/components/admin/AdminShell";
 import { createClient } from "@/utils/supabase/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = {
+  title: "Admin",
+  robots: { index: false, follow: false, noarchive: true },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const headersList = await headers();
@@ -10,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   
   // Skip auth check for login page to avoid infinite redirect loop
   if (pathname.startsWith('/admin/login')) {
-    return <>{children}</>;
+    return <div className="admin-theme min-h-screen">{children}</div>;
   }
 
   const supabase = await createClient();

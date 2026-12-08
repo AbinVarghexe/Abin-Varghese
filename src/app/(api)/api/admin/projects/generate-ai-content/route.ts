@@ -58,9 +58,9 @@ export async function POST(request: NextRequest) {
       console.error('JSON Parse Error:', text);
       return NextResponse.json({ error: 'Failed to parse AI response' }, { status: 500 });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('AI generation error:', error);
-    const message = error.message || 'AI generation failed';
+    const message = error instanceof Error ? error.message : 'AI generation failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

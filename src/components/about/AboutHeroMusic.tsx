@@ -30,7 +30,7 @@ export default function AboutHeroMusic() {
     };
 
     if (audio.readyState >= 2) {
-      setIsReady(true);
+      queueMicrotask(() => setIsReady(true));
     }
 
     const handlePlay = () => {
@@ -106,7 +106,10 @@ export default function AboutHeroMusic() {
 
   useEffect(() => {
     if (!isVisible || !isReady) return;
-    void attemptPlayback();
+    const frame = window.requestAnimationFrame(() => {
+      void attemptPlayback();
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [attemptPlayback, isReady, isVisible]);
 
   useEffect(() => {

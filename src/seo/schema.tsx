@@ -1,14 +1,18 @@
+import { CREDENTIALS } from "@/lib/profile";
 import { getAbsoluteUrl, siteUrl } from "@/seo/config";
 
 type JsonLdProps = {
   data: Record<string, unknown> | Array<Record<string, unknown>>;
 };
 
+const PERSON_ID = `${siteUrl}/#person`;
+
 function JsonLd({ data }: JsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      // Content comes from the CMS and GitHub: escape "<" so it cannot close the script tag.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
 }
@@ -43,6 +47,7 @@ export function PersonSchema({
   const schema = {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": PERSON_ID,
     name,
     url: siteUrl,
     sameAs: socialProfiles,
@@ -68,6 +73,11 @@ export function PersonSchema({
     },
     knowsAbout,
     knowsLanguage,
+    hasCredential: CREDENTIALS.map((item) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: item.name,
+      recognizedBy: { "@type": "Organization", name: item.issuer },
+    })),
     email: `mailto:${email}`,
     telephone: phone,
     image: {
@@ -97,19 +107,7 @@ export function WebSiteSchema({ name, alternateName, description }: WebSiteSchem
     url: siteUrl,
     description,
     inLanguage: "en-IN",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${siteUrl}/projects?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
-    publisher: {
-      "@type": "Person",
-      name,
-      url: siteUrl,
-    },
+    publisher: { "@id": PERSON_ID },
   };
 
   return <JsonLd data={schema} />;
@@ -162,11 +160,6 @@ export function ServiceSchema({ name, description, path, serviceType, providerNa
     },
     url: getAbsoluteUrl(path),
     serviceType,
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "INR",
-      availability: "https://schema.org/InStock",
-    },
   };
 
   return <JsonLd data={schema} />;
@@ -231,6 +224,60 @@ export function SoftwareProjectSchema({
           },
         }
       : {}),
+  };
+
+  return <JsonLd data={schema} />;
+}
+
+interface FaqSchemaProps {
+  items: ReadonlyArray<{ question: string; answer: string }>;
+}
+
+/** Mirrors the visible FAQ so answer engines can quote it. */
+export function FaqSchema({ items }: FaqSchemaProps): React.ReactElement | null {
+  if (items.length === 0) return null;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+
+  return <JsonLd data={schema} />;
+}
+
+export function ProfilePageSchema({ path }: { path: string }): React.ReactElement {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url: getAbsoluteUrl(path),
+    mainEntity: { "@id": PERSON_ID },
+  };
+
+  return <JsonLd data={schema} />;
+}
+
+interface CaseStudySchemaProps {
+  name: string;
+  headline: string;
+  description: string;
+  path: string;
+  keywords: readonly string[];
+}
+
+export function CaseStudySchema({ name, headline, description, path, keywords }: CaseStudySchemaProps): React.ReactElement {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name,
+    headline,
+    description,
+    url: getAbsoluteUrl(path),
+    keywords: keywords.join(", "),
+    creator: { "@id": PERSON_ID },
   };
 
   return <JsonLd data={schema} />;

@@ -10,6 +10,7 @@ export const metadata: Metadata = createPageMetadata({
   description:
     "Pinterest-inspired board experience featuring images, videos, and 3D concepts in a masonry feed.",
   path: "/pinterest",
+  noIndex: true,
 });
 
 const boardTags: Array<{ label: string; preview: string }> = [

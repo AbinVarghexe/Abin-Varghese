@@ -13,6 +13,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(callbackUrl)
   }
 
+  // The home page is public and static: it only needs the OAuth-code forward above,
+  // not a Supabase auth round trip on every visit.
+  if (pathname === '/') {
+    return NextResponse.next()
+  }
+
   return await updateSession(request)
 }
 

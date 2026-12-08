@@ -63,9 +63,9 @@ function ArraySection<T>({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h4 className="text-[13px] font-bold text-[#1d1d1f]">{title}</h4>
+          <h4 className="text-[13px] font-semibold text-text-primary">{title}</h4>
           {description ? (
-            <p className="text-[11px] text-[#86868b] mt-0.5">{description}</p>
+            <p className="text-[11px] text-text-tertiary mt-0.5">{description}</p>
           ) : null}
         </div>
         <TinyButton onClick={onAdd} variant="primary">
@@ -76,20 +76,20 @@ function ArraySection<T>({
 
       <div className="grid grid-cols-1 gap-4">
         {items.map((item, index) => (
-          <div key={index} className="relative p-6 rounded-2xl bg-[#f5f5f7]/50 border border-black/5 group">
+          <div key={index} className="relative p-6 rounded-2xl bg-background-secondary-default/50 border border-black/5 group">
             <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
               <TinyButton onClick={() => onRemove(index)} variant="danger">
                 <Trash2 size={10} />
               </TinyButton>
             </div>
-            <div className="mb-4 inline-flex px-2 py-0.5 rounded-md bg-black/5 text-[9px] font-bold uppercase tracking-widest text-[#86868b]">
+            <div className="mb-4 inline-flex px-2 py-0.5 rounded-md bg-black/5 text-[11px] font-semibold uppercase tracking-widest text-text-tertiary">
               Index 0{index + 1}
             </div>
             {renderItem(item, index)}
           </div>
         ))}
         {items.length === 0 && (
-          <div className="py-8 border-2 border-dashed border-black/5 rounded-2xl flex flex-col items-center justify-center text-[#86868b]">
+          <div className="py-8 border-2 border-dashed border-black/5 rounded-2xl flex flex-col items-center justify-center text-text-tertiary">
             <Plus size={20} className="mb-2 opacity-20" />
             <span className="text-[12px]">No entries added yet</span>
           </div>
@@ -190,7 +190,7 @@ export default function AdminContentPage() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="animate-spin text-[#007aff]" />
+        <Loader2 className="animate-spin text-accent-500" />
       </div>
     );
   }
@@ -228,7 +228,7 @@ export default function AdminContentPage() {
                 icon={Sparkles}
                 placeholder="Creative Director, UI Designer, Frontend Engineer"
               />
-              <p className="mt-2 text-[12px] text-[#6e6e73] ml-1">
+              <p className="mt-2 text-[12px] text-text-tertiary ml-1">
                 Shown on the home page between brands and about. The diagonal scrolling banner phrases are edited under Admin → Home → Hero → Landing marquees.
               </p>
             </div>
@@ -280,11 +280,11 @@ export default function AdminContentPage() {
           </div>
 
           <div className="space-y-4">
-            <h4 className="text-[13px] font-bold text-[#1d1d1f] ml-1 uppercase tracking-wider">Toolbox Categories</h4>
+            <h4 className="text-[13px] font-semibold text-text-primary ml-1 uppercase tracking-wider">Toolbox Categories</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {siteCopy.homeToolCategories.map((item, index) => (
-                <div key={item.id} className="p-6 rounded-2xl bg-[#f5f5f7]/50 border border-black/5 space-y-4">
-                  <span className="text-[10px] font-bold text-[#007aff] uppercase tracking-widest">{item.id}</span>
+                <div key={item.id} className="p-6 rounded-2xl bg-background-secondary-default/50 border border-black/5 space-y-4">
+                  <span className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest">{item.id}</span>
                   <Field
                     label="Name"
                     value={item.name}
@@ -498,7 +498,7 @@ export default function AdminContentPage() {
           <ArraySection
             title="Career & Experience Timeline"
             items={siteCopy.aboutTimelineEntries}
-            onAdd={() => addArrayItem("aboutTimelineEntries", { role: "New Position", organization: "", duration: "", copy: "" } as SiteCopyTimelineEntry)}
+            onAdd={() => addArrayItem("aboutTimelineEntries", { role: "New Position", organization: "", duration: "", copy: "", category: "experience" } as SiteCopyTimelineEntry)}
             onRemove={(index) => removeArrayItem("aboutTimelineEntries", index)}
             renderItem={(item, index) => (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -517,6 +517,17 @@ export default function AdminContentPage() {
                   value={item.duration}
                   onChange={(value) => updateArrayItem("aboutTimelineEntries", index, { ...item, duration: value })}
                 />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Section</label>
+                  <select
+                    value={item.category ?? "experience"}
+                    onChange={(e) => updateArrayItem("aboutTimelineEntries", index, { ...item, category: e.target.value as "experience" | "education" })}
+                    className="h-11 rounded-xl border border-black/10 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-black/30"
+                  >
+                    <option value="experience">Experience</option>
+                    <option value="education">Education</option>
+                  </select>
+                </div>
                 <div className="md:col-span-2">
                   <TextareaField
                     label="Summary"
@@ -801,8 +812,8 @@ export default function AdminContentPage() {
       </div>
       <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 bg-white/80 backdrop-blur-xl px-6 py-4 rounded-full border border-black/5 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex items-center gap-3 pr-6 border-r border-black/5">
-          <div className={`h-2 w-2 rounded-full ${status ? 'bg-[#007aff] animate-pulse' : 'bg-[#34c759]'}`} />
-          <span className="text-[13px] font-bold text-[#1d1d1f]">
+          <div className={`h-2 w-2 rounded-full ${status ? 'bg-accent-500 animate-pulse' : 'bg-[#34c759]'}`} />
+          <span className="text-[13px] font-semibold text-text-primary">
             {status || "Sync Engine Optimal"}
           </span>
         </div>

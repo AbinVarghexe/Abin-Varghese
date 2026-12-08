@@ -1,0 +1,40 @@
+# Keeps the knowledge graph small and relevant so queries cost fewer tokens.
+# gitignore syntax. After editing: graphify update . --force
+
+# Dependencies, build output, generated files
+node_modules/
+.next/
+out/
+build/
+coverage/
+graphify-out/
+next-env.d.ts
+*.tsbuildinfo
+pnpm-lock.yaml
+
+# Agent tooling and vendored skills (not app code)
+.agent/
+.agents/
+.claude/
+skills/
+
+# Static assets and minified vendor bundles
+public/
+*.min.js
+*.min.mjs
+*.min.css
+
+# Scratch work, notes and historical docs
+scratch/
+Prompot/
+docs/
+design-system/
+temp_*.tsx
+lighthouse-report*.html
+
+# Generated or leftover files
+*.orig
+.graphify_python
+
+# Secrets
+.env*

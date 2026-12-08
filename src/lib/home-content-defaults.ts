@@ -22,12 +22,7 @@ export type HomeContent = {
 
 export const homeContentDefaults: HomeContent = {
   scrollingBannerItems: "Web Developer,Graphic Designer,Video Editor,VFX Artist",
-  scrollingLogos: [
-    "/uploads/logos/1775313043262-incial.png",
-    "/uploads/logos/1775314295868-voltant.png",
-    "/uploads/logos/1775314641812-blaupunkt.png",
-    "/uploads/logos/1775314941462-manna.png",
-  ],
+  scrollingLogos: [],
   socialLinks: {
     github: "https://github.com/AbinVarghexe",
     behance: "https://www.behance.net/toabinvarghese",

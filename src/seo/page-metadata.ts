@@ -40,7 +40,8 @@ export function createPageMetadata({
   );
 
   return {
-    title,
+    // Page titles already carry the name, so skip the root `%s | Abin Varghese` template.
+    title: { absolute: title },
     description,
     keywords,
     alternates: {

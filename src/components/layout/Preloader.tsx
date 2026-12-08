@@ -1,8 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { siteCopyDefaults, type SiteCopyContent } from "@/types/site-copy";
+import { fetchSiteShellCached } from "@/lib/site-shell-client";
 
 const LOGO_PATH =
   "M193.92,184.68c-.48.05-.98.07-1.49.07h-38.56c-30.04-.82-47.29-55.05-47.57-78.89v-.06c.51-3.5,2.07-7.41,4.68-11.71,1.71-2.81,3.91-5.49,6.6-8.04,2.7-2.56,5.62-4.78,8.76-6.69,3.19-1.9,6.32-3.18,9.37-3.82l-.05-3.45c-4.55-.91-9.01-2.87-13.37-5.87-2.87-2.03-5.5-4.31-7.88-6.85-2.39-2.58-4.37-5.29-5.94-8.11-1.52-2.82-2.54-5.61-3.08-8.39l-3.44.05c-.75,4.38-2.57,8.69-5.46,12.94-2.89,4.2-6.45,7.83-10.66,10.9-4.22,3.06-8.59,5.15-13.11,6.25l.05,3.45c4.5.8,9.17,3,14.03,6.59,4.81,3.54,8.53,7.34,11.15,11.4,2.68,4.06,4.33,7.86,4.92,11.4h0c-.3,23.86-18.29,78.08-48.31,78.9H16c-.51,0-1.01-.02-1.49-.07-11.42-1.02-18.24-13.69-12.34-23.91l1.33-2.29,2.53-4.38,61.54-106.6,3.97-6.88,18.83-32.61c3.08-5.32,8.46-8.01,13.84-8.01s10.77,2.69,13.85,8.01l18.83,32.61,3.97,6.88,61.54,106.6,2.53,4.38,1.32,2.29c5.91,10.22-.91,22.89-12.33,23.91Z";
@@ -26,15 +28,17 @@ import { useJarvisStore } from "@/store/useJarvisStore";
 export default function Preloader() {
   const [isVisible, setIsVisible] = useState(true);
   const [siteCopy, setSiteCopy] = useState<SiteCopyContent>(siteCopyDefaults);
-  const { isModelLoaded } = useJarvisStore();
+    const pathname = usePathname();
+  // Only the home page needs to wait for the 3D model; every other page
+  // should show the logo briefly and unlock scrolling immediately.
+  const isHome = pathname === '/';
+  const minDisplayTime = isHome ? 400 : 250;
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const res = await fetch('/api/site-shell', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await fetchSiteShellCached();
         if (mounted) setSiteCopy(data.siteCopy || siteCopyDefaults);
       } catch { /* keep defaults */ }
     }
@@ -44,19 +48,18 @@ export default function Preloader() {
 
   useEffect(() => {
     let hideTimer: number;
-    let failSafeTimer: number;
 
     const startHiding = () => {
       hideTimer = window.setTimeout(() => {
         setIsVisible(false);
-      }, 500); // Small buffer once ready
+      }, 200); // Small buffer once ready
     };
 
-    // Only hide if model is loaded AND at least 2.5s has passed for branding
-    if (isModelLoaded) {
-      const minDisplayTime = 2500;
+    // Non-home pages never gate on the model (it only loads on home anyway).
+    if (true) {
       const now = Date.now();
-      const startTime = (window as any)._preloaderStartTime || now;
+      const win = window as Window & { _preloaderStartTime?: number };
+      const startTime = win._preloaderStartTime || now;
       const elapsed = now - startTime;
 
       if (elapsed >= minDisplayTime) {
@@ -67,9 +70,9 @@ export default function Preloader() {
     }
 
     // Fail-safe: hide after 8s regardless of model state
-    failSafeTimer = window.setTimeout(() => {
+    const failSafeTimer = window.setTimeout(() => {
       setIsVisible(false);
-    }, 8000);
+    }, 2500);
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -79,12 +82,13 @@ export default function Preloader() {
       window.clearTimeout(failSafeTimer);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isModelLoaded]);
+  }, [isHome, minDisplayTime]);
 
   // Set start time on first mount if not exists
   useEffect(() => {
-    if (!(window as any)._preloaderStartTime) {
-      (window as any)._preloaderStartTime = Date.now();
+    const win = window as Window & { _preloaderStartTime?: number };
+    if (!win._preloaderStartTime) {
+      win._preloaderStartTime = Date.now();
     }
   }, []);
 

@@ -1,5 +1,7 @@
 import { getSiteCopyContent } from "@/lib/site-copy-content";
-import { siteCopyDefaults } from "@/types/site-copy";
+import { siteUrl } from "@/seo/config";
+
+export { siteUrl };
 
 export async function getSeoConfig() {
   const siteCopy = await getSiteCopyContent();
@@ -24,13 +26,6 @@ export async function getSeoConfig() {
   };
 }
 
-const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-
-export const siteUrl = (
-  configuredSiteUrl && configuredSiteUrl.length > 0
-    ? configuredSiteUrl
-    : "https://abinvarghese.app"
-).replace(/\/+$/, "");
 
 export const getAbsoluteUrl = (path = "/") => {
   return new URL(path.startsWith("/") ? path : `/${path}`, siteUrl).toString();

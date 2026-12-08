@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import Image from "next/image";
+import AnimatedCharacter from "@/components/characters/AnimatedCharacter";
 import LogoCarousel from "./LogoCarousel";
 
 import { homeContentDefaults } from "@/lib/home-content-defaults";
@@ -35,13 +35,9 @@ const BrandsSection = ({ logos }: BrandsSectionProps) => {
           }}
         />
 
-        <div className="absolute -top-40 -left-35 w-32 h-32 md:w-100 md:h-100 pointer-events-none opacity-40 blur-xs">
-          <Image
-            src="/Home/icon.svg"
-            alt="Decorative Icon"
-            fill
-            className="object-contain blur-[2px] brightness-0"
-          />
+        {/* Character (replaces the top-left icon.svg) */}
+        <div className="absolute top-4 left-4 w-16 md:top-6 md:left-8 md:w-28 pointer-events-none">
+          <AnimatedCharacter src="/characters/abin-portrait-256.webp" alt="" width={256} height={270} sizes="112px" shadow={false} />
         </div>
 
         <div className="absolute top-0 right-0 w-32 h-32 md:w-48 md:h-48 pointer-events-none opacity-30">
@@ -54,13 +50,9 @@ const BrandsSection = ({ logos }: BrandsSectionProps) => {
           </svg>
         </div>
 
-        <div className="absolute -bottom-50 -right-40 w-32 h-32 md:w-130 md:h-125 pointer-events-none opacity-70 blur-xs">
-          <Image
-            src="/Home/icon.svg"
-            alt="Decorative Icon"
-            fill
-            className="object-contain blur-[1px] brightness-0 invert"
-          />
+        {/* Character (replaces the bottom-right icon.svg) */}
+        <div className="absolute -bottom-2 right-4 w-20 md:right-10 md:w-32 pointer-events-none">
+          <AnimatedCharacter src="/characters/abin-full-560.webp" alt="" width={337} height={560} sizes="128px" shadow={false} />
         </div>
 
         <div className="text-center mb-12 relative z-10">

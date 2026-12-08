@@ -3,16 +3,16 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 interface PreviewContextType {
-  previewData: any;
+  previewData: Record<string, unknown>;
   isPreviewing: boolean;
-  setPreviewData: (data: any) => void;
+  setPreviewData: (data: Record<string, unknown>) => void;
   setIsPreviewing: (value: boolean) => void;
 }
 
 const PreviewContext = createContext<PreviewContextType | undefined>(undefined);
 
 export function PreviewProvider({ children }: { children: ReactNode }) {
-  const [previewData, setPreviewData] = useState<any>({});
+  const [previewData, setPreviewData] = useState<Record<string, unknown>>({});
   const [isPreviewing, setIsPreviewing] = useState(false);
 
   return (

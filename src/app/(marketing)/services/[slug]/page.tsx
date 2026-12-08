@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   return createPageMetadata({
-    title: `${service.title} | Professional Services | Abin Varghese`,
+    title: `${service.title} Services | Abin Varghese`,
     description: service.description,
     path: `/services/${slug}`,
     keywords: service.providedServices,

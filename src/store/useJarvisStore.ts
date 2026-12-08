@@ -12,6 +12,10 @@ interface JarvisState {
   isModelLoaded: boolean; // **New state for preloader sync**
   messages: Message[];
   openJarvis: () => void;
+  /** A question another part of the page asked the agent to answer. */
+  pendingQuestion: string | null;
+  askJarvis: (question: string) => void;
+  clearPendingQuestion: () => void;
   closeJarvis: () => void;
   setIsModelLoaded: (loaded: boolean) => void; // **New action**
   addMessage: (content: string, role: "user" | "assistant") => void;
@@ -26,11 +30,14 @@ export const useJarvisStore = create<JarvisState>((set) => ({
   messages: [
     {
       role: "assistant",
-      content: "Welcome, sir. I'm your Virtual Self, here to assist with any questions about Abin's portfolio. How can I help you today?",
+      content: "Hey! I'm Abin's AI agent. Ask me about his work, skills, projects or how to hire him.",
       timestamp: Date.now(),
     },
   ],
   openJarvis: () => set({ isOpen: true }),
+  pendingQuestion: null,
+  askJarvis: (question) => set({ isOpen: true, pendingQuestion: question }),
+  clearPendingQuestion: () => set({ pendingQuestion: null }),
   closeJarvis: () => set({ isOpen: false }),
   setIsModelLoaded: (loaded) => set({ isModelLoaded: loaded }),
   addMessage: (content, role) =>
@@ -45,7 +52,7 @@ export const useJarvisStore = create<JarvisState>((set) => ({
       messages: [
         {
           role: "assistant",
-          content: "System reset. How can I help you, sir?",
+          content: "Fresh start! What would you like to know about Abin?",
           timestamp: Date.now(),
         },
       ],

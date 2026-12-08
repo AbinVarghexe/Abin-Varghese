@@ -31,8 +31,8 @@ export async function POST(request: Request) {
       const filePath = path.join(process.cwd(), "public", "uploads", "logos", fileName);
       try {
         await unlink(filePath);
-      } catch (err: any) {
-        if (err.code !== "ENOENT") {
+      } catch (err: unknown) {
+        if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
           console.warn("Could not remove local file:", err);
         }
       }

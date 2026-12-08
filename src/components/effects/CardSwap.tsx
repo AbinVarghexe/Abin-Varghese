@@ -12,7 +12,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(({ customClass, childr
     {...rest}
     className={`absolute top-1/2 left-1/2 rounded-xl border border-zinc-200 bg-white transform-3d will-change-transform backface-hidden ${customClass ?? ''} ${rest.className ?? ''}`.trim()}
     style={{
-      ...((rest.style as any) ?? {})
+      ...(rest.style ?? {})
     }}
   >
     {children}
@@ -105,6 +105,48 @@ const CardSwap = ({
       if (r.current) placeNow(r.current, makeSlot(i, cardDistance, verticalDistance, total), skewAmount);
     });
 
+    let isOnScreen = true;
+    let isTabVisible = !document.hidden;
+
+    const startInterval = () => {
+      if (intervalRef.current == null && isOnScreen && isTabVisible) {
+        intervalRef.current = window.setInterval(swap, delay);
+      }
+    };
+    const stopInterval = () => {
+      if (intervalRef.current != null) {
+        window.clearInterval(intervalRef.current);
+        intervalRef.current = undefined;
+      }
+    };
+    const handleVisibility = () => {
+      isTabVisible = !document.hidden;
+      if (!isTabVisible) {
+        stopInterval();
+        tlRef.current?.pause();
+      } else if (isOnScreen) {
+        tlRef.current?.play();
+        tlRef.current?.kill();
+        tlRef.current = null;
+        startInterval();
+      }
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      isOnScreen = entry.isIntersecting;
+      if (isOnScreen && isTabVisible) {
+        startInterval();
+        tlRef.current?.play();
+      } else {
+        stopInterval();
+        tlRef.current?.pause();
+      }
+    }, { rootMargin: '120px' });
+
+    if (container.current) {
+      observer.observe(container.current);
+    }
+
     const swap = () => {
       if (order.current.length < 2) return;
 
@@ -169,41 +211,52 @@ const CardSwap = ({
     swap();
     intervalRef.current = window.setInterval(swap, delay);
 
-    if (pauseOnHover && container.current) {
-      const node = container.current;
-      const pause = () => {
-        tlRef.current?.pause();
-        clearInterval(intervalRef.current);
-      };
-      const resume = () => {
-        tlRef.current?.play();
-        intervalRef.current = window.setInterval(swap, delay);
-      };
-      node.addEventListener('mouseenter', pause);
-      node.addEventListener('mouseleave', resume);
-      return () => {
-        node.removeEventListener('mouseenter', pause);
-        node.removeEventListener('mouseleave', resume);
-        clearInterval(intervalRef.current);
-      };
-    }
-    return () => clearInterval(intervalRef.current);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const node = pauseOnHover && container.current ? container.current : null;
+    const pause = () => {
+      tlRef.current?.pause();
+      stopInterval();
+    };
+    const resume = () => {
+      // Drop any in-flight tween before resuming the rotation.
+      tlRef.current?.kill();
+      tlRef.current = null;
+      startInterval();
+    };
+    node?.addEventListener('mouseenter', pause);
+    node?.addEventListener('mouseleave', resume);
+
+    return () => {
+      observer.disconnect();
+      stopInterval();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      node?.removeEventListener('mouseenter', pause);
+      node?.removeEventListener('mouseleave', resume);
+      tlRef.current?.kill();
+      tlRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardDistance, verticalDistance, delay, pauseOnHover, skewAmount, easing]);
 
-  const rendered = childArr.map((child, i) =>
-    isValidElement(child)
-      ? cloneElement(child as React.ReactElement<any>, {
-          key: i,
-          ref: refs[i],
-          style: { width, height, ...((child as React.ReactElement<any>).props.style ?? {}) },
-          onClick: (e: any) => {
-            (child as React.ReactElement<any>).props.onClick?.(e);
-            onCardClick?.(i);
-          }
-        })
-      : child
-  );
+  const rendered = childArr.map((child, i) => {
+    if (!isValidElement<{
+      ref?: React.Ref<HTMLDivElement>;
+      style?: React.CSSProperties;
+      onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+    }>(child)) {
+      return child;
+    }
+    return cloneElement(child, {
+      key: i,
+      ref: refs[i],
+      style: { width, height, ...(child.props.style ?? {}) },
+      onClick: (e: React.MouseEvent<HTMLElement>) => {
+        child.props.onClick?.(e);
+        onCardClick?.(i);
+      }
+    });
+  });
 
   return (
     <div

@@ -2,456 +2,528 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, MessageSquare, Trash2, Globe, Zap, Mic, MicOff, ExternalLink, Cpu } from "lucide-react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { Button, Chip, Input } from "@heroui/react";
+import { ArrowUp, ArrowUpRight, Mic, RotateCcw, Square, Volume2, VolumeX, X } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
+import { VoiceBeam } from "voice-glow";
+import { BorderBeam } from "border-beam";
+import { BotAvatar } from "bot-avatars";
 import { useJarvisStore } from "@/store/useJarvisStore";
-import JarvisWaveform from "./JarvisWaveform";
-import { colors } from "@/lib/design-system";
+import AgentNotice from "@/components/agent/AgentNotice";
+import AgentIntentPanel, { type AssistantIntent, type ProjectPreview } from "@/components/agent/AgentIntentPanel";
+import { useVoiceInput } from "@/components/agent/useVoiceInput";
+import { useAgentDock } from "@/components/agent/useAgentDock";
+import { followUpQuestions, starterQuestions } from "@/components/agent/suggestions";
+import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro-tts";
+import type { SpeechChunk } from "@/lib/agent/speech-chunks";
+import "@/components/agent/agent-theme.css";
 
-type AssistantIntent = "about" | "projects" | "skills" | "contact" | "none";
+const ERROR_REPLY = "I couldn't reach my brain just now. Give it another try in a moment.";
+const METER_BARS = 18;
+const CHAT_TIMEOUT_MS = 40_000;
 
-type ProjectPreview = { title: string; tech?: string };
-
-type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
-
-type SpeechRecognitionEvent = Event & {
-  results: SpeechRecognitionResultList;
-  resultIndex: number;
-};
-
-declare global {
-  interface Window {
-    SpeechRecognition?: new () => SpeechRecognitionInstance;
-    webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-  }
+/** Renders the model's **bold** spans as emphasis; everything else stays plain text. */
+function RichText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") ? (
+          <strong key={i} className="font-semibold" style={{ color: "#0020d7" }}>
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        )
+      )}
+    </>
+  );
 }
 
-interface SpeechRecognitionInstance extends EventTarget {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  start(): void;
-  stop(): void;
-  onresult: ((e: SpeechRecognitionEvent) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((e: Event) => void) | null;
+interface ChatResponse {
+  text?: string;
+  intent?: string;
+  provider?: "gemini" | "nvidia-nim";
+  model?: string;
+  followUps?: string[];
+  speech?: SpeechChunk[];
+  blocked?: string;
+  error?: string;
+}
+
+/** Same cap the server's input guard enforces (src/lib/agent/guardrails.ts). */
+const MAX_INPUT_CHARS = 600;
+
+function useSpeech(muted: boolean) {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  /** The reply that failed to play, so it can be tried again. */
+  const [failed, setFailed] = useState<{ text: string; signed?: SpeechChunk[] } | null>(null);
+
+  const speak = useCallback(
+    (text: string, signed?: SpeechChunk[]) => {
+      setFailed(null);
+      if (muted || !text) return;
+      unlockAudio();
+      void speakNeuralTts(text, signed, {
+        onStart: () => setIsSpeaking(true),
+        onEnd: () => setIsSpeaking(false),
+        onError: () => setFailed({ text, signed }),
+      });
+    },
+    [muted]
+  );
+
+  const cancel = useCallback(() => {
+    stopNeuralAudio();
+    setIsSpeaking(false);
+    setFailed(null);
+  }, []);
+
+  useEffect(() => cancel, [cancel]);
+
+  return { isSpeaking, failed, speak, cancel };
+}
+
+/** Bars inside the composer that follow the mic level. */
+function VoiceMeter({ level }: { level: number }) {
+  return (
+    <div className="flex h-6 items-center gap-[3px]" aria-hidden>
+      {Array.from({ length: METER_BARS }, (_, i) => {
+        const wave = Math.sin((i / METER_BARS) * Math.PI);
+        const height = 4 + wave * level * 20 + (i % 3) * 1.5;
+        return (
+          <span
+            key={i}
+            className="w-[3px] rounded-full bg-neutral-800/60 transition-[height] duration-75 [&:nth-child(4n)]:bg-[#0020d7]"
+            style={{ height }}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 export default function JarvisAssistant() {
-  const { isOpen, closeJarvis, messages, addMessage, isThinking, setThinking, clearHistory } = useJarvisStore();
+  const { isOpen, closeJarvis, messages, addMessage, isThinking, setThinking, clearHistory, pendingQuestion, clearPendingQuestion } = useJarvisStore();
+  const pathname = usePathname();
   const [input, setInput] = useState("");
-  const [currentIntent, setCurrentIntent] = useState<AssistantIntent>("none");
-  const [realProjects, setRealProjects] = useState<ProjectPreview[]>([]);
+  const [intent, setIntent] = useState<AssistantIntent>("none");
+  const [serverFollowUps, setServerFollowUps] = useState<string[]>([]);
+  const [projects, setProjects] = useState<ProjectPreview[]>([]);
   const [isMounted, setIsMounted] = useState(false);
-  const [ragActive, setRagActive] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const reduceMotion = useReducedMotion();
+  const { isSpeaking, failed, speak, cancel: cancelSpeech } = useSpeech(isMuted);
+  const [chatFailed, setChatFailed] = useState(false);
 
-  // Voice states
-  const [isListening, setIsListening] = useState(false);
-  const [audioLevel, setAudioLevel] = useState(0);
-  const [transcript, setTranscript] = useState("");
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyzerRef = useRef<AnalyserNode | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  const silenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { setIsMounted(true); }, []);
+  useEffect(() => setIsMounted(true), []);
 
   useEffect(() => {
+    if (!isOpen) return;
     fetch("/api/projects")
-      .then((r) => r.json())
-      .then((d) => Array.isArray(d) && setRealProjects(d))
-      .catch(() => null);
-  }, []);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-    return () => { document.body.style.overflow = "auto"; };
+      .then((r) => {
+        if (!r.ok) throw new Error(`Projects request failed (${r.status})`);
+        return r.json();
+      })
+      .then((d: unknown) => Array.isArray(d) && setProjects(d as ProjectPreview[]))
+      .catch((error: unknown) => {
+        // Only the project cards are lost; the chat still works.
+        console.warn("Agent project previews unavailable:", error);
+        setProjects([]);
+      });
   }, [isOpen]);
 
-  // ── AUDIO ANALYZER ────────────────────────────────────────────────────────
-  const stopAudio = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    void audioContextRef.current?.close();
-    streamRef.current = null;
-    audioContextRef.current = null;
-    analyzerRef.current = null;
-    setAudioLevel(0);
-  }, []);
-
-  const startAudio = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const Ctx = window.AudioContext || (window as AudioWindow).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      audioContextRef.current = ctx;
-      const analyzer = ctx.createAnalyser();
-      analyzer.fftSize = 256;
-      analyzerRef.current = analyzer;
-      ctx.createMediaStreamSource(stream).connect(analyzer);
-      const buf = new Uint8Array(analyzer.frequencyBinCount);
-      const tick = () => {
-        if (!analyzerRef.current) return;
-        analyzer.getByteFrequencyData(buf);
-        const avg = buf.reduce((s, v) => s + v, 0) / buf.length;
-        setAudioLevel(avg / 128);
-        requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      setIsListening(false);
-    }
-  }, []);
-
-  // ── SPEECH RECOGNITION (STT) ──────────────────────────────────────────────
-  const submitVoice = useCallback((text: string) => {
-    setTranscript("");
-    setIsListening(false);
-    setInput(text);
-    setTimeout(() => {
-      document.getElementById("jarvis-submit")?.click();
-    }, 100);
-  }, []);
-
-  const startRecognition = useCallback(() => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-    const rec = new SR();
-    rec.continuous = false;
-    rec.interimResults = true;
-    rec.lang = "en-US";
-    recognitionRef.current = rec;
-
-    rec.onresult = (e: SpeechRecognitionEvent) => {
-      const result = e.results[e.resultIndex];
-      const text = result[0].transcript;
-      setTranscript(text);
-      if (result.isFinal) {
-        if (silenceTimer.current) clearTimeout(silenceTimer.current);
-        submitVoice(text);
-      } else {
-        if (silenceTimer.current) clearTimeout(silenceTimer.current);
-        silenceTimer.current = setTimeout(() => submitVoice(text), 2000);
-      }
-    };
-
-    rec.onend = () => setIsListening(false);
-    rec.onerror = () => setIsListening(false);
-    rec.start();
-  }, [submitVoice]);
-
-  useEffect(() => {
-    if (isListening && isOpen) {
-      void startAudio();
-      startRecognition();
-    } else {
-      stopAudio();
-      recognitionRef.current?.stop();
-      setTranscript("");
-    }
-    return () => stopAudio();
-  }, [isListening, isOpen, startAudio, stopAudio, startRecognition]);
-
-  // ── TTS (SPEECH SYNTHESIS) ────────────────────────────────────────────────
-  const speak = useCallback((text: string) => {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const maleVoice =
-      voices.find((v) => v.name.includes("David") || v.name.includes("Daniel") || v.name.includes("Guy") || v.name.includes("Male")) ||
-      voices[0];
-    utterance.voice = maleVoice ?? null;
-    utterance.pitch = 0.85;
-    utterance.rate = 1.05;
-    utterance.volume = 1;
-    utterance.onstart = () => setThinking(true);
-    utterance.onend = () => setThinking(false);
-    window.speechSynthesis.speak(utterance);
+  const dropPendingReply = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setThinking(false);
   }, [setThinking]);
 
-  // ── SUBMIT (RAG CHAT) ─────────────────────────────────────────────────────
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const text = input.trim();
-    if (!text || isThinking) return;
-    setInput("");
-    addMessage(text, "user");
-    setThinking(true);
-    setRagActive(true);
+  useEffect(() => {
+    if (isOpen) return;
+    dropPendingReply();
+    cancelSpeech();
+  }, [isOpen, dropPendingReply, cancelSpeech]);
 
-    try {
-      const res = await fetch("/api/jarvis/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: [...messages, { role: "user", content: text }],
-          currentIntent,
-        }),
-      });
-      const data = await res.json() as { text?: string; intent?: string; error?: string; ragUsed?: boolean };
-      if (data.error) throw new Error(data.error);
-      const reply = data.text ?? "Neural sync failed.";
-      addMessage(reply, "assistant");
-      setCurrentIntent((data.intent as AssistantIntent) ?? "none");
-      setRagActive(false);
-      speak(reply);
-    } catch {
-      const err = "Neural link interrupted, sir. Please check the NVIDIA NIM API key.";
-      addMessage(err, "assistant");
-      setRagActive(false);
-      speak(err);
-    } finally {
-      setThinking(false);
-    }
+  useEffect(() => {
+    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, isThinking]);
+
+  const send = useCallback(
+    async (raw: string, { isRetry = false, spoken = false } = {}) => {
+      const text = raw.trim();
+      if (!text || isThinking) return;
+      setInput("");
+      if (typeof unlockAudio === "function") unlockAudio();
+      cancelSpeech();
+      setChatFailed(false);
+      // A retry answers the question already in the thread instead of adding it again.
+      const thread = useJarvisStore.getState().messages;
+      const history = isRetry
+        ? thread.slice(0, thread.map((m) => m.role).lastIndexOf("user") + 1)
+        : [...thread, { role: "user" as const, content: text }];
+      if (!isRetry) addMessage(text, "user");
+      setThinking(true);
+      const request = new AbortController();
+      requestRef.current = request;
+      const timeout = setTimeout(() => request.abort(), CHAT_TIMEOUT_MS);
+      try {
+        const res = await fetch("/api/jarvis/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history, currentIntent: intent }),
+          signal: request.signal,
+        });
+        const data = (await res.json().catch(() => ({}))) as ChatResponse;
+        if (requestRef.current !== request) return;
+        // The server sends a friendly `text` even for refusals and rate limits.
+        const reply = data.text?.trim() || ERROR_REPLY;
+        addMessage(reply, "assistant");
+        setIntent(res.ok && !data.blocked ? ((data.intent as AssistantIntent) ?? "none") : "none");
+        setServerFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
+        if (res.status >= 500) setChatFailed(true);
+        else if (spoken) speak(reply, data.speech);
+      } catch (error) {
+        // Closed or reset while waiting: nothing to report.
+        if (requestRef.current !== request) return;
+        console.warn("Agent chat request failed:", error);
+        addMessage(ERROR_REPLY, "assistant");
+        setIntent("none");
+        setChatFailed(true);
+      } finally {
+        clearTimeout(timeout);
+        if (requestRef.current === request) {
+          requestRef.current = null;
+          setThinking(false);
+        }
+      }
+    },
+    [isThinking, cancelSpeech, addMessage, setThinking, intent, speak]
+  );
+
+  const voice = useVoiceInput(isOpen, (text) => void send(text, { spoken: true }));
+  const stopVoice = voice.stop;
+
+  const handleClose = useCallback(() => {
+    stopVoice();
+    cancelSpeech();
+    closeJarvis();
+  }, [stopVoice, cancelSpeech, closeJarvis]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && handleClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, handleClose]);
+
+  useAgentDock(isOpen, handleClose);
+
+  useEffect(() => {
+    if (!isOpen || !pendingQuestion || isThinking) return;
+    clearPendingQuestion();
+    void send(pendingQuestion);
+  }, [isOpen, pendingQuestion, isThinking, clearPendingQuestion, send]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void send(input);
   };
 
-  const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
+  const handleReset = () => {
+    dropPendingReply();
+    cancelSpeech();
+    clearHistory();
+    setIntent("none");
+    setServerFollowUps([]);
+    setChatFailed(false);
+    voice.clearError();
+  };
+
   if (!isOpen || !isMounted) return null;
+
+  const hasConversation = messages.some((m) => m.role === "user");
+  const lastAssistantIndex = messages.map((m) => m.role).lastIndexOf("assistant");
+  const isActive = voice.isListening || isThinking || isSpeaking;
+  const status = voice.isListening ? "Listening" : isThinking ? "Thinking" : isSpeaking ? "Speaking" : "Online";
+
+  const followUps =
+    serverFollowUps.length > 0
+      ? serverFollowUps
+      : followUpQuestions(intent, messages.filter((m) => m.role === "user").map((m) => m.content));
+
+  const lastQuestion = [...messages].reverse().find((m) => m.role === "user")?.content;
+  const notice = voice.error
+    ? { message: voice.error, actionLabel: "Try again", onAction: voice.toggle, onDismiss: voice.clearError }
+    : chatFailed && lastQuestion
+      ? { message: "That question didn't get an answer.", actionLabel: "Retry", onAction: () => void send(lastQuestion, { isRetry: true }), onDismiss: () => setChatFailed(false) }
+      : failed
+        ? { message: "The voice couldn't play. The reply is written above.", actionLabel: "Play again", onAction: () => speak(failed.text, failed.signed), onDismiss: cancelSpeech }
+        : null;
 
   return createPortal(
     <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[200] overflow-hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-[#02030a]/78 backdrop-blur-3xl"
-            onClick={closeJarvis}
-          />
+      <div key="agent-layer" className="fixed inset-0 z-[200] pointer-events-none">
+        {/* Mobile backdrop */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={handleClose}
+          className="pointer-events-auto fixed inset-0 bg-black/25 backdrop-blur-[2px] sm:hidden"
+          aria-hidden
+        />
 
+        <motion.div
+          key="agent"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Abin's AI assistant"
+          initial={{ opacity: 0, y: 28, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 28, scale: 0.97 }}
+          transition={{ type: "spring", stiffness: 280, damping: 28 }}
+          style={{ transformOrigin: "bottom right" }}
+          className="agent-shell pointer-events-auto fixed inset-x-0 bottom-0 flex h-[88dvh] flex-col text-neutral-900 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(84dvh,700px)] sm:w-[440px]"
+        >
+          {/* Full-body caricature leaning on the popup, desktop only */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#0e0e2c]/95 shadow-2xl md:flex-row"
-            style={{ backgroundColor: colors.indigo }}
+            aria-hidden
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 140, damping: 20 }}
+            className="pointer-events-none absolute -left-[114px] bottom-0 hidden w-[124px] lg:block"
           >
-            {/* Ambient Grid */}
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(0,32,215,0.22),transparent_45%)]" />
-              <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:110px_110px]" />
-            </div>
-
-            {/* HUD Top Left */}
-            <div className="absolute top-6 left-8 z-10 hidden md:flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[9px] font-mono tracking-widest text-emerald-500/60 uppercase">Neural Link: Secured</span>
-              </div>
-              <div className="flex items-center gap-1.5 ml-3.5">
-                <Cpu size={8} className="text-[#0020d7]/50" />
-                <span className="text-[8px] font-mono text-white/10 uppercase tracking-tighter">NVIDIA Llama 3.3-70B · RAG Active</span>
-              </div>
-            </div>
-
-            {/* Controls */}
-            <div className="absolute top-6 right-8 z-10 flex items-center gap-3">
-              {ragActive && (
-                <motion.div
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0020d7]/20 border border-[#0020d7]/30 rounded-full"
-                >
-                  <span className="w-1 h-1 rounded-full bg-[#0020d7] animate-pulse" />
-                  <span className="text-[9px] font-mono text-[#0020d7]/80">Searching memory...</span>
-                </motion.div>
-              )}
-              <button
-                onClick={() => setIsListening(!isListening)}
-                className={`p-3 rounded-full transition-all ${isListening ? "bg-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]" : "bg-white/5 text-white/40 hover:text-white"}`}
-                title="Toggle Voice Input"
-              >
-                {isListening ? <Mic size={18} /> : <MicOff size={18} />}
-              </button>
-              <button onClick={clearHistory} className="p-3 bg-white/5 hover:bg-white/10 text-white/20 hover:text-white/60 rounded-full transition-colors">
-                <Trash2 size={18} />
-              </button>
-              <button onClick={closeJarvis} className="p-3 bg-[#0020d7] hover:scale-110 text-white rounded-full transition-all shadow-[0_0_15px_rgba(0,32,215,0.4)]">
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* ── LEFT: VOICE ENGINE ───────────────────────────────────── */}
-            <div className="relative flex w-full flex-col items-center justify-center border-b border-white/5 p-8 md:w-[35%] md:border-b-0 md:border-r md:p-12">
-              <div className="mb-8 w-full cursor-pointer" onClick={() => setIsListening(true)}>
-                <JarvisWaveform isThinking={isThinking} volume={audioLevel} />
-              </div>
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={lastAssistantMsg?.content ?? "idle"}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="text-center"
-                >
-                  {transcript ? (
-                    <p className="text-sm font-mono text-white/50 italic max-w-xs mx-auto">
-                      &ldquo;{transcript}&rdquo;
-                    </p>
-                  ) : (
-                    <p className="text-xl md:text-2xl font-light text-white leading-tight italic max-w-xs mx-auto drop-shadow-lg">
-                      {lastAssistantMsg ? `"${lastAssistantMsg.content}"` : "Speak, sir. I am listening."}
-                    </p>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="mt-12 hidden md:flex items-center gap-3 p-3 px-5 bg-white/2 rounded-full border border-white/5">
-                <div className="flex gap-1 h-3 items-end">
-                  {[0.2, 0.5, 0.8, 0.4, 0.6].map((h, i) => (
-                    <motion.div
-                      key={i}
-                      animate={{ height: isListening ? `${h * (100 + audioLevel * 100)}%` : "2px" }}
-                      className="w-1 bg-[#0020d7] rounded-full"
-                    />
-                  ))}
-                </div>
-                <span className="text-[8px] font-mono text-white/40 uppercase tracking-widest">
-                  {isListening ? "Hearing Active" : "Signal Idle"}
-                </span>
-              </div>
-            </div>
-
-            {/* ── RIGHT: KNOWLEDGE STAGE ───────────────────────────────── */}
-            <div className="flex flex-1 flex-col overflow-hidden bg-white/2 backdrop-blur-xl">
-              <div className="scrollbar-hide flex-1 overflow-y-auto p-8 md:p-12 space-y-6">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentIntent}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    className="space-y-8"
-                  >
-                    {currentIntent === "none" && (
-                      <div className="flex flex-col items-center justify-center min-h-[40vh] text-center">
-                        <div className="w-24 h-24 rounded-full bg-[#0020d7]/10 flex items-center justify-center text-[#0020d7] mb-8 border border-[#0020d7]/20 relative">
-                          <div className="absolute inset-0 rounded-full border border-[#0020d7]/40 animate-ping" />
-                          <Globe size={48} />
-                        </div>
-                        <h3 className="text-white/60 font-mono text-xs tracking-[0.5em] uppercase mb-4">Neural Interface Ready</h3>
-                        <p className="text-white/30 text-base max-w-sm font-light">
-                          Ask me anything — &ldquo;Who are you?&rdquo;, &ldquo;What projects have you built?&rdquo;, or &ldquo;What&apos;s your stack?&rdquo;
-                        </p>
-                      </div>
-                    )}
-
-                    {currentIntent === "about" && (
-                      <div className="p-10 bg-[#0020d7]/10 border border-[#0020d7]/20 rounded-[48px] backdrop-blur-2xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#0020d7]/20 blur-4xl rounded-full -mr-20 -mt-20" />
-                        <h4 className="text-[#0020d7] font-mono text-xs tracking-[0.4em] uppercase mb-6">Identity Record</h4>
-                        <h2 className="text-5xl md:text-7xl font-bold text-white mb-8 tracking-tighter leading-none">
-                          Abin<br /><span className="text-white/30">Varghese.</span>
-                        </h2>
-                        <p className="text-white/70 text-lg leading-relaxed max-w-xl">
-                          Lead Front-end Architect specializing in Creative Engineering, 3D Web Experiences, and immersive UI systems.
-                        </p>
-                      </div>
-                    )}
-
-                    {currentIntent === "projects" && (
-                      <div className="space-y-6">
-                        <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                          <h3 className="text-[#0020d7] font-mono text-xs tracking-widest uppercase">Project Archive</h3>
-                          <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-mono text-emerald-500">Live</span>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {(realProjects.length > 0 ? realProjects.slice(0, 4) : [
-                            { title: "Fluid 3D Engine", tech: "Three.js / React" },
-                            { title: "SaaS Dashboard", tech: "Next.js / Prisma" },
-                          ]).map((proj, idx) => (
-                            <motion.div
-                              key={idx}
-                              initial={{ opacity: 0, y: 20 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: idx * 0.1 }}
-                              className="p-6 bg-white/5 border border-white/5 rounded-3xl hover:border-[#0020d7]/40 transition-all cursor-pointer"
-                            >
-                              <h4 className="text-white font-bold text-xl mb-1">{proj.title}</h4>
-                              <p className="text-xs text-white/30 font-mono mb-4">{proj.tech ?? "Creative Logic"}</p>
-                              <div className="flex items-center gap-2 text-[10px] text-[#0020d7] font-bold uppercase tracking-[0.2em]">
-                                <span>Access Component</span>
-                                <ExternalLink size={12} />
-                              </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {currentIntent === "skills" && (
-                      <div className="space-y-8">
-                        <h3 className="text-[#0020d7] font-mono text-xs tracking-[0.4em] uppercase py-2 border-b border-white/5">Neural Skill Sync</h3>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          {["Next.js", "Three.js", "React", "TypeScript", "Node.js", "GLSL", "Supabase", "GSAP"].map((skill) => (
-                            <div key={skill} className="p-5 bg-white/2 border border-white/5 rounded-2xl flex flex-col items-center gap-4 group hover:bg-[#0020d7]/5 transition-all">
-                              <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/20 group-hover:text-[#0020d7] transition-all">
-                                <Zap size={16} />
-                              </div>
-                              <span className="text-[10px] font-mono text-white/50 tracking-widest uppercase text-center">{skill}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {currentIntent === "contact" && (
-                      <div className="p-10 bg-emerald-500/5 border border-emerald-500/20 rounded-[48px] text-center space-y-6">
-                        <h3 className="text-emerald-400 font-mono text-xs tracking-[0.4em] uppercase">Open for Opportunities</h3>
-                        <p className="text-white/60 text-lg">Head to the Contact section to reach Abin directly.</p>
-                        <a href="/contact" className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-sm hover:bg-emerald-500/20 transition-all">
-                          <ExternalLink size={14} /> Go to Contact
-                        </a>
-                      </div>
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Input Bar */}
-              <div className="border-t border-white/5 bg-[#0e0e2c]/90 p-8 backdrop-blur-xl md:p-10">
-                <form onSubmit={(e) => void handleSubmit(e)} className="relative max-w-3xl mx-auto group">
-                  <div className="absolute -inset-1.5 bg-[#0020d7] rounded-full blur-xl opacity-0 group-focus-within:opacity-20 transition-all duration-500" />
-                  <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder={isListening ? `Listening... "${transcript || ""}"` : "Ask your Digital Clone anything..."}
-                    className="relative w-full bg-white/5 border border-white/10 px-10 h-16 rounded-full outline-none text-white placeholder:text-white/20 focus:border-[#0020d7]/40 transition-all pr-16"
-                  />
-                  <button
-                    id="jarvis-submit"
-                    type="submit"
-                    disabled={isThinking}
-                    className="absolute right-2 top-2 bottom-2 w-12 flex items-center justify-center bg-[#0020d7] rounded-full text-white shadow-[0_0_20px_rgba(0,32,215,0.4)] hover:scale-110 active:scale-95 transition-all disabled:opacity-50"
-                  >
-                    <MessageSquare size={20} />
-                  </button>
-                </form>
-                <p className="mt-3 text-center text-[8px] font-mono text-white/10 uppercase tracking-[0.5em]">
-                  {isThinking ? "Processing Neural Signal..." : "Powered by NVIDIA NIM · Llama 3.3 70B · RAG"}
-                </p>
-              </div>
-            </div>
+            <Image
+              src="/characters/abin-full-560.webp"
+              alt=""
+              width={337}
+              height={560}
+              className="h-auto w-full drop-shadow-[0_10px_18px_rgba(0,0,0,0.18)]"
+            />
           </motion.div>
-        </div>
-      )}
+
+          <BorderBeam
+            size="md"
+            colorVariant="ocean"
+            theme="light"
+            active={isThinking || voice.isListening || isSpeaking}
+            borderRadius={28}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="agent-panel relative flex min-h-0 flex-1 flex-col overflow-clip rounded-t-[28px] border border-black/[0.08] bg-white shadow-[0_30px_80px_rgba(0,32,215,0.16)] sm:rounded-[28px]">
+              {/* Atmosphere: dotted grid & soft horizon */}
+              <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[28px] sm:rounded-[28px]">
+                <div className="absolute inset-0 opacity-45 [background-image:radial-gradient(rgba(0,0,0,0.09)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse_at_50%_25%,black_5%,transparent_65%)]" />
+                <div className="absolute -bottom-[45%] left-1/2 h-[70%] w-[180%] -translate-x-1/2 rounded-[100%] bg-[radial-gradient(ellipse_at_top,rgba(0,32,215,0.1),transparent_60%)]" />
+                <div className="agent-grain absolute inset-0 opacity-[0.03] mix-blend-multiply" />
+              </div>
+
+              {/* Mobile grab handle */}
+              <div className="relative z-10 flex justify-center pt-2.5 sm:hidden" aria-hidden>
+                <span className="h-1 w-10 rounded-full bg-black/15" />
+              </div>
+
+              {/* Header */}
+              <header className="relative z-10 flex items-center justify-between border-b border-black/[0.06] px-4 py-3 sm:pt-4">
+                <div className="flex items-center gap-1.5">
+                  <Button isIconOnly size="sm" variant="secondary" aria-label="Reset conversation" onPress={handleReset} className="agent-icon-btn">
+                    <RotateCcw size={15} />
+                  </Button>
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="secondary"
+                    aria-label={isMuted ? "Unmute voice replies" : "Mute voice replies"}
+                    onPress={() => {
+                      if (!isMuted) cancelSpeech();
+                      setIsMuted((prev) => !prev);
+                    }}
+                    className="agent-icon-btn"
+                  >
+                    {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  </Button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold tracking-tight text-neutral-900">Abin&apos;s AI</span>
+                  <Chip size="sm" variant="secondary" className="agent-status-chip">
+                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${isActive ? "animate-pulse bg-[#0020d7]" : "bg-emerald-500"}`} />
+                    {status}
+                  </Chip>
+                </div>
+
+                <Button isIconOnly size="sm" variant="secondary" aria-label="Close agent" onPress={handleClose} className="agent-icon-btn">
+                  <X size={16} />
+                </Button>
+              </header>
+
+              {/* Stage */}
+              <section aria-label="Conversation" className="relative z-10 flex min-h-0 w-full flex-1 flex-col px-4">
+                {!hasConversation ? (
+                  <div className="scrollbar-hide flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto py-4 text-center">
+                    <motion.div
+                      initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 220, damping: 22 }}
+                      className="relative flex h-32 w-32 items-center justify-center rounded-full bg-[#0020d7]/[0.04] ring-1 ring-[#0020d7]/10"
+                    >
+                      <BotAvatar
+                        type="droid"
+                        color="#0020d7"
+                        state={isActive ? "working" : "default"}
+                        size={108}
+                        aria-label="Abin's AI avatar"
+                      />
+                    </motion.div>
+
+                    <h2 className="mt-5 text-2xl font-semibold leading-tight tracking-tight text-neutral-950">
+                      Hi, I&apos;m Abin&apos;s AI.
+                      <br />
+                      <span className="font-normal text-neutral-500">Ask anything about </span>
+                      <span className="font-serif font-medium text-[#0020d7]">his work.</span>
+                    </h2>
+                    <p className="mt-2.5 max-w-[20rem] text-sm leading-relaxed text-neutral-500">
+                      Projects, tech stack, design process, or booking a call. Type or tap the mic.
+                    </p>
+
+                    <div className="mt-6 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+                      {starterQuestions(pathname).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => void send(s)}
+                          className="group flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-left text-xs font-medium text-neutral-700 transition-all hover:border-[#0020d7]/35 hover:bg-[#f5f7ff] hover:text-[#0020d7] active:scale-[0.98]"
+                        >
+                          <span className="line-clamp-2">{s}</span>
+                          <ArrowUpRight size={14} className="shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0020d7]" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div ref={threadRef} className="scrollbar-hide min-h-0 flex-1 space-y-5 overflow-y-auto py-4">
+                    {messages.map((m, i) =>
+                      m.role === "user" ? (
+                        <motion.div
+                          key={m.timestamp + i}
+                          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25 }}
+                          className="flex justify-end"
+                        >
+                          <p className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#0020d7] px-4 py-2.5 text-sm leading-relaxed text-white shadow-[0_8px_20px_rgba(0,32,215,0.22)]">
+                            {m.content}
+                          </p>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key={m.timestamp + i}
+                          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="flex items-start gap-2.5"
+                        >
+                          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0020d7]/[0.06] ring-1 ring-[#0020d7]/15">
+                            <BotAvatar
+                              type="droid"
+                              color="#0020d7"
+                              state={i === lastAssistantIndex && isSpeaking ? "working" : "default"}
+                              size={24}
+                              aria-hidden
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className={`whitespace-pre-line leading-relaxed ${i === lastAssistantIndex ? "text-[14.5px] text-neutral-800 sm:text-[15px]" : "text-sm text-neutral-500"}`}>
+                              <RichText text={m.content} />
+                            </p>
+                            {i === lastAssistantIndex && <AgentIntentPanel intent={intent} projects={projects} />}
+                          </div>
+                        </motion.div>
+                      )
+                    )}
+                    {isThinking && (
+                      <div className="flex items-center gap-2.5 text-sm text-neutral-500">
+                        <ThinkingOrb state="searching" size={20} theme="light" color="#0020d7" aria-label="Thinking" />
+                        <span className="agent-shimmer text-xs font-medium">Thinking…</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* Composer */}
+              <footer className="relative z-10 w-full border-t border-black/[0.06] bg-white/80 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+                {hasConversation && !isThinking && followUps.length > 0 ? (
+                  <div role="group" aria-label="Keep going" className="scrollbar-hide mb-2.5 flex gap-1.5 overflow-x-auto">
+                    {followUps.map((question) => (
+                      <Button key={question} size="sm" variant="secondary" className="agent-suggestion shrink-0 text-xs" onPress={() => void send(question)}>
+                        {question}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+                {notice ? <AgentNotice {...notice} /> : null}
+                <form onSubmit={handleSubmit} className="flex items-center gap-2">
+                  <VoiceBeam
+                    type="default"
+                    theme="light"
+                    colorVariant="ocean"
+                    active={voice.isListening || isThinking || isSpeaking}
+                    level={voice.isListening ? voice.level : isThinking || isSpeaking ? 0.4 : 0}
+                    className="min-w-0 flex-1 rounded-full"
+                  >
+                    <div className="agent-composer flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-black/[0.08] bg-[#f6f7fb] pl-1.5 pr-2">
+                      <Button
+                        isIconOnly
+                        size="sm"
+                        variant={voice.isListening ? "primary" : "ghost"}
+                        aria-label={voice.isListening ? "Stop listening" : "Talk to the agent"}
+                        aria-pressed={voice.isListening}
+                        isDisabled={!voice.isSupported}
+                        onPress={voice.toggle}
+                        className="agent-mic"
+                      >
+                        {voice.isListening ? <Square size={13} /> : <Mic size={17} />}
+                      </Button>
+                      {voice.isListening ? (
+                        <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                          <span className="truncate text-sm text-neutral-500">{voice.transcript || "Listening…"}</span>
+                          <VoiceMeter level={voice.level} />
+                        </div>
+                      ) : (
+                        <Input
+                          aria-label="Message"
+                          value={input}
+                          onChange={(e) => setInput(e.target.value)}
+                          placeholder="Ask anything about Abin…"
+                          maxLength={MAX_INPUT_CHARS}
+                          autoFocus
+                          className="agent-input min-w-0 flex-1"
+                        />
+                      )}
+                    </div>
+                  </VoiceBeam>
+                  <Button
+                    type="submit"
+                    isIconOnly
+                    variant="primary"
+                    aria-label="Send message"
+                    isDisabled={isThinking || !input.trim()}
+                    className="agent-send"
+                  >
+                    <ArrowUp size={18} />
+                  </Button>
+                </form>
+              </footer>
+            </div>
+          </BorderBeam>
+        </motion.div>
+      </div>
     </AnimatePresence>,
     document.body
   );

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import ProjectsPageShell from '@/components/projects/ProjectsPageShell';
-import type { WorkspaceFilter } from '@/components/projects/WorkspaceProjectsSection';
 import {
   getConfiguredGithubSourceUrl,
   getAllProjects,
@@ -8,9 +7,7 @@ import {
 import { getBehanceShowcaseEmbeds } from '@/lib/site-content';
 import { createPageMetadata } from '@/seo/page-metadata';
 
-interface ProjectsPageProps {
-  searchParams: Promise<{ workspace?: string }>;
-}
+export const revalidate = 60;
 
 export const metadata: Metadata = createPageMetadata({
   title: "Projects | Abin Varghese",
@@ -29,11 +26,7 @@ export const metadata: Metadata = createPageMetadata({
   ],
 });
 
-export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
-  const { workspace } = await searchParams;
-  const initialWorkspace: WorkspaceFilter =
-    workspace === 'designing' ? 'designing' : 'coding';
-
+export default async function ProjectsPage() {
   const [projects, githubSourceUrl, behanceShowcaseEmbeds] = await Promise.all([
     getAllProjects(),
     Promise.resolve(getConfiguredGithubSourceUrl()),
@@ -44,7 +37,6 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     <ProjectsPageShell
       projects={projects}
       sourceUrl={githubSourceUrl}
-      initialWorkspace={initialWorkspace}
       behanceShowcaseEmbeds={behanceShowcaseEmbeds}
     />
   );

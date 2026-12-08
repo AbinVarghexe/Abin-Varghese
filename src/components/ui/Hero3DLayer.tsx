@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, Suspense, useEffect, useMemo, useState, useLayoutEffect } from 'react';
+import { useRef, Suspense, useEffect, useState, useLayoutEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Float, useGLTF, Environment, useAnimations, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useJarvisStore } from '@/store/useJarvisStore';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isLowEndDevice, shouldReduceHeavyEffects } from '@/lib/performance';
 
 function Model() {
   const groupRef = useRef<THREE.Group>(null);
@@ -43,6 +44,42 @@ function Model() {
   // Centered by default on full-screen canvas
   const droppedPos = useRef(new THREE.Vector3(0, -1.5, 0));
 
+  // Click Interaction: "HAI" greeting
+  const gestureTimersRef = useRef<number[]>([]);
+
+  // Kill pending greeting timers if the component unmounts mid-gesture.
+  useEffect(() => () => {
+    gestureTimersRef.current.forEach((t) => window.clearTimeout(t));
+    gestureTimersRef.current = [];
+  }, []);
+
+  const handleInteraction = () => {
+    if (!isGreeting) {
+      setIsGreeting(true);
+      
+      const greetClip = names.find(n => 
+        n.toLowerCase().includes('wave') || 
+        n.toLowerCase().includes('greet') || 
+        n.toLowerCase().includes('hi')
+      );
+
+      const finish = (ms: number) => {
+        const timerId = window.setTimeout(() => {
+          if (greetClip) actions[greetClip]?.fadeOut(0.5);
+          setIsGreeting(false);
+        }, ms);
+        gestureTimersRef.current.push(timerId);
+      };
+
+      if (greetClip) {
+        actions[greetClip]?.reset().fadeIn(0.2).play();
+        finish(2500);
+      } else {
+        finish(2000);
+      }
+    }
+  };
+
   // Global window listeners for reliable drag-release
   useEffect(() => {
     const handleGlobalUp = () => {
@@ -67,12 +104,13 @@ function Model() {
   }, [hovered, isDragging]);
 
   // Apply shadow casting and optimize textures/materials on all meshes
-  useMemo(() => {
+  const isLowEndForTextures = isLowEndDevice();
+  useEffect(() => {
     scene.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.castShadow = !isLowEndForTextures;
+        mesh.receiveShadow = !isLowEndForTextures;
         
         if (mesh.material instanceof THREE.MeshStandardMaterial) {
           mesh.material.envMapIntensity = 2.5; 
@@ -80,13 +118,14 @@ function Model() {
           mesh.material.needsUpdate = true;
           
           if (mesh.material.map) {
-            mesh.material.map.anisotropy = 16;
+            // 16-tap anisotropic filtering is expensive on weak GPUs.
+            mesh.material.map.anisotropy = isLowEndForTextures ? 2 : 16;
             mesh.material.map.needsUpdate = true;
           }
         }
       }
     });
-  }, [scene]);
+  }, [scene, isLowEndForTextures]);
 
   // Animation Selection (Every 7s)
   useEffect(() => {
@@ -113,32 +152,9 @@ function Model() {
     const name = names[currentClip];
     const action = actions[name];
     if (action) {
-      action.paused = (isDragging || isGreeting);
+      action.setEffectiveTimeScale(isDragging || isGreeting ? 0 : 0.75);
     }
   }, [isDragging, isGreeting, currentClip, actions, names]);
-
-  // Click Interaction: "HAI" greeting
-  const handleInteraction = () => {
-    if (!isGreeting) {
-      setIsGreeting(true);
-      
-      const greetClip = names.find(n => 
-        n.toLowerCase().includes('wave') || 
-        n.toLowerCase().includes('greet') || 
-        n.toLowerCase().includes('hi')
-      );
-
-      if (greetClip) {
-        actions[greetClip]?.reset().fadeIn(0.2).play();
-        setTimeout(() => {
-          actions[greetClip]?.fadeOut(0.5);
-          setIsGreeting(false);
-        }, 2500);
-      } else {
-        setTimeout(() => setIsGreeting(false), 2000);
-      }
-    }
-  };
 
   const { setIsModelLoaded } = useJarvisStore(); // **New load signaling**
 
@@ -160,15 +176,19 @@ function Model() {
     }
   }, [scene, setIsModelLoaded]);
 
-  const [scrollY, setScrollY] = useState(0);
-  const [totalHeight, setTotalHeight] = useState(0);
+  const scrollYRef = useRef(0);
+  const totalHeightRef = useRef(0);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Sync scroll, calculate total page height and detect mobile
+  // Sync scroll, calculate total page height and detect mobile.
+  // Values live in refs — reading them inside useFrame does NOT trigger
+  // React re-renders on every scroll event.
   useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
+    const handleScroll = () => {
+      scrollYRef.current = window.scrollY;
+    };
     const handleResize = () => {
-      setTotalHeight(document.documentElement.scrollHeight - window.innerHeight);
+      totalHeightRef.current = document.documentElement.scrollHeight - window.innerHeight;
       setIsMobile(window.innerWidth < 768);
     };
     
@@ -227,7 +247,7 @@ function Model() {
       }
 
       // **Buttery-Smooth Scroll Synchronization (Desktop)**
-      smoothedScroll.current = THREE.MathUtils.lerp(smoothedScroll.current, scrollY, 0.05);
+      smoothedScroll.current = THREE.MathUtils.lerp(smoothedScroll.current, scrollYRef.current, 0.05);
       const s = smoothedScroll.current;
 
       // **Fluid Side Transition Smoothing**
@@ -263,7 +283,7 @@ function Model() {
       // **AI Dynamic Milestone Generation** (Mirrored by smoothedSideMultiplier)
       // **Neural Global Journey Logic**
       // Calculate 0 to 1 progress of the entire page scroll
-      const scrollProgress = totalHeight > 0 ? scrollY / totalHeight : 0;
+      const scrollProgress = totalHeightRef.current > 0 ? scrollYRef.current / totalHeightRef.current : 0;
       
       // Determine Phase Shift: starts at 1 (Right) if sideMultiplier is 1, else -1 (Left)
       // This ensures if it's on the right, it immediately moves to the left on scroll.
@@ -384,7 +404,7 @@ function Model() {
           onPointerDown={(e) => {
             if (isMobile) return; // Disable drag on mobile to allow scrolling
             e.stopPropagation();
-            (e.target as any).setPointerCapture(e.pointerId);
+            (e.currentTarget as Element).setPointerCapture(e.pointerId);
             dragStartPos.current.set(mouse.x, mouse.y);
             setIsDragging(true);
           }}
@@ -453,9 +473,22 @@ function Model() {
 
 useGLTF.preload('/3d_model/flying_bot.glb');
 
-export default function Hero3DLayer() {
+export default function Hero3DLayer({
+  paused = false,
+}: {
+  /**
+   * When true the WebGL render loop stops entirely (R3F `frameloop: 'never'`).
+   * Used to save battery while the tab is hidden or reduced motion is on.
+   */
+  paused?: boolean;
+}) {
   const [isMobile, setIsMobile] = useState(false);
   const isModelLoaded = useJarvisStore((state) => state.isModelLoaded);
+
+  // Tier detection: computed once. Low-end devices get shadows off,
+  // no antialiasing, a capped DPR, and low-power GPU preference.
+  const [reduceEffects] = useState(() => shouldReduceHeavyEffects());
+  const [lowEnd] = useState(() => isLowEndDevice());
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -486,14 +519,17 @@ export default function Hero3DLayer() {
       </AnimatePresence>
 
       <Canvas 
-        shadows 
+        frameloop={paused ? 'never' : 'always'}
+        shadows={!lowEnd}
         camera={{ position: [0, 0, 24], fov: 35 }}
+        dpr={lowEnd ? [1, 1.25] : [1, 2]}
         gl={{ 
-          antialias: true, 
+          antialias: !lowEnd, 
           toneMapping: THREE.ACESFilmicToneMapping,
           outputColorSpace: THREE.SRGBColorSpace,
-          preserveDrawingBuffer: true,
-          powerPreference: "high-performance"
+          // Low-tier devices usually run integrated GPUs — let the OS pick
+          // the efficient one to protect battery.
+          powerPreference: lowEnd ? 'low-power' : 'high-performance'
         }}
         style={{ 
           pointerEvents: 'auto', 
@@ -508,8 +544,8 @@ export default function Hero3DLayer() {
           <directionalLight 
             position={[5, 5, 15]} 
             intensity={3} 
-            castShadow 
-            shadow-mapSize-width={1024} // Reduced from 2048 for performance
+            castShadow={!lowEnd}
+            shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
             shadow-camera-left={-25}
             shadow-camera-right={25}
@@ -521,16 +557,23 @@ export default function Hero3DLayer() {
           <spotLight position={[-15, 10, 10]} angle={0.2} penumbra={1} intensity={1.5} castShadow={false} />
           <pointLight position={[10, 5, -5]} intensity={1.5} />
           
-          {/* Use a lighter environment for faster load if needed, but 'city' is generally okay */}
-          <Environment preset="city" />
+          {/* Skip downloading the HDR environment on low-end / reduced-motion
+              devices — the point light rig above is enough to read the model. */}
+          {!reduceEffects ? (
+            <Environment preset="city" />
+          ) : (
+            <directionalLight position={[-8, 6, 6]} intensity={1.2} />
+          )}
           
           <Model />
 
           {/* Vertical Shadow-Catcher Wall */}
-          <mesh receiveShadow position={[0, 0, -8]}>
-            <planeGeometry args={[300, 300]} />
-            <shadowMaterial transparent opacity={0.4} />
-          </mesh>
+          {!lowEnd && (
+            <mesh receiveShadow position={[0, 0, -8]}>
+              <planeGeometry args={[300, 300]} />
+              <shadowMaterial transparent opacity={0.4} />
+            </mesh>
+          )}
         </Suspense>
         
         <OrbitControls enableZoom={false} enablePan={false} enableRotate={false} />

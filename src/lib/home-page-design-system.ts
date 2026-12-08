@@ -55,7 +55,7 @@ export const homePageDesignSystem = {
       sectionHeading: {
         primary: "sans",
         secondary: "serifAccent",
-        usage: "Section title + italic accent keyword",
+        usage: "Section title + blue accent keyword",
       },
       testimonial: {
         primary: "serifAccent",
@@ -72,7 +72,7 @@ export const homePageDesignSystem = {
       regular: 400,
       medium: 500,
       semibold: 600,
-      bold: 700,
+      bold: 600,
     },
     scale: {
       hero: {
@@ -224,7 +224,7 @@ export const homePageDesignSystem = {
     sectionHeader: {
       titleAccent: {
         family: "serifAccent",
-        style: "italic",
+        style: "normal",
         weight: 500,
         color: "#2563eb",
       },

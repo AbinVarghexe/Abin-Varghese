@@ -1,95 +1,40 @@
-.admin-theme {
-  /* Scope tokens to admin panel only */
-  --admin-color-primary: #1d1d1f; /* Apple dark text */
-  --admin-color-blue: #007aff;    /* SF Blue */
-  --admin-color-indigo: #1d1d1f;
-  --admin-color-white: #ffffff;
-
-  /* Text Colors */
-  --admin-text-body: #424245; /* Apple secondary text */
-  --admin-text-secondary: #6e6e73; /* Apple tertiary text */
-  --admin-text-muted: #86868b;
-
-  /* Background Colors */
-  --admin-bg-main: #f5f5f7; /* Apple light background */
-  --admin-bg-card: #ffffff;
-  --admin-bg-secondary: #fbfbfd;
-  --admin-bg-tertiary: #f5f5f7;
-  --admin-bg-accent: #e8e8ed;
-
-  /* Border Colors */
-  --admin-border-light: rgba(0, 0, 0, 0.08);
-  --admin-border-medium: rgba(0, 0, 0, 0.12);
-  --admin-border-dark: rgba(0, 0, 0, 0.16);
-
-  /* Glassmorphism */
-  --admin-glass-bg: rgba(255, 255, 255, 0.75);
-  --admin-glass-border: rgba(255, 255, 255, 0.4);
-  --admin-glass-blur: 24px;
-
-  /* Shadows */
-  --admin-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.02);
-  --admin-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05);
-  --admin-shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.08);
-
-  /* Radius */
-  --admin-radius-sm: 8px;
-  --admin-radius-md: 12px;
-  --admin-radius-lg: 18px;
-  --admin-radius-xl: 24px;
-
-  /* Transitions */
-  --admin-transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  
-  /* Reset local font for admin only */
-  font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
-  color: var(--admin-color-primary);
-  background-color: var(--admin-bg-main);
+/*
+ * Admin theme: BoardUI tokens re-tinted to the public site (design.md):
+ * mono + one blue, warm canvas, Poppins.
+ * Declared on :root so BoardUI's derived tokens and portalled menus follow it.
+ */
+:root:has(.admin-theme) {
+  --color-accent-50: #eef1ff;
+  --color-accent-100: #dfe5ff;
+  --color-accent-200: #c2ccff;
+  --color-accent-300: #94a6ff;
+  --color-accent-400: #3350e6;
+  --color-accent-500: #0020d7;
+  --color-accent-600: #001bb0;
+  --color-accent-700: #00168f;
+  --color-accent-800: #001170;
+  --color-accent-900: #0b1150;
+  --color-accent-950: #0e0e2c;
+  --color-background-full: #f7f4ef;
 }
 
-.admin-theme input, 
-.admin-theme textarea, 
-.admin-theme select, 
-.admin-theme button {
+.admin-theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background-color: var(--color-background-full);
+}
+
+.admin-theme :is(input, textarea, select, button) {
   font-family: inherit;
 }
 
-.admin-glass {
-  background: var(--admin-glass-bg);
-  backdrop-filter: blur(var(--admin-glass-blur));
-  -webkit-backdrop-filter: blur(var(--admin-glass-blur));
-  border: 1px solid var(--admin-glass-border);
-}
-
-.admin-sidebar-item {
-  transition: all var(--admin-transition);
-}
-
-.admin-sidebar-item:hover {
-  background-color: rgba(0, 0, 0, 0.04);
-}
-
-.admin-sidebar-item.active {
-  background-color: white;
-  box-shadow: var(--admin-shadow-md);
-  border: 1px solid var(--admin-border-light);
-}
-
-/* Scrollbar refinement */
 .admin-theme *::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.admin-theme *::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .admin-theme *::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.12);
   border-radius: 10px;
-}
-
-.admin-theme *::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
 }

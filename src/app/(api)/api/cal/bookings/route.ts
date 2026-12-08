@@ -26,10 +26,10 @@ export async function GET() {
       bookings: data.bookings || [],
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Cal.com Bookings API error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch bookings", details: error.message },
+      { error: "Failed to fetch bookings", details: error instanceof Error ? error.message : "Unknown error" },
       { status: 500 }
     );
   }

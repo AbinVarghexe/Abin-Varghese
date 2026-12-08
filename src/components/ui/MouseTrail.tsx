@@ -37,7 +37,14 @@ const MouseTrail = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const styleElRef = useRef<HTMLStyleElement | null>(null);
-  const linesRef = useRef<any[]>([]);
+  const linesRef = useRef<Array<{
+    spring: number;
+    friction: number;
+    mouseVelocity: Vec3;
+    mouseOffset: Vec3;
+    points: Vec3[];
+    polyline: Polyline;
+  }>>([]);
 
   // Get theme-aware colors
   const getThemeColors = () => {
@@ -137,7 +144,14 @@ const MouseTrail = ({
     container.appendChild(gl.canvas);
 
     const scene = new Transform();
-    const lines: any[] = [];
+    const lines: Array<{
+      spring: number;
+      friction: number;
+      mouseVelocity: Vec3;
+      mouseOffset: Vec3;
+      points: Vec3[];
+      polyline: Polyline;
+    }> = [];
 
     const vertex = `
       precision highp float;
@@ -227,11 +241,13 @@ const MouseTrail = ({
         0,
       );
 
-      const line: any = {
+      const line = {
         spring,
         friction,
         mouseVelocity: new Vec3(),
         mouseOffset,
+        points: [] as Vec3[],
+        polyline: null as unknown as Polyline,
       };
 
       const count = pointCount;
@@ -337,9 +353,9 @@ const MouseTrail = ({
       mouse.set((x / width) * 2 - 1, (y / height) * -2 + 1, 0);
     }
 
-    document.addEventListener("mousemove", updateMouse as any);
-    document.addEventListener("touchstart", updateMouse as any);
-    document.addEventListener("touchmove", updateMouse as any);
+    document.addEventListener("mousemove", updateMouse as EventListener);
+    document.addEventListener("touchstart", updateMouse as EventListener);
+    document.addEventListener("touchmove", updateMouse as EventListener);
 
     const tmp = new Vec3();
     let frameId: number;
@@ -380,9 +396,9 @@ const MouseTrail = ({
 
     return () => {
       window.removeEventListener("resize", resize);
-      document.removeEventListener("mousemove", updateMouse as any);
-      document.removeEventListener("touchstart", updateMouse as any);
-      document.removeEventListener("touchmove", updateMouse as any);
+      document.removeEventListener("mousemove", updateMouse as EventListener);
+      document.removeEventListener("touchstart", updateMouse as EventListener);
+      document.removeEventListener("touchmove", updateMouse as EventListener);
       cancelAnimationFrame(frameId);
       if (gl.canvas && gl.canvas.parentNode === container) {
         container.removeChild(gl.canvas);

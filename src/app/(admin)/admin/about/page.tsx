@@ -153,19 +153,19 @@ export default function AdminAboutPage() {
       const data = await response.json();
       onUrl(data.url);
       toast.success(`${type === "resume" ? "Document" : "Asset"} synchronized.`, { id: toastId });
-    } catch (error: any) {
-      toast.error(error.message || "Upload failed.", { id: toastId });
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Upload failed.", { id: toastId });
     }
   }
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-[#f7f4ef]/50 rounded-[33px] border-[5px] border-[#e4e4e7]">
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-background-secondary-default/50 rounded-3xl border-[5px] border-border-default">
         <div className="relative">
-          <div className="h-16 w-16 border-4 border-[#0020d7]/10 border-t-[#0020d7] rounded-full animate-spin" />
-          <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#0020d7]" size={24} />
+          <div className="h-16 w-16 border-4 border-accent-500/10 border-t-[#0020d7] rounded-full animate-spin" />
+          <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-accent-500" size={24} />
         </div>
-        <p className="text-[14px] font-extrabold text-[#0b0b0c] uppercase tracking-[0.25em]">Initialising About Workspace</p>
+        <p className="text-[14px] font-semibold text-text-primary uppercase tracking-[0.16em]">Initialising About Workspace</p>
       </div>
     );
   }
@@ -218,7 +218,7 @@ export default function AdminAboutPage() {
                           />
                           <button 
                             onClick={() => document.getElementById("hero-upload")?.click()}
-                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#e4e4e7] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#0b0b0c] hover:text-white transition-all active:scale-95 shadow-sm"
+                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
                           >
                             <Upload size={12} strokeWidth={2.5} />
                             Upload Hero Asset
@@ -249,7 +249,7 @@ export default function AdminAboutPage() {
                       />
                     </div>
                     
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[33px] border-4 border-[#e4e4e7] shadow-2xl group bg-[#f7f4ef]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-border-default shadow-2xl group bg-background-secondary-default">
                       {about.aboutImage ? (
                         <img 
                           src={about.aboutImage} 
@@ -259,7 +259,7 @@ export default function AdminAboutPage() {
                         />
                       ) : (
                         <div className="flex items-center justify-center h-full">
-                           <ImageIcon size={64} className="text-[#4a4a68] opacity-20" />
+                           <ImageIcon size={64} className="text-text-secondary opacity-20" />
                         </div>
                       )}
                       <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -281,13 +281,13 @@ export default function AdminAboutPage() {
                       const linkKey = `aboutInstagramLink${idx}` as keyof AboutContent;
 
                       return (
-                        <div key={idx} className="group p-10 rounded-[45px] border-2 border-[#e4e4e7] bg-white transition-all hover:border-[#0020d7]/30 hover:shadow-3xl relative overflow-hidden">
+                        <div key={idx} className="group p-10 rounded-3xl border-2 border-border-default bg-white transition-all hover:border-accent-500/30 hover:shadow-3xl relative overflow-hidden">
                           <div className="flex items-center justify-between mb-8">
                             <div className="flex items-center gap-3">
-                              <div className="h-4 w-4 rounded-full bg-[#0020d7] shadow-[0_0_10px_rgba(0,32,215,0.3)]" />
-                              <span className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[#4a4a68]">Asset Node {idx}</span>
+                              <div className="h-4 w-4 rounded-full bg-accent-500 shadow-[0_0_10px_rgba(0,32,215,0.3)]" />
+                              <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-text-secondary">Asset Node {idx}</span>
                             </div>
-                            <div className="h-12 w-12 rounded-[18px] bg-[#f7f4ef] border border-[#e4e4e7] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white group-hover:scale-110 transition-all duration-500 shadow-sm">
+                            <div className="h-12 w-12 rounded-2xl bg-background-secondary-default border border-border-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white group-hover:scale-110 transition-all duration-500 shadow-sm">
                               <Instagram size={22} strokeWidth={2} />
                             </div>
                           </div>
@@ -313,7 +313,7 @@ export default function AdminAboutPage() {
                                   />
                                   <button 
                                     onClick={() => document.getElementById(`ig-upload-${idx}`)?.click()}
-                                    className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#e4e4e7] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#0b0b0c] hover:text-white transition-all active:scale-95 shadow-sm"
+                                    className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
                                   >
                                     <Upload size={12} strokeWidth={2.5} />
                                     Upload Asset
@@ -330,7 +330,7 @@ export default function AdminAboutPage() {
 
                             <div className="lg:col-span-4 flex justify-center">
                               {about[imageKey] ? (
-                                <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-[33px] border-4 border-[#e4e4e7] bg-[#f7f4ef] shadow-2xl transition-all group-hover:border-[#0020d7]/20 group-hover:rotate-3">
+                                <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-3xl border-4 border-border-default bg-background-secondary-default shadow-2xl transition-all group-hover:border-accent-500/20 group-hover:rotate-3">
                                   <img 
                                     src={about[imageKey] as string} 
                                     alt={`Instagram Card ${idx}`} 
@@ -339,8 +339,8 @@ export default function AdminAboutPage() {
                                   />
                                 </div>
                               ) : (
-                                <div className="aspect-square w-full max-w-[160px] rounded-[33px] border-4 border-dashed border-[#e4e4e7] bg-[#f7f4ef]/50 flex items-center justify-center">
-                                  <ImageIcon size={32} className="text-[#4a4a68] opacity-20" />
+                                <div className="aspect-square w-full max-w-[160px] rounded-3xl border-4 border-dashed border-border-default bg-background-secondary-default/50 flex items-center justify-center">
+                                  <ImageIcon size={32} className="text-text-secondary opacity-20" />
                                 </div>
                               )}
                             </div>
@@ -397,15 +397,15 @@ export default function AdminAboutPage() {
                           />
                           <button 
                             onClick={() => document.getElementById("book-img-upload")?.click()}
-                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#e4e4e7] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#0b0b0c] hover:text-white transition-all active:scale-95 shadow-sm"
+                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
                           >
                             <Upload size={12} strokeWidth={2.5} />
                             Upload Asset
                           </button>
                         </div>
                       </div>
-                      <div className="aspect-[3/4] w-full max-w-[300px] mx-auto overflow-hidden rounded-[20px] border-4 border-white shadow-xl bg-white p-2">
-                        <div className="w-full h-full bg-[#f7f4ef] rounded-[14px] flex items-center justify-center overflow-hidden">
+                      <div className="aspect-[3/4] w-full max-w-[300px] mx-auto overflow-hidden rounded-2xl border-4 border-white shadow-xl bg-white p-2">
+                        <div className="w-full h-full bg-background-secondary-default rounded-2xl flex items-center justify-center overflow-hidden">
                           {siteCopy.aboutBookImage ? (
                             <img 
                               src={siteCopy.aboutBookImage} 
@@ -414,7 +414,7 @@ export default function AdminAboutPage() {
                               onError={(e) => { (e.target as HTMLImageElement).src = "https://placehold.co/400x500?text=Book+Preview"; }}
                             />
                           ) : (
-                            <ImageIcon size={48} className="text-[#4a4a68] opacity-20" />
+                            <ImageIcon size={48} className="text-text-secondary opacity-20" />
                           )}
                         </div>
                       </div>
@@ -427,7 +427,7 @@ export default function AdminAboutPage() {
                   addLabel="Register Milestone"
                   items={siteCopy.aboutTimelineEntries}
                   onAdd={() => {
-                    const next = [...siteCopy.aboutTimelineEntries, { role: "New Role", organization: "", duration: "", copy: "" }];
+                    const next = [...siteCopy.aboutTimelineEntries, { role: "New Role", organization: "", duration: "", copy: "", category: "experience" as const }];
                     updateSiteCopy("aboutTimelineEntries", next);
                   }}
                   onRemove={(idx) => {
@@ -474,6 +474,21 @@ export default function AdminAboutPage() {
                         }} 
                         icon={History} 
                       />
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Section</label>
+                        <select
+                          value={entry.category ?? "experience"}
+                          onChange={(e) => {
+                            const next = [...siteCopy.aboutTimelineEntries];
+                            next[idx] = { ...next[idx], category: e.target.value as "experience" | "education" };
+                            updateSiteCopy("aboutTimelineEntries", next);
+                          }}
+                          className="h-11 rounded-xl border border-black/10 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-black/30"
+                        >
+                          <option value="experience">Experience</option>
+                          <option value="education">Education</option>
+                        </select>
+                      </div>
                       <TextareaField 
                         label="Narrative Context" 
                         value={entry.copy} 
@@ -566,12 +581,12 @@ export default function AdminAboutPage() {
                     icon={FileText} 
                   />
                   <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                    <div className="p-8 rounded-[40px] bg-white border-2 border-[#e4e4e7] space-y-6 group hover:border-[#0020d7]/20 transition-all">
+                    <div className="p-8 rounded-3xl bg-white border-2 border-border-default space-y-6 group hover:border-accent-500/20 transition-all">
                       <div className="flex items-center justify-between">
-                         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#0020d7]">Master Protocol</p>
-                         <FileDown size={20} className="text-[#0020d7] opacity-40" />
+                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-500">Master Protocol</p>
+                         <FileDown size={20} className="text-accent-500 opacity-40" />
                       </div>
-                      <h4 className="text-[18px] font-bold tracking-tight text-[#0b0b0c]">Standard Portfolio (PDF)</h4>
+                      <h4 className="text-[18px] font-semibold tracking-tight text-text-primary">Standard Portfolio (PDF)</h4>
                       <div className="space-y-4">
                         <Field 
                           label="Archive URI" 
@@ -603,7 +618,7 @@ export default function AdminAboutPage() {
                           <a 
                             href={siteCopy.aboutResumeUrl} 
                             target="_blank" 
-                            className="flex items-center justify-center gap-2 text-[11px] font-extrabold text-[#0020d7] uppercase tracking-widest hover:underline"
+                            className="flex items-center justify-center gap-2 text-[11px] font-semibold text-accent-500 uppercase tracking-widest hover:underline"
                           >
                             <ExternalLink size={12} />
                             Verify Master Sync
@@ -612,12 +627,12 @@ export default function AdminAboutPage() {
                       </div>
                     </div>
 
-                    <div className="p-8 rounded-[40px] bg-white border-2 border-[#e4e4e7] space-y-6 group hover:border-[#af52de]/20 transition-all">
+                    <div className="p-8 rounded-3xl bg-white border-2 border-border-default space-y-6 group hover:border-[#af52de]/20 transition-all">
                       <div className="flex items-center justify-between">
-                         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#af52de]">Visual Protocol</p>
+                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#af52de]">Visual Protocol</p>
                          <ImageIcon size={20} className="text-[#af52de] opacity-40" />
                       </div>
-                      <h4 className="text-[18px] font-bold tracking-tight text-[#0b0b0c]">Designer Portfolio (PDF)</h4>
+                      <h4 className="text-[18px] font-semibold tracking-tight text-text-primary">Designer Portfolio (PDF)</h4>
                       <div className="space-y-4">
                         <Field 
                           label="Archive URI" 
@@ -649,7 +664,7 @@ export default function AdminAboutPage() {
                           <a 
                             href={siteCopy.aboutDesignResumeUrl} 
                             target="_blank" 
-                            className="flex items-center justify-center gap-2 text-[11px] font-extrabold text-[#af52de] uppercase tracking-widest hover:underline"
+                            className="flex items-center justify-center gap-2 text-[11px] font-semibold text-[#af52de] uppercase tracking-widest hover:underline"
                           >
                             <ExternalLink size={12} />
                             Verify Designer Sync
@@ -678,37 +693,37 @@ function AboutAdminTabs({
   onChange: (tab: AboutAdminTab) => void;
 }) {
   return (
-    <div className="rounded-[40px] border border-black/5 bg-white p-1.5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] sticky top-28 z-20 mx-auto max-w-[1400px] mb-12">
+    <div className="rounded-3xl border border-black/5 bg-white p-1.5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] sticky top-28 z-20 mx-auto max-w-[1400px] mb-12">
       <div className="flex items-center overflow-x-auto scrollbar-hide no-scrollbar gap-1 p-1">
         {aboutAdminTabs.map((tab) => {
           const active = activeTab === tab.id;
-          const Icon = tab.icon as any;
+          const Icon = tab.icon as React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => onChange(tab.id)}
-              className={`flex items-center gap-4 rounded-[32px] px-6 py-4 text-left transition-all relative group whitespace-nowrap ${
+              className={`flex items-center gap-4 rounded-3xl px-6 py-4 text-left transition-all relative group whitespace-nowrap ${
                 active
-                  ? "bg-[#0020d7]/[0.03] ring-1 ring-[#0020d7]/20 shadow-sm"
-                  : "bg-transparent text-[#86868b] hover:bg-black/[0.02]"
+                  ? "bg-accent-500/[0.03] ring-1 ring-accent-500/20 shadow-sm"
+                  : "bg-transparent text-text-tertiary hover:bg-black/[0.02]"
               }`}
             >
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all ${
                 active 
-                  ? "bg-[#0020d7] text-white shadow-lg shadow-[#0020d7]/20" 
-                  : "bg-[#f5f5f7] text-[#86868b] group-hover:bg-[#e4e4e7]"
+                  ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" 
+                  : "bg-background-secondary-default text-text-tertiary group-hover:bg-background-secondary-hover"
               }`}>
                 <Icon size={18} strokeWidth={active ? 2.5 : 2} />
               </div>
               <div className="flex flex-col">
-                <span className={`text-[13px] font-extrabold tracking-tight transition-colors ${
-                  active ? "text-[#0020d7]" : "text-[#1d1d1f]"
+                <span className={`text-[13px] font-semibold tracking-tight transition-colors ${
+                  active ? "text-accent-500" : "text-text-primary"
                 }`}>
                   {tab.label}
                 </span>
-                <span className={`text-[10px] font-medium transition-colors ${
-                  active ? "text-[#0020d7]/60" : "text-[#86868b]"
+                <span className={`text-[11px] font-medium transition-colors ${
+                  active ? "text-accent-500/60" : "text-text-tertiary"
                 }`}>
                   {tab.description}
                 </span>
@@ -716,7 +731,7 @@ function AboutAdminTabs({
               {active && (
                 <motion.div
                   layoutId="activeTabPill"
-                  className="absolute inset-0 border-2 border-[#0020d7] rounded-[32px] pointer-events-none"
+                  className="absolute inset-0 border-2 border-accent-500 rounded-3xl pointer-events-none"
                   initial={false}
                   transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                 />

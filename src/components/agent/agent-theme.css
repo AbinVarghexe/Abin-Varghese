@@ -1,0 +1,155 @@
+/* Agent popup theme. Imported by JarvisAssistant; scoped to .agent-shell. */
+
+/* ================================
+   AI agent (JarvisAssistant): white surface + royal-blue accents, popup panel
+   ================================ */
+.agent-shell {
+  --agent-blue: #0020d7;
+  --background: #fff;
+  --foreground: #0a0a0a;
+  --accent: var(--agent-blue);
+  --accent-hover: #1a3bff;
+  --accent-foreground: #fff;
+  --accent-soft-foreground: #0a0a0a;
+  --default: rgb(0 0 0 / 0.05);
+  --default-hover: rgb(0 0 0 / 0.09);
+  --default-foreground: #0a0a0a;
+  --muted: rgb(0 0 0 / 0.45);
+  --border: rgb(0 0 0 / 0.08);
+  --focus: var(--agent-blue);
+  --field-background: transparent;
+  --field-hover: transparent;
+  --field-foreground: #0a0a0a;
+  --field-placeholder: rgb(0 0 0 / 0.4);
+  --field-border: transparent;
+  --field-shadow: none;
+  font-family: var(--font-sans);
+}
+
+.agent-shell .agent-panel {
+  background: radial-gradient(120% 60% at 50% 0%, #eef1ff 0%, #ffffff 55%);
+  border: 1px solid rgb(0 0 0 / 0.08);
+  box-shadow:
+    0 30px 80px rgb(0 32 215 / 0.16),
+    0 12px 30px rgb(0 0 0 / 0.1);
+}
+
+.agent-shell .agent-icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  background: #fff;
+  color: #404040;
+}
+.agent-shell .agent-icon-btn:hover {
+  color: var(--agent-blue);
+}
+
+.agent-shell .agent-status-chip {
+  gap: 0.375rem;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  background: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #737373;
+}
+
+.agent-shell .agent-suggestion {
+  border-radius: 9999px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  background: #fff;
+  color: #404040;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+.agent-shell .agent-suggestion:hover {
+  border-color: rgb(0 32 215 / 0.45);
+  color: var(--agent-blue);
+  background: #f5f7ff;
+}
+
+.agent-shell .agent-chip {
+  border: 1px solid rgb(0 32 215 / 0.15);
+  background: #f0f3ff;
+  color: #0020d7;
+}
+
+.agent-shell .agent-composer {
+  background: #f6f7fb;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+.agent-shell .agent-composer:focus-within {
+  background: #fff;
+  border-color: rgb(0 32 215 / 0.5);
+  box-shadow: 0 0 0 4px rgb(0 32 215 / 0.12);
+}
+
+.agent-shell .agent-input {
+  height: 2.5rem;
+  background: transparent;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  color: #171717;
+  box-shadow: none;
+  outline: none;
+}
+
+.agent-shell .agent-mic {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  color: #525252;
+}
+
+.agent-shell .agent-send {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #7da3f6, var(--agent-blue) 62%);
+  box-shadow: 0 10px 26px rgb(0 32 215 / 0.4);
+}
+
+.agent-shell .scrollbar-hide {
+  scrollbar-width: none;
+}
+.agent-shell .scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.agent-shell .agent-shimmer {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.3), #0020d7, rgb(0 0 0 / 0.3));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: agent-shimmer 1.6s linear infinite;
+}
+
+@keyframes agent-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.agent-shell .agent-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The composer pill draws the focus state; drop HeroUI's inner field ring. */
+.agent-shell .agent-input,
+.agent-shell .agent-input:focus,
+.agent-shell .agent-input:focus-visible,
+.agent-shell .agent-input[data-focused="true"],
+.agent-shell .agent-input[data-focus-visible="true"],
+.agent-shell .agent-input[data-hovered="true"] {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.agent-shell .agent-input::placeholder {
+  color: #a3a3a3;
+}

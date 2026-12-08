@@ -26,8 +26,20 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
+interface CalBooking {
+  id?: string | number;
+  uid?: string;
+  title?: string;
+  startTime: string;
+  endTime?: string;
+  meetingUrl?: string;
+  videoCallUrl?: string;
+  attendees?: Array<{ name?: string; email?: string }>;
+  status?: string;
+}
+
 export default function AdminBookingsPage() {
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<CalBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,14 +76,14 @@ export default function AdminBookingsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-[#f7f4ef]/50 rounded-[33px] border-[5px] border-[#e4e4e7]">
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-background-secondary-default/50 rounded-3xl border-[5px] border-border-default">
         <div className="relative">
-          <div className="h-20 w-20 border-4 border-[#0020d7]/10 border-t-[#0020d7] rounded-full animate-spin" />
-          <Calendar className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#0020d7]" size={28} />
+          <div className="h-20 w-20 border-4 border-accent-500/10 border-t-[#0020d7] rounded-full animate-spin" />
+          <Calendar className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-accent-500" size={28} />
         </div>
         <div className="text-center">
-          <p className="text-[14px] font-extrabold text-[#0b0b0c] uppercase tracking-[0.25em]">Synchronizing</p>
-          <p className="text-[12px] font-medium text-[#4a4a68] mt-2 opacity-70">Establishing link with Cal.com protocols...</p>
+          <p className="text-[14px] font-semibold text-text-primary uppercase tracking-[0.16em]">Synchronizing</p>
+          <p className="text-[12px] font-medium text-text-secondary mt-2 opacity-70">Establishing link with Cal.com protocols...</p>
         </div>
       </div>
     );
@@ -89,42 +101,42 @@ export default function AdminBookingsPage() {
         
         {/* Intelligence Sidebar */}
         <aside className="xl:col-span-4 space-y-8">
-          <SectionPanel className="p-8 bg-[#0b0b0c] text-white overflow-hidden relative border-none shadow-2xl">
+          <SectionPanel className="p-8 bg-neutral-950 text-white overflow-hidden relative border-none shadow-2xl">
             <div className="relative z-10 space-y-8">
               <div className="flex items-center justify-between">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#4a4a68]">Sync Status</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-text-secondary">Sync Status</p>
                 <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#34c759]/15 text-[#34c759] border border-[#34c759]/20">
                   <span className="h-2 w-2 rounded-full bg-[#34c759] animate-pulse" />
-                  <span className="text-[11px] font-extrabold uppercase tracking-widest">Active</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest">Active</span>
                 </div>
               </div>
               
               <div>
-                <h3 className="text-[32px] font-bold tracking-tighter">{bookings.length}</h3>
-                <p className="text-[13px] font-bold text-[#4a4a68] uppercase tracking-[0.15em] mt-1.5">Pending Appointments</p>
+                <h3 className="text-[32px] font-semibold tracking-tighter">{bookings.length}</h3>
+                <p className="text-[13px] font-semibold text-text-secondary uppercase tracking-[0.16em] mt-1.5">Pending Appointments</p>
               </div>
 
               <button 
                 onClick={() => loadData(true)}
                 disabled={refreshing}
-                className="w-full flex items-center justify-center gap-3 py-4 rounded-[20px] bg-white text-black text-[13px] font-extrabold uppercase tracking-widest hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 shadow-lg shadow-black/20"
+                className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl bg-white text-black text-[13px] font-semibold uppercase tracking-widest hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 shadow-lg shadow-black/20"
               >
                 {refreshing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCcw size={16} />}
                 Manual Refresh
               </button>
             </div>
             {/* Abstract Background Element */}
-            <div className="absolute -right-12 -bottom-12 h-48 w-48 bg-[#0020d7] rounded-full blur-[100px] opacity-30" />
+            <div className="absolute -right-12 -bottom-12 h-48 w-48 bg-accent-500 rounded-full blur-[100px] opacity-30" />
           </SectionPanel>
 
-          <SectionPanel className="p-8 border-dashed border-[#0020d7]/30 bg-[#0020d7]/[0.03]">
+          <SectionPanel className="p-8 border-dashed border-accent-500/30 bg-accent-500/[0.03]">
             <div className="flex gap-5">
-              <div className="h-12 w-12 rounded-[18px] bg-[#0020d7] text-white flex items-center justify-center shadow-xl shadow-[#0020d7]/30 flex-shrink-0">
+              <div className="h-12 w-12 rounded-2xl bg-accent-500 text-white flex items-center justify-center shadow-xl shadow-accent-500/30 flex-shrink-0">
                 <BellRing size={24} />
               </div>
               <div>
-                <p className="text-[14px] font-extrabold text-[#0b0b0c] tracking-tight">Booking Logic</p>
-                <p className="text-[12px] text-[#4a4a68] leading-relaxed mt-1.5 font-medium">Appointments are auto-imported from your linked Cal.com account. Video links activate 5 minutes before scheduled start.</p>
+                <p className="text-[14px] font-semibold text-text-primary tracking-tight">Booking Logic</p>
+                <p className="text-[12px] text-text-secondary leading-relaxed mt-1.5 font-medium">Appointments are auto-imported from your linked Cal.com account. Video links activate 5 minutes before scheduled start.</p>
               </div>
             </div>
           </SectionPanel>
@@ -135,16 +147,16 @@ export default function AdminBookingsPage() {
           <SectionPanel className="flex flex-col gap-10 bg-white/50 backdrop-blur-sm">
             <div className="flex items-center justify-between">
               <SectionTitle title="Appointment Feed" copy="Live transmission of scheduled meetings." icon={Clock} />
-              <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-[0.2em]">
-                <Calendar size={14} className="text-[#0020d7]" />
+              <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-semibold text-text-secondary uppercase tracking-[0.16em]">
+                <Calendar size={14} className="text-accent-500" />
                 {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </div>
             </div>
 
             {status && (
-              <div className="flex items-center gap-4 p-5 rounded-[22px] bg-[#ff3b30]/5 border-2 border-[#ff3b30]/10 text-[#ff3b30]">
+              <div className="flex items-center gap-4 p-5 rounded-2xl bg-[#ff3b30]/5 border-2 border-[#ff3b30]/10 text-[#ff3b30]">
                 <AlertCircle size={20} />
-                <p className="text-[14px] font-extrabold uppercase tracking-widest">{status}</p>
+                <p className="text-[14px] font-semibold uppercase tracking-widest">{status}</p>
               </div>
             )}
 
@@ -154,14 +166,14 @@ export default function AdminBookingsPage() {
                   <motion.div 
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="md:col-span-2 py-24 rounded-[33px] border-4 border-dashed border-[#e4e4e7] bg-white text-center"
+                    className="md:col-span-2 py-24 rounded-3xl border-4 border-dashed border-border-default bg-white text-center"
                   >
-                    <Sparkles className="mx-auto mb-5 text-[#0020d7] opacity-20" size={56} />
-                    <h4 className="text-[18px] font-extrabold text-[#0b0b0c] tracking-tight">Optimal Availability</h4>
-                    <p className="text-[14px] text-[#4a4a68] mt-1.5 font-medium">No upcoming transmissions detected in the current cycle.</p>
+                    <Sparkles className="mx-auto mb-5 text-accent-500 opacity-20" size={56} />
+                    <h4 className="text-[18px] font-semibold text-text-primary tracking-tight">Optimal Availability</h4>
+                    <p className="text-[14px] text-text-secondary mt-1.5 font-medium">No upcoming transmissions detected in the current cycle.</p>
                   </motion.div>
                 ) : (
-                  bookings.map((booking: any) => {
+                  bookings.map((booking: CalBooking) => {
                     const date = new Date(booking.startTime).toLocaleDateString("en-US", {
                       weekday: 'long', month: 'short', day: 'numeric'
                     });
@@ -175,25 +187,25 @@ export default function AdminBookingsPage() {
                         layout
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="group p-6 rounded-[28px] border-2 border-[#e4e4e7] bg-white hover:border-[#0020d7]/40 hover:shadow-2xl hover:shadow-[#0020d7]/5 transition-all duration-500 flex flex-col gap-6"
+                        className="group p-6 rounded-2xl border-2 border-border-default bg-white hover:border-accent-500/40 hover:shadow-2xl hover:shadow-accent-500/5 transition-all duration-500 flex flex-col gap-6"
                       >
                         <div className="flex items-start justify-between">
-                          <div className="h-14 w-14 rounded-[20px] bg-[#f7f4ef] group-hover:bg-[#0020d7] group-hover:text-white transition-all duration-500 flex items-center justify-center shadow-inner">
+                          <div className="h-14 w-14 rounded-2xl bg-background-secondary-default group-hover:bg-accent-500 group-hover:text-white transition-all duration-500 flex items-center justify-center shadow-inner">
                             <Calendar size={24} />
                           </div>
                           <div className="text-right">
-                            <p className="text-[16px] font-extrabold text-[#0b0b0c]">{time}</p>
-                            <p className="text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-wider mt-0.5 opacity-70">{date}</p>
+                            <p className="text-[16px] font-semibold text-text-primary">{time}</p>
+                            <p className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider mt-0.5 opacity-70">{date}</p>
                           </div>
                         </div>
 
                         <div className="space-y-2">
-                          <h4 className="text-[18px] font-bold tracking-tight text-[#0b0b0c] line-clamp-1 group-hover:text-[#0020d7] transition-colors">
+                          <h4 className="text-[18px] font-semibold tracking-tight text-text-primary line-clamp-1 group-hover:text-accent-500 transition-colors">
                             {booking.title || "Consultation Meeting"}
                           </h4>
-                          <div className="flex items-center gap-2.5 text-[13px] font-bold text-[#4a4a68]">
-                            <div className="h-6 w-6 rounded-full bg-[#f7f4ef] flex items-center justify-center">
-                              <User size={12} className="text-[#0020d7]" />
+                          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-text-secondary">
+                            <div className="h-6 w-6 rounded-full bg-background-secondary-default flex items-center justify-center">
+                              <User size={12} className="text-accent-500" />
                             </div>
                             <span>{booking.attendees?.[0]?.name || "Unidentified Guest"}</span>
                           </div>
@@ -202,7 +214,7 @@ export default function AdminBookingsPage() {
                         <div className="flex items-center gap-3 pt-2">
                           <a 
                             href={`mailto:${booking.attendees?.[0]?.email}`}
-                            className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-[16px] bg-[#f7f4ef] text-[11px] font-extrabold uppercase tracking-widest text-[#0b0b0c] hover:bg-[#e4e4e7] transition-all active:scale-95"
+                            className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-2xl bg-background-secondary-default text-[11px] font-semibold uppercase tracking-widest text-text-primary hover:bg-background-secondary-hover transition-all active:scale-95"
                           >
                             <Mail size={14} />
                             Mail
@@ -211,7 +223,7 @@ export default function AdminBookingsPage() {
                             <a 
                               href={booking.videoCallUrl}
                               target="_blank"
-                              className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-[16px] bg-[#0020d7] text-[11px] font-extrabold uppercase tracking-widest text-white hover:bg-[#001bb0] transition-all active:scale-95 shadow-lg shadow-[#0020d7]/20"
+                              className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-2xl bg-accent-500 text-[11px] font-semibold uppercase tracking-widest text-white hover:bg-accent-600 transition-all active:scale-95 shadow-lg shadow-accent-500/20"
                             >
                               <Video size={14} />
                               Join

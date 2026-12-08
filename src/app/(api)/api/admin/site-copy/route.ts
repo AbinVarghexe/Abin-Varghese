@@ -28,6 +28,7 @@ const timelineEntrySchema = z.object({
   organization: z.string(),
   duration: z.string(),
   copy: z.string(),
+  category: z.enum(["experience", "education"]).optional(),
 });
 
 const comparisonFeatureSchema = z.object({

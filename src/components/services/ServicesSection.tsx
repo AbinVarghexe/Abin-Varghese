@@ -157,7 +157,7 @@ export default function ServicesSection({
             <h2 className="text-3xl md:text-5xl font-bold text-black mb-4 md:mb-6 tracking-tight">
               {headingParts.before}
               {headingParts.accent ? (
-                <span className="text-blue-600 font-serif italic font-medium">{headingParts.accent}</span>
+                <span className="text-blue-600 font-serif font-medium">{headingParts.accent}</span>
               ) : null}
               {headingParts.after}
             </h2>
@@ -362,8 +362,8 @@ function VideoEditingCard({ service }: { service: BaseService }) {
             className="w-full h-full rounded-md bg-linear-to-tr from-amber-500/20 to-orange-500/20 relative overflow-hidden"
           >
             <motion.div 
-              className="absolute top-2 left-2 right-2 h-1 md:h-1.5 rounded-full bg-white/20"
-              animate={{ width: ["10%", "80%", "30%"] }}
+              className="absolute top-2 left-2 right-2 h-1 md:h-1.5 rounded-full bg-white/20 origin-left"
+              animate={{ scaleX: [0.1, 0.8, 0.3] }}
               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
             />
             <motion.div 
@@ -401,13 +401,15 @@ function VideoEditingCard({ service }: { service: BaseService }) {
             </div>
           ))}
 
-          {/* Moving Playhead */}
+          {/* Moving Playhead — transform-only sweep */}
           <motion.div 
-            className="absolute top-0 bottom-0 w-[2px] bg-red-500 z-10"
-            animate={{ left: ["0%", "100%", "0%"] }}
+            className="absolute top-0 bottom-0 inset-x-0 z-10 pointer-events-none"
+            animate={{ x: ["0%", "100%", "0%"] }}
             transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
           >
-            <div className="absolute -top-1 -left-1 w-2 md:w-2.5 h-2 md:h-2.5 rotate-45 bg-red-500 shadow-sm" />
+            <div className="absolute top-0 bottom-0 left-0 w-[2px] bg-red-500">
+              <div className="absolute -top-1 -left-1 w-2 md:w-2.5 h-2 md:h-2.5 rotate-45 bg-red-500 shadow-sm" />
+            </div>
           </motion.div>
         </div>
 
@@ -442,21 +444,27 @@ function VideoEditingCard({ service }: { service: BaseService }) {
 
 // ─── Lottie Card ────────────────────────────────────────────────────────────
 function LottieCard({ service }: { service: LottieService }) {
-  const lottieRef = useRef<LottieRefCurrentProps>(null);
+  const lottieRef = useRef<LottieRefCurrentProps | null>(null);
   const animationData = useLottieData(service.lottieUrl);
 
   return (
     <CardShell
       service={service}
     >
-      <div className={`w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:${service.isTall ? 'pb-32' : 'pb-24'}`}>
+      {/* NOTE: class names must be complete literals so Tailwind's JIT can
+          see them — interpolating `md:${...}` produced no generated CSS. */}
+      <div className={service.isTall
+        ? 'w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:pb-32'
+        : 'w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:pb-24'}>
         {animationData ? (
           <Lottie
             lottieRef={lottieRef}
             animationData={animationData}
             autoplay={true}
             loop
-            className={`w-full h-full object-contain scale-[0.85] md:${service.isTall ? 'scale-125' : 'scale-110'}`}
+            className={service.isTall
+              ? 'w-full h-full object-contain scale-[0.85] md:scale-125'
+              : 'w-full h-full object-contain scale-[0.85] md:scale-110'}
           />
         ) : (
           <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-zinc-100 animate-pulse" />

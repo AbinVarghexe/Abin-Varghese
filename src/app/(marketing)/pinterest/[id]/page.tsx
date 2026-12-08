@@ -42,6 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     image: pin.mediaPath,
     keywords: pin.tags,
     type: "article",
+    noIndex: true,
   });
 }
 

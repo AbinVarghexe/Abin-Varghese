@@ -2,9 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface ScrollingBannerProps {
   items?: string[];
@@ -42,15 +39,14 @@ export const ScrollingBanner = ({
     if (!topContent || !bottomContent || !topBanner || !bottomBanner) return;
 
     const isMobile = window.innerWidth < 768;
-    const rotationAngle = isMobile ? 15 : 8;
+    const rotationAngle = isMobile ? 6 : 8;
     gsap.set(topBanner,    { rotation:  rotationAngle });
     gsap.set(bottomBanner, { rotation: -rotationAngle });
 
-    let rafId: number;
     let cleanupFn: () => void;
 
     // Wait one frame for layout to settle before measuring
-    rafId = requestAnimationFrame(() => {
+    const rafId = requestAnimationFrame(() => {
       // DOM has 4 copies → unit = 1/4 of total scrollWidth
       const topUnit    = topContent.scrollWidth / 4;
       const bottomUnit = bottomContent.scrollWidth / 4;
@@ -63,19 +59,17 @@ export const ScrollingBanner = ({
       let bottomX   = 0, bottomTarget   = 0;
       let lastScrollY = window.scrollY;
       let animRafId: number;
-
-      const onScroll = () => {
-        const scrollY = window.scrollY;
-        const delta   = scrollY - lastScrollY;
-        lastScrollY   = scrollY;
-        // top strip: left on scroll-down; bottom strip: right on scroll-down
-        topTarget    -= delta * 0.4;
-        bottomTarget += delta * 0.4;
-      };
+      let isOnScreen = true;
+      let isTabVisible = !document.hidden;
+      let active = true;
+      let isTicking = false;
 
       const tick = () => {
-        topX    += (topTarget    - topX)    * 0.12;
-        bottomX += (bottomTarget - bottomX) * 0.12;
+        const diffTop = topTarget - topX;
+        const diffBottom = bottomTarget - bottomX;
+
+        topX    += diffTop * 0.12;
+        bottomX += diffBottom * 0.12;
 
         let tx = topX    % topUnit;
         let bx = bottomX % bottomUnit;
@@ -84,21 +78,78 @@ export const ScrollingBanner = ({
 
         topSetter(tx);
         bottomSetter(bx);
+
+        // Idle sleep: stop requestAnimationFrame when delta is settled
+        if (Math.abs(diffTop) < 0.1 && Math.abs(diffBottom) < 0.1) {
+          topX = topTarget;
+          bottomX = bottomTarget;
+          topSetter(topX % topUnit);
+          bottomSetter(bottomX % bottomUnit);
+          isTicking = false;
+          return;
+        }
+
         animRafId = requestAnimationFrame(tick);
       };
 
+      const startTicking = () => {
+        if (!isTicking && active) {
+          isTicking = true;
+          animRafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const updateGating = () => {
+        const next = isOnScreen && isTabVisible;
+        if (next === active) return;
+        active = next;
+        if (active) {
+          lastScrollY = window.scrollY;
+          startTicking();
+        } else {
+          isTicking = false;
+          cancelAnimationFrame(animRafId);
+        }
+      };
+
+      const onScroll = () => {
+        const scrollY = window.scrollY;
+        const delta   = scrollY - lastScrollY;
+        lastScrollY   = scrollY;
+        topTarget    -= delta * 0.4;
+        bottomTarget += delta * 0.4;
+        startTicking();
+      };
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          isOnScreen = entries[0]?.isIntersecting ?? true;
+          updateGating();
+        },
+        { rootMargin: '10% 0px' }
+      );
+      observer.observe(bannerRef.current!);
+
+      const handleVisibility = () => {
+        isTabVisible = !document.hidden;
+        updateGating();
+      };
+      document.addEventListener('visibilitychange', handleVisibility);
+
       window.addEventListener('scroll', onScroll, { passive: true });
-      animRafId = requestAnimationFrame(tick);
+      updateGating();
 
       const handleResize = () => {
         const mob = window.innerWidth < 768;
-        const ang = mob ? 15 : 8;
+        const ang = mob ? 6 : 8;
         gsap.set(topBanner,    { rotation:  ang });
         gsap.set(bottomBanner, { rotation: -ang });
       };
       window.addEventListener('resize', handleResize);
 
       cleanupFn = () => {
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', handleVisibility);
         window.removeEventListener('scroll', onScroll);
         window.removeEventListener('resize', handleResize);
         cancelAnimationFrame(animRafId);
@@ -108,7 +159,8 @@ export const ScrollingBanner = ({
     return () => {
       cancelAnimationFrame(rafId);
       cleanupFn?.();
-      ScrollTrigger.getAll().forEach(t => t.kill());
+      // NOTE: no global ScrollTrigger teardown here — killing every trigger
+      // page-wide broke all other scroll animations (AboutSection etc.).
     };
   }, [items, speed]);
 
@@ -118,7 +170,7 @@ export const ScrollingBanner = ({
   return (
     <div
       ref={bannerRef}
-      className={`relative w-full overflow-visible pointer-events-none h-[180px] md:h-[260px] ${className}`}
+      className={`relative w-full overflow-visible pointer-events-none h-[140px] md:h-[260px] ${className}`}
       style={{
         zIndex: 40,
       }}

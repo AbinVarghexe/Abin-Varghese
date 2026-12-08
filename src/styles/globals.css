@@ -1,15 +1,27 @@
 @import "tailwindcss";
+@import "./theme.css";
+@import "./typography.css";
 @import "tw-animate-css";
+/* HeroUI v3 component styles. Its theme vars live in @layer base, so the
+   unlayered site tokens below keep priority; the agent re-themes them locally. */
+@import "@heroui/styles";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant rtl (&:dir(rtl));
+@custom-variant ltr (&:dir(ltr));
+
+.theme-transitioning,
+.theme-transitioning * {
+  transition: none !important;
+}
 
 /* ================================
    Performance & Accessibility
    ================================ */
 
-/* Smooth scrolling — honour user preferences */
+/* Native hardware-accelerated scrolling without input lag */
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,6 +63,20 @@ body {
   --color-indigo: #0e0e2c;
   --color-white-main: #fafcfe;
 
+  /* Story acts (design.md §7b): each act wears one colour from the mono + blue palette */
+  --story-act-ink: #0b0b0c;
+  --story-act-paper: #ffffff;
+  --story-act-sky: #7da3f6;
+  --story-act-blue: #0020d7;
+  --story-act-canvas: #f7f4ef;
+  --story-act-night: #0e0e2c;
+  --story-act-highlight: #5b74ff;
+
+  /* Testimonial cards (design.md §7b) */
+  --testimonial-star: #c8902f;
+  --testimonial-side-surface: #f7f7f7;
+  --testimonial-quote-font: Georgia, Cambria, "Times New Roman", Times, serif;
+
   /* Text Colors */
   --color-text-body: #4a4a68;
   --color-text-secondary: #323232;
@@ -82,7 +108,7 @@ body {
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-weight-bold: 700;
+  --font-weight-bold: 600;
 
   /* Spacing Scale */
   --spacing-xs: 5px;
@@ -109,11 +135,12 @@ body {
   --transition-normal: 300ms ease;
   --transition-slow: 500ms ease;
 
-  /* Font Families */
-  --font-display: var(--font-vina), 'Vina', sans-serif;
-  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-serif: var(--font-serif), 'Lora', serif;
-  --font-script: var(--font-script), 'Dancing Script', cursive;
+  /* Font Families (Unified Single Font: Poppins) */
+  --font-display: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-serif: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-script: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -152,6 +179,13 @@ body {
    Tailwind Theme Configuration
    ================================ */
 
+/* Semi-bold is the heaviest weight on the site: the heavier utilities resolve to it */
+@theme {
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+}
+
 @theme inline {
   /* Colors */
   --color-primary: var(--color-primary);
@@ -166,11 +200,12 @@ body {
   --color-bg-secondary: var(--color-bg-secondary);
   --color-bg-tertiary: var(--color-bg-tertiary);
 
-  /* Fonts */
-  --font-display: 'Vina', sans-serif;
-  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-serif: var(--font-serif), 'Lora', serif;
-  --font-script: var(--font-script), 'Dancing Script', cursive;
+  /* Fonts (Unified Single Font: Poppins) */
+  --font-display: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-serif: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-script: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -234,7 +269,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes this a scroll container and breaks position: sticky */
+  overflow-x: clip;
   max-width: 100vw;
   position: relative;
 }
@@ -497,6 +533,13 @@ h5, .h5 {
 }
 
 @layer base {
+  /* No italics anywhere on the site, including rich text from the database */
+  em, i, cite, address, dfn, var, blockquote {
+    font-style: normal;
+  }
+  strong, b, th {
+    font-weight: 600;
+  }
   * {
     border-color: var(--border);
     outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
@@ -513,7 +556,8 @@ h5, .h5 {
 
 #__next,
 main {
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes this a scroll container and breaks position: sticky */
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -552,7 +596,8 @@ main {
   --home-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
+  /* clip, not hidden: hidden blocks position: sticky (AboutStatement pin) */
+  overflow-x: clip;
   color: var(--home-color-text-primary);
 }
 
@@ -608,13 +653,13 @@ main {
   font-size: clamp(2.25rem, 2.8vw, 3rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--home-color-text-primary);
 }
 
 .home-page-title-accent {
   font-family: var(--font-serif);
-  font-style: italic;
+  font-style: normal;
   font-weight: 500;
   color: #2563eb;
 }
@@ -733,4 +778,178 @@ main {
   --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
   --sidebar-border: hsl(240 3.7% 15.9%);
   --sidebar-ring: hsl(217.2 91.2% 59.8%);
+}
+
+/* Sketchbook intro failsafe (design.md §7b): even if JS never hydrates, the
+   overlay fades out and stops catching clicks after 4.5s. */
+.sketchbook-intro {
+  animation: sketchbook-intro-failsafe 0.4s ease-out 4.5s forwards;
+}
+
+@keyframes sketchbook-intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Floating islands: butterflies flap their wings and wander around the island */
+@keyframes butterfly-flap {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.3); }
+}
+
+@keyframes butterfly-wander-a {
+  0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+  25% { transform: translate(260%, -380%) rotate(14deg); }
+  50% { transform: translate(560%, -140%) rotate(-6deg); }
+  75% { transform: translate(300%, 260%) rotate(12deg); }
+}
+
+@keyframes butterfly-wander-b {
+  0%, 100% { transform: translate(0, 0) rotate(8deg); }
+  25% { transform: translate(-300%, -300%) rotate(-12deg); }
+  50% { transform: translate(-520%, 80%) rotate(6deg); }
+  75% { transform: translate(-200%, 320%) rotate(-10deg); }
+}
+
+.butterfly-flap {
+  animation: butterfly-flap 0.34s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.butterfly-wander-a {
+  animation: butterfly-wander-a 9s ease-in-out infinite;
+}
+
+.butterfly-wander-b {
+  animation: butterfly-wander-b 11s ease-in-out infinite;
+  animation-delay: -3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly-flap,
+  .butterfly-wander-a,
+  .butterfly-wander-b {
+    animation: none;
+  }
+}
+
+/* ================================
+   Liquid-Flow Button States
+   ================================ */
+@keyframes liquidFlowWave {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.btn-liquid-primary,
+.btn-liquid-secondary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease,
+    border-color 240ms ease,
+    opacity 200ms ease,
+    filter 200ms ease;
+}
+
+.btn-liquid-primary {
+  background: linear-gradient(180deg, #7da3f6 0%, #0020d7 100%);
+}
+
+.btn-liquid-primary::before,
+.btn-liquid-secondary::before {
+  content: "";
+  position: absolute;
+  inset: -40% -30%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  transform: translateX(-115%) skewX(-18deg);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+  opacity: 0;
+}
+
+.btn-liquid-primary::before {
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(125, 163, 246, 0.18) 48%,
+    rgba(255, 255, 255, 0) 75%
+  );
+}
+
+.btn-liquid-secondary::before {
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 32, 215, 0.14) 0%,
+    rgba(125, 163, 246, 0.16) 50%,
+    rgba(255, 255, 255, 0) 76%
+  );
+}
+
+.btn-liquid-primary:hover:not(:disabled):not([aria-disabled="true"]),
+.btn-liquid-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-2px) scale(1.035);
+}
+
+.btn-liquid-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  animation: liquidFlowWave 2.4s ease-in-out infinite;
+  box-shadow: 0 18px 42px -10px rgba(0, 32, 215, 0.45);
+}
+
+.btn-liquid-primary:hover:not(:disabled):not([aria-disabled="true"])::before,
+.btn-liquid-secondary:hover:not(:disabled):not([aria-disabled="true"])::before {
+  opacity: 1;
+  transform: translateX(115%) skewX(-18deg);
+}
+
+.btn-liquid-primary:active:not(:disabled):not([aria-disabled="true"]),
+.btn-liquid-secondary:active:not(:disabled):not([aria-disabled="true"]),
+.btn-liquid-primary[data-active="true"]:not(:disabled),
+.btn-liquid-secondary[data-active="true"]:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  animation: liquidFlowWave 1.4s ease-in-out infinite;
+}
+
+.btn-liquid-secondary:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #f4f7ff;
+  border-color: #0020d7;
+}
+
+.btn-liquid-primary:disabled,
+.btn-liquid-secondary:disabled,
+.btn-liquid-primary[aria-disabled="true"],
+.btn-liquid-secondary[aria-disabled="true"] {
+  opacity: 0.45;
+  filter: grayscale(0.75);
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+  box-shadow: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-liquid-primary:hover:not(:disabled),
+  .btn-liquid-primary:active:not(:disabled),
+  .btn-liquid-secondary:active:not(:disabled) {
+    animation: none;
+  }
+  .btn-liquid-primary::before,
+  .btn-liquid-secondary::before {
+    display: none;
+  }
 }

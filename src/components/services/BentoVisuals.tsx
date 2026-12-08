@@ -64,14 +64,18 @@ const LottiePlayer = ({ url, isLarge = false }: { url: string; isLarge?: boolean
   }
 
   return (
-    <div className={`w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:${isLarge ? 'pb-28' : 'pb-24'}`}>
+    <div className={isLarge
+      ? 'w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:pb-28'
+      : 'w-full h-full flex items-center justify-center p-4 md:p-6 pb-20 md:pb-24'}>
       <div className="w-full h-full">
         {animationData ? (
           <Lottie 
             animationData={animationData} 
             loop={true} 
             autoplay={true}
-            className={`w-full h-full object-contain scale-[0.85] md:${isLarge ? 'scale-125' : 'scale-110'}`}
+            className={isLarge
+              ? 'w-full h-full object-contain scale-[0.85] md:scale-125'
+              : 'w-full h-full object-contain scale-[0.85] md:scale-110'}
           />
         ) : (
           <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-zinc-100 animate-pulse opacity-50 mx-auto" />
@@ -122,7 +126,7 @@ export const VideoEditing = () => {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
+    queueMicrotask(() => setIsMounted(true));
   }, []);
 
   return (
@@ -138,8 +142,8 @@ export const VideoEditing = () => {
           className="w-full h-full rounded-md bg-linear-to-tr from-amber-500/20 to-orange-500/20 relative overflow-hidden"
         >
           <motion.div 
-            className="absolute top-2 left-2 right-2 h-1 md:h-1.5 rounded-full bg-white/20"
-            animate={{ width: ["10%", "80%", "30%"] }}
+            className="absolute top-2 left-2 right-2 h-1 md:h-1.5 rounded-full bg-white/20 origin-left"
+            animate={{ scaleX: [0.1, 0.8, 0.3] }}
             transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
           />
           <motion.div 
@@ -177,25 +181,28 @@ export const VideoEditing = () => {
           </div>
         ))}
 
-        {/* Moving Playhead */}
+        {/* Moving Playhead — transform-only sweep (width of the wrapper itself
+            is 100% of the timeline, so x:'100%' = exactly one full sweep). */}
         <motion.div 
-          className="absolute top-0 bottom-0 w-[2px] bg-red-500 z-10"
-          animate={{ left: ["0%", "100%", "0%"] }}
+          className="absolute top-0 bottom-0 inset-x-0 z-10 pointer-events-none"
+          animate={{ x: ["0%", "100%", "0%"] }}
           transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
         >
-          <div className="absolute -top-1 -left-1 w-2 md:w-2.5 h-2 md:h-2.5 rotate-45 bg-red-500 shadow-sm" />
+          <div className="absolute top-0 bottom-0 left-0 w-[2px] bg-red-500">
+            <div className="absolute -top-1 -left-1 w-2 md:w-2.5 h-2 md:h-2.5 rotate-45 bg-red-500 shadow-sm" />
+          </div>
         </motion.div>
       </div>
 
       {/* Global VFX Elements */}
       <div className="absolute inset-0 pointer-events-none">
-        {isMounted && [...Array(6)].map((_, i) => (
+        {isMounted && [0, 1, 2, 3, 4, 5].map((i) => (
           <motion.div
             key={i}
             className="absolute w-1 h-1 rounded-full bg-orange-400/30"
             initial={{ 
-              x: Math.random() * 300 - 150 + 150, 
-              y: Math.random() * 300 - 150 + 150, 
+              x: ((i * 67 + 29) % 300), 
+              y: ((i * 97 + 43) % 300), 
               opacity: 0 
             }}
             animate={{ 
@@ -204,9 +211,9 @@ export const VideoEditing = () => {
               scale: [0, 1, 0] 
             }}
             transition={{ 
-              duration: 2 + Math.random() * 2, 
+              duration: 2 + (i % 3) * 0.6, 
               repeat: Infinity, 
-              delay: Math.random() * 5 
+              delay: i * 0.8 
             }}
           />
         ))}
@@ -432,13 +439,35 @@ const Scene = () => {
 };
 
 export const ThreeDDesigning = () => {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="w-full h-full">
-      <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
-        <Suspense fallback={null}>
-          <Scene />
-        </Suspense>
-      </Canvas>
+    <div ref={containerRef} className="w-full h-full">
+      {isVisible ? (
+        <Canvas frameloop={isVisible ? 'always' : 'never'} camera={{ position: [0, 0, 5], fov: 45 }}>
+          <Suspense fallback={null}>
+            <Scene />
+          </Suspense>
+        </Canvas>
+      ) : (
+        <div className="w-full h-full flex items-center justify-center opacity-20">
+          <Sparkles className="w-10 h-10 text-zinc-400 animate-pulse" />
+        </div>
+      )}
     </div>
   );
 };

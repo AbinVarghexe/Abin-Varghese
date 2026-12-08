@@ -113,19 +113,62 @@ const BADGE_HOSTS = new Set([
   'badgen.net',
 ]);
 
-function createGithubHeaders(): HeadersInit {
-  const headers: HeadersInit = {
+function createGithubHeaders(includeAuth = true): HeadersInit {
+  const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'AbinVarghese-Portfolio',
   };
 
-  const token = process.env.GITHUB_PERSONAL_ACCESS_TOKEN;
+  const token = process.env.GITHUB_PERSONAL_ACCESS_TOKEN?.trim();
 
-  if (token) {
+  if (includeAuth && token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
   return headers;
+}
+
+let rateLimitResetTime = 0;
+
+export async function fetchGithub(url: string, init?: RequestInit): Promise<Response> {
+  if (Date.now() < rateLimitResetTime) {
+    return new Response(JSON.stringify({ message: "Rate limit backoff active" }), {
+      status: 429,
+      statusText: "Too Many Requests (Backoff)",
+    });
+  }
+
+  const headers = createGithubHeaders(true);
+  const combinedHeaders = {
+    ...(headers as Record<string, string>),
+    ...(init?.headers as Record<string, string>),
+  };
+
+  let response = await fetch(url, { ...init, headers: combinedHeaders });
+
+  // If token is invalid or expired (401), automatically retry without the Authorization header!
+  if (response.status === 401 && process.env.GITHUB_PERSONAL_ACCESS_TOKEN?.trim()) {
+    console.warn(`[GitHub API] 401 Unauthorized for ${url}. GITHUB_PERSONAL_ACCESS_TOKEN may be expired or invalid. Retrying with public unauthenticated request...`);
+    const publicHeaders = createGithubHeaders(false);
+    const retryHeaders = {
+      ...(publicHeaders as Record<string, string>),
+      ...(init?.headers as Record<string, string>),
+    };
+    delete retryHeaders.Authorization;
+    response = await fetch(url, { ...init, headers: retryHeaders });
+  }
+
+  if (response.status === 403) {
+    const resetHeader = response.headers.get('x-ratelimit-reset');
+    if (resetHeader) {
+      rateLimitResetTime = parseInt(resetHeader, 10) * 1000;
+    } else {
+      rateLimitResetTime = Date.now() + 15 * 60 * 1000;
+    }
+  }
+
+  return response;
 }
 
 function toTitleCase(value: string): string {
@@ -373,10 +416,9 @@ function resolveReadmeImageUrl(
 }
 
 async function getReadmeBannerImage(repo: GitHubRepo): Promise<string | null> {
-  const response = await fetch(
+  const response = await fetchGithub(
     `https://api.github.com/repos/${repo.owner.login}/${repo.name}/readme`,
     {
-      headers: createGithubHeaders(),
       next: { revalidate: 3600 },
     }
   );
@@ -483,10 +525,9 @@ const getCachedGithubWorkspaceProjects = unstable_cache(
 
     const [{ data: repoSettings, error: repoSettingsError }, response] = await Promise.all([
       supabase.from('github_repo_settings').select('full_name, enabled, image_url'),
-      fetch(
+      fetchGithub(
         `https://api.github.com/users/${owner}/repos?per_page=100&sort=updated&type=owner`,
         {
-          headers: createGithubHeaders(),
           next: { revalidate: 3600 },
         }
       ),
@@ -497,7 +538,13 @@ const getCachedGithubWorkspaceProjects = unstable_cache(
     }
 
     if (!response.ok) {
-      console.error('GitHub repo fetch failed:', response.status, response.statusText);
+      if (response.status === 403 || response.status === 429) {
+        console.warn(
+          `[GitHub API] Rate limit reached (${response.status}). Using database/fallback projects. Set a valid GITHUB_PERSONAL_ACCESS_TOKEN to enable 5,000 req/hr.`
+        );
+      } else {
+        console.error('GitHub repo fetch failed:', response.status, response.statusText);
+      }
       return [];
     }
 
@@ -636,10 +683,9 @@ export async function getGithubWorkspaceProjectBySlug(
     return null;
   }
 
-  const response = await fetch(
+  const response = await fetchGithub(
     `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`,
     {
-      headers: createGithubHeaders(),
       next: { revalidate: 3600 },
     }
   );

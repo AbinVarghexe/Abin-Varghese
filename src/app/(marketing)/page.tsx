@@ -1,25 +1,36 @@
 // Home Page
 import type { Metadata } from "next";
+import Image from "next/image";
 import Herosection from "@/components/home/Herosection";
+import AboutStatement from "@/components/home/AboutStatement";
+import AboutMe from "@/components/home/AboutMe";
+import IslandField from "@/components/home/IslandField";
 import ScrollingBanner from "@/components/ui/ScrollingBanner";
 import dynamic from "next/dynamic";
+import SketchbookIntro from "@/components/story/SketchbookIntro";
+import TestimonialsSection from "@/components/home/TestimonialsSection";
+import { TESTIMONIALS } from "@/lib/testimonials";
+import GithubStats from "@/components/home/GithubStats";
+import { getGithubStats } from "@/lib/github-stats";
 
-const CreativeToolbox = dynamic(() => import("@/components/home/CreativeToolbox"));
-const BrandsSection = dynamic(() => import("@/components/home/BrandsSection"));
-const AboutSection = dynamic(() => import("@/components/home/AboutSection"));
-const RecentProjects = dynamic(() => import("@/components/home/RecentProjects"));
-const ServicesSection = dynamic(() => import("@/components/services/ServicesSection"));
+const RadialToolbox = dynamic(() => import("@/components/home/RadialToolbox"));
+const TrustedByStrip = dynamic(() => import("@/components/home/TrustedByStrip"));
 const ReviewsSection = dynamic(() => import("@/components/home/ReviewsSection"));
-const SlidingRoleBanner = dynamic(() => import("@/components/ui/SlidingRoleBanner"));
-import { getAboutContent, getHeroContent, getHomeContent } from "@/lib/site-content";
+const ShippedProjectsShowcase = dynamic(() => import("@/components/home/ShippedProjectsShowcase"));
+const DesignShowcaseSection = dynamic(() => import("@/components/home/DesignShowcaseSection"));
+const HomeContactSection = dynamic(() => import("@/components/home/HomeContactSection"));
+import { getHeroContent, getHomeContent, getBehanceShowcaseEmbeds } from "@/lib/site-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
-import { getServicesContent } from "@/lib/services-content";
+import { getContactSectionSettings } from "@/lib/contact-content";
 import { getAllProjects } from "@/lib/github-projects";
 import { getAchievements } from "@/lib/achievements";
+import type { AwardItem } from "@/components/home/ReviewsSection";
 import { homeContentDefaults } from "@/lib/home-content-defaults";
-import { siteCopyDefaults } from "@/types/site-copy";
 import { homePageContentClass, homePageShellClass } from "@/lib/home-page-design-system";
 import { createPageMetadata } from "@/seo/page-metadata";
+
+/** Anchor wrapper for each act: offsets the jump so the desktop floating nav does not cover the start. */
+const ACT_ANCHOR_CLASS = "scroll-mt-6 md:scroll-mt-28";
 
 function parseCommaPhrases(raw: string) {
   return raw.split(",").map((item) => item.trim()).filter(Boolean);
@@ -45,36 +56,42 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function Home() {
-  const [heroData, homeData, aboutData, siteCopy, services, allProjects, dbAchievements] =
+  const [heroData, homeData, siteCopy, allProjects, dbAchievements, contactSettings, githubStats, behanceEmbeds] =
     await Promise.all([
       getHeroContent(),
       getHomeContent(),
-      getAboutContent(),
       getSiteCopyContent(),
-      getServicesContent(),
       getAllProjects(),
       getAchievements(),
+      getContactSectionSettings(),
+      getGithubStats(),
+      getBehanceShowcaseEmbeds(),
     ]);
   
-  // Use selected projects if configured, otherwise fallback to latest 3 coding projects
-  let webProjects;
+  // Populate the shipped projects fan with featured coding projects first, then remaining coding/live projects (up to 14)
+  const codingProjects = allProjects.filter((p) => p.workspace === "coding" || Boolean(p.liveUrl));
+  const behanceProjects = allProjects.filter(
+    (p) => p.type === "BEHANCE" || Boolean(p.liveUrl && /behance\.net/i.test(p.liveUrl))
+  );
+  let webProjects = codingProjects.slice(0, 14);
   if (siteCopy.homeRecentWebProjectIds && siteCopy.homeRecentWebProjectIds.length > 0) {
-    const idSet = new Set(siteCopy.homeRecentWebProjectIds);
-    webProjects = allProjects.filter((p) => idSet.has(p.id));
-    // Optional: preserve the order of selection
-    webProjects.sort((a, b) => 
-      siteCopy.homeRecentWebProjectIds.indexOf(a.id) - siteCopy.homeRecentWebProjectIds.indexOf(b.id)
-    );
-  } else {
-    webProjects = allProjects.filter((p) => p.workspace === "coding").slice(0, 3);
+    const selectedOrder = siteCopy.homeRecentWebProjectIds;
+    const idSet = new Set(selectedOrder);
+    const featured = allProjects
+      .filter((p) => idSet.has(p.id))
+      .sort((a, b) => selectedOrder.indexOf(a.id) - selectedOrder.indexOf(b.id));
+    const remaining = codingProjects.filter((p) => !idSet.has(p.id));
+    webProjects = [...featured, ...remaining].slice(0, 14);
   }
   
-  let mappedAchievements = dbAchievements.map((a, index) => ({
+  let mappedAchievements: AwardItem[] = dbAchievements.map((a, index) => ({
     id: a.id || `achievement-${index + 1}`,
     name: a.title,
     content: a.description,
     designation: a.category,
     rating: a.featured ? 5 : 0,
+    date: a.date || undefined,
+    link: a.externalLink || undefined,
   }));
 
   // Fallback to default demo content if no achievements are in the database
@@ -94,16 +111,39 @@ export default async function Home() {
     return parseCommaPhrases(homeContentDefaults.scrollingBannerItems);
   })();
 
-  const slidingRoles = (() => {
-    const parsed = parseCommaPhrases(siteCopy.homeSlidingRoles);
-    if (parsed.length > 0) {
-      return parsed;
-    }
-    return parseCommaPhrases(siteCopyDefaults.homeSlidingRoles);
-  })();
+  // Origin story, then the latest paragraph of the About page intro (where Abin is now)
+  const aboutParagraphs = [siteCopy.homeAboutBody, siteCopy.aboutIntroBody.split(/\n\s*\n/).at(-1) ?? ""]
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 
   return (
     <main className={homePageShellClass("relative")}>
+      <IslandField />
+      <SketchbookIntro />
+
+      {/* Act 01 · Hello */}
+      <div id="act-01" data-act="01" className={`${ACT_ANCHOR_CLASS} relative`}>
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-white">
+          <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+            <div className="relative h-full w-full">
+            <Image
+              src="/Home/hero-bg-sky.webp"
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover opacity-75"
+            />
+            </div>
+          </div>
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-96 md:h-[36rem]"
+            style={{
+              background:
+                "linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.12) 22%, rgba(255,255,255,0.42) 48%, rgba(255,255,255,0.78) 74%, rgba(255,255,255,0.96) 90%, rgba(255,255,255,1) 100%)",
+            }}
+          />
+        </div>
       <Herosection
         data={heroData}
         homeLinks={{
@@ -115,77 +155,86 @@ export default async function Home() {
         siteCopy={siteCopy}
       />
 
-      <div className="relative w-full overflow-hidden pointer-events-auto">
-        {/* ── Vertical Grid Background Layer (z-0) ────────── */}
-        <div 
-          className="absolute inset-0 pointer-events-none z-0" 
-          style={{
-            backgroundImage: 'linear-gradient(to right, rgba(0, 0, 0, 0.12) 1px, transparent 1px)',
-            backgroundSize: '100px 100%',
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 5%, black 95%, transparent), linear-gradient(to right, transparent, black 5%, black 95%, transparent)',
-            WebkitMaskComposite: 'destination-in',
-            maskImage: 'linear-gradient(to bottom, transparent, black 5%, black 95%, transparent), linear-gradient(to right, transparent, black 5%, black 95%, transparent)',
-            maskComposite: 'intersect'
-          }} 
-        />
-        
+      {/* Crossed role banners sit between the hero and the about-me statement */}
+      <div className="relative z-20 w-full overflow-x-clip">
+        <ScrollingBanner items={scrollingItems} speed={30} />
+      </div>
+
+      <div id="about" className={ACT_ANCHOR_CLASS}>
+        <AboutStatement />
+      </div>
+      </div>
+
+      {/* overflow-x-clip (not hidden) so the sticky folder stack keeps working */}
+      <div className="relative w-full overflow-x-clip pointer-events-auto bg-white">
         {/* All content below the hero section (Content Layer z-20) */}
         <div className={homePageContentClass("z-20")}>
-          <ScrollingBanner
-            items={scrollingItems}
-            speed={30}
-          />
+          <TrustedByStrip logos={homeData.scrollingLogos} />
+          <div id="act-02" data-act="02" className={ACT_ANCHOR_CLASS}>
+            <RadialToolbox
+              heading={siteCopy.homeToolboxHeading}
+              intro={siteCopy.homeToolboxIntro}
+              categories={siteCopy.homeToolCategories}
+              tools={siteCopy.homeTools}
+            />
+          </div>
 
-          <CreativeToolbox
-            heading={siteCopy.homeToolboxHeading}
-            intro={siteCopy.homeToolboxIntro}
-            categories={siteCopy.homeToolCategories}
-            tools={siteCopy.homeTools}
-          />
-          <BrandsSection logos={homeData.scrollingLogos} />
+          {/* Projects Showcase */}
+          <div id="projects" className={ACT_ANCHOR_CLASS}>
+            <div id="act-04" data-act="04" className={ACT_ANCHOR_CLASS}>
+              <ShippedProjectsShowcase projects={webProjects} maxProjects={14} />
+            </div>
+          </div>
 
-          {/* Sliding role banner — section separator between Brands and About Me */}
-          <SlidingRoleBanner roles={slidingRoles} direction="left" rotation={5.52} className="mt-16" />
+          {/* GitHub Contribution Graph & Stats */}
+          <GithubStats stats={githubStats} />
 
-          {/* About Me Section */}
-          <AboutSection
-            heading={siteCopy.homeAboutHeading}
-            body={siteCopy.homeAboutBody}
-            ctaLabel={siteCopy.homeAboutCtaLabel}
-            ctaUrl={siteCopy.homeAboutCtaUrl}
-            images={[
-              { id: "center", src: aboutData.homeAboutImage1, priority: true },
-              { id: "left", src: aboutData.homeAboutImage2 },
-              { id: "right", src: aboutData.homeAboutImage3 },
-            ]}
-          />
+          {/* Design / Creative Section: after the development work */}
+          <div id="design" className={ACT_ANCHOR_CLASS}>
+            <DesignShowcaseSection
+              heading="Design & [Creative]"
+              intro="Case studies in branding, logo and interface design."
+              projects={behanceProjects}
+              behanceEmbeds={behanceEmbeds}
+              creativeCategories={siteCopy.homeCreativeCategories}
+            />
+          </div>
 
-          {/* Sliding role banner — section separator below About Me */}
-          <SlidingRoleBanner roles={slidingRoles} direction="right" rotation={-4.88} />
+          {/* About Me: bio and experience, once the coding and design work has been shown */}
+          <div id="about-me" className={ACT_ANCHOR_CLASS}>
+            <AboutMe
+              paragraphs={aboutParagraphs}
+              timeline={siteCopy.aboutTimelineEntries}
+              email={siteCopy.footerEmail || contactSettings.contactEmail}
+              resumeUrl={siteCopy.aboutResumeUrl}
+            />
+          </div>
 
-          <RecentProjects
-            heading={siteCopy.homeRecentHeading}
-            intro={siteCopy.homeRecentIntro}
-            webTitle={siteCopy.homeRecentWebTitle}
-            webCopy={siteCopy.homeRecentWebCopy}
-            webCtaLabel={siteCopy.homeRecentWebCtaLabel}
-            creativeTitle={siteCopy.homeCreativeTitle}
-            creativeCopy={siteCopy.homeCreativeCopy}
-            creativeCtaLabel={siteCopy.homeCreativeCtaLabel}
-            creativeCategories={siteCopy.homeCreativeCategories}
-            projects={webProjects}
-          />
-          <ServicesSection
-            heading={siteCopy.homeServicesHeading}
-            intro={siteCopy.homeServicesIntro}
-            services={services}
-          />
-          <ReviewsSection
-            heading={siteCopy.homeReviewsHeading}
-            intro={siteCopy.homeReviewsIntro}
-            items={mappedAchievements}
-          />
+          {/* Achievements */}
+          <div id="achievements" className={ACT_ANCHOR_CLASS}>
+            <div id="act-06" data-act="06" className={ACT_ANCHOR_CLASS}>
+              <ReviewsSection
+                heading={siteCopy.homeReviewsHeading}
+                intro={siteCopy.homeReviewsIntro}
+                items={mappedAchievements}
+              />
+            </div>
+          </div>
+
+          {/* Testimonials: last, just above contact */}
+          <div id="testimonials" className={ACT_ANCHOR_CLASS}>
+            <TestimonialsSection items={TESTIMONIALS} email={siteCopy.footerEmail || contactSettings.contactEmail} />
+          </div>
         </div>
+      </div>
+
+      <div id="contact" className={ACT_ANCHOR_CLASS}>
+        <HomeContactSection
+          isEnabled={contactSettings.formEnabled}
+          email={siteCopy.footerEmail || contactSettings.contactEmail}
+          instagramUrl={homeData.socialLinks.instagram}
+          linkedinUrl={homeData.socialLinks.linkedin}
+        />
       </div>
     </main>
   );

@@ -119,20 +119,20 @@ const nextConfig: NextConfig = {
           // Permissions policy — disable unused browser features
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=()",
+            value: "camera=(), microphone=(self), geolocation=(), payment=()",
           },
         ],
       },
-      {
-        // Long-cache for static assets (immutable)
-        source: "/_next/static/(.*)",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      // Long-cache for static assets, in production only: dev chunk names don't change
+      // with their contents, so caching them leaves the browser on old code.
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/_next/static/(.*)",
+              headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+            },
+          ]
+        : []),
       {
         // Long-cache for public fonts & images
         source: "/fonts/(.*)",

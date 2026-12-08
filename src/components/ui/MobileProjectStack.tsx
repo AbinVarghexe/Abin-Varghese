@@ -67,8 +67,6 @@ export const MobileProjectStack = ({
                 zIndex: 30 - index * 10,
                 opacity: isBack ? 0.4 : 1,
                 rotateX: isFront ? 0 : -5,
-                // Add a continuous "breathing" animation
-                translateY: [0, -4, 0],
               }}
               exit={{
                 x: 200,
@@ -83,12 +81,6 @@ export const MobileProjectStack = ({
                   stiffness: 260,
                   damping: 30
                 },
-                translateY: {
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: index * 0.2
-                },
                 scale: { duration: 0.4 },
                 y: { duration: 0.4 },
                 opacity: { duration: 0.4 }
@@ -99,7 +91,7 @@ export const MobileProjectStack = ({
               }}
               className="w-[360px] xs:w-[360px] aspect-[4/3] rounded-xl overflow-hidden shadow-2xl border border-zinc-200 bg-white"
             >
-              <div className="flex flex-col w-full h-full">
+              <div className="flex flex-col w-full h-full project-stack__breathe" style={{ animationDelay: `${index * 0.2}s` }}>
                 {/* Browser Header */}
                 <div className="w-full h-8 flex items-center px-4 bg-zinc-100 border-b border-zinc-200 shrink-0">
                   <div className="flex gap-1.5 shrink-0">
@@ -127,6 +119,19 @@ export const MobileProjectStack = ({
           );
         })}
       </AnimatePresence>
+      <style jsx global>{`
+        @keyframes project-stack-breathe {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-4px); }
+        }
+        .project-stack__breathe {
+          animation: project-stack-breathe 3s ease-in-out infinite;
+          will-change: transform;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .project-stack__breathe { animation: none; }
+        }
+      `}</style>
     </div>
   );
 };

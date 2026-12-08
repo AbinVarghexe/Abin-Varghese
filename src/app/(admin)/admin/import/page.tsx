@@ -79,30 +79,30 @@ export default function AdminImportPage() {
       sectionDescription="Move complete content snapshots in and out of the system as JSON."
     >
       <section className="rounded-2xl border border-[var(--color-border-light)] bg-white/90 p-6">
-        <h3 className="text-lg font-medium text-[#0b0b0c]">Export Admin Data</h3>
+        <h3 className="text-lg font-medium text-text-primary">Export Admin Data</h3>
         <p className="mt-2 text-sm text-[var(--color-text-body)]">
           Export all admin-managed content including hero/home/about, contact, services, and projects.
         </p>
         <button
           type="button"
           onClick={handleExport}
-          className="mt-4 rounded-full border-[2px] border-[var(--color-border-dark)] bg-[#dbe7ff] px-5 py-2 text-sm font-medium text-[#0020d7] shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
+          className="mt-4 rounded-full border-[2px] border-[var(--color-border-dark)] bg-accent-100 px-5 py-2 text-sm font-medium text-accent-500 shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
         >
           Export JSON
         </button>
       </section>
 
       <section className="rounded-2xl border border-[var(--color-border-light)] bg-white/90 p-6">
-        <h3 className="text-lg font-medium text-[#0b0b0c]">Import Payload</h3>
+        <h3 className="text-lg font-medium text-text-primary">Import Payload</h3>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="rounded-full border border-[var(--color-border-light)] bg-[#f8f5f2] px-4 py-2 text-xs text-[var(--color-text-body)]">
+          <label className="rounded-full border border-[var(--color-border-light)] bg-background-secondary-default px-4 py-2 text-xs text-[var(--color-text-body)]">
             <input type="file" accept="application/json" className="hidden" onChange={onFileUpload} />
             Upload JSON file
           </label>
           <button
             type="button"
             onClick={handleImport}
-            className="rounded-full border-[2px] border-[var(--color-border-dark)] bg-[#dbe7ff] px-5 py-2 text-sm font-medium text-[#0020d7] shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
+            className="rounded-full border-[2px] border-[var(--color-border-dark)] bg-accent-100 px-5 py-2 text-sm font-medium text-accent-500 shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
           >
             Import JSON
           </button>
@@ -111,13 +111,13 @@ export default function AdminImportPage() {
         <textarea
           value={rawPayload}
           onChange={(event) => setRawPayload(event.target.value)}
-          className="mt-4 h-72 w-full rounded-xl border border-[var(--color-border-light)] bg-[#f8f5f2] p-3 font-mono text-xs text-[#0b0b0c] outline-none"
+          className="mt-4 h-72 w-full rounded-xl border border-[var(--color-border-light)] bg-background-secondary-default p-3 font-mono text-xs text-text-primary outline-none"
           placeholder="Paste exported JSON payload here"
         />
 
         {parsedPreview ? (
-          <div className="mt-4 rounded-xl border border-[var(--color-border-light)] bg-[#f8f5f2] p-4 text-xs text-[var(--color-text-body)]">
-            <p className="font-semibold text-[#0b0b0c]">Detected keys</p>
+          <div className="mt-4 rounded-xl border border-[var(--color-border-light)] bg-background-secondary-default p-4 text-xs text-[var(--color-text-body)]">
+            <p className="font-semibold text-text-primary">Detected keys</p>
             <p className="mt-2">{Object.keys(parsedPreview).join(", ") || "No top-level keys"}</p>
           </div>
         ) : rawPayload.trim() ? (

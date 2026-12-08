@@ -150,8 +150,8 @@ export default function AdminContactPage() {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 border-4 border-[#007aff] border-t-transparent rounded-full animate-spin" />
-          <p className="text-[11px] font-bold text-[#86868b] uppercase tracking-widest">Opening Secure Inbox...</p>
+          <div className="h-8 w-8 border-4 border-accent-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-[11px] font-semibold text-text-tertiary uppercase tracking-widest">Opening Secure Inbox...</p>
         </div>
       </div>
     );
@@ -203,19 +203,19 @@ export default function AdminContactPage() {
                 />
               </div>
 
-              <div className="p-6 rounded-[28px] bg-[#f7f4ef]/50 border-2 border-[#e4e4e7] flex items-center justify-between group hover:border-[#0020d7]/20 transition-all">
+              <div className="p-6 rounded-2xl bg-background-secondary-default/50 border-2 border-border-default flex items-center justify-between group hover:border-accent-500/20 transition-all">
                 <div className="flex items-center gap-4">
-                  <div className={`h-12 w-12 rounded-[18px] flex items-center justify-center transition-all ${settings.formEnabled ? "bg-[#0020d7] text-white shadow-xl shadow-[#0020d7]/20" : "bg-[#4a4a68]/10 text-[#4a4a68]"}`}>
+                  <div className={`h-12 w-12 rounded-2xl flex items-center justify-center transition-all ${settings.formEnabled ? "bg-accent-500 text-white shadow-xl shadow-accent-500/20" : "bg-neutral-600/10 text-text-secondary"}`}>
                     <ShieldCheck size={24} strokeWidth={2.5} />
                   </div>
                   <div>
-                    <p className="text-[14px] font-extrabold text-[#0b0b0c] tracking-tight">Public Form Status</p>
-                    <p className="text-[11px] text-[#4a4a68] font-extrabold uppercase tracking-widest opacity-60">{settings.formEnabled ? "Operational" : "Disabled"}</p>
+                    <p className="text-[14px] font-semibold text-text-primary tracking-tight">Public Form Status</p>
+                    <p className="text-[11px] text-text-secondary font-semibold uppercase tracking-widest opacity-60">{settings.formEnabled ? "Operational" : "Disabled"}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSettings({ ...settings, formEnabled: !settings.formEnabled })}
-                  className={`h-7 w-12 rounded-full transition-all relative ring-4 ring-transparent active:scale-95 ${settings.formEnabled ? "bg-[#0020d7]" : "bg-[#e4e4e7]"}`}
+                  className={`h-7 w-12 rounded-full transition-all relative ring-4 ring-transparent active:scale-95 ${settings.formEnabled ? "bg-accent-500" : "bg-background-secondary-hover"}`}
                 >
                   <div className={`absolute top-1 left-1 h-5 w-5 bg-white rounded-full shadow-lg transition-transform ${settings.formEnabled ? "translate-x-5" : ""}`} />
                 </button>
@@ -224,14 +224,14 @@ export default function AdminContactPage() {
 
           </SectionPanel>
 
-          <SectionPanel className="p-8 bg-[#0020d7]/[0.02] border-2 border-dashed border-[#0020d7]/20 rounded-[33px]">
+          <SectionPanel className="p-8 bg-accent-500/[0.02] border-2 border-dashed border-accent-500/20 rounded-3xl">
             <div className="flex items-center gap-5">
-              <div className="h-14 w-14 rounded-[22px] bg-[#0020d7] text-white flex items-center justify-center shadow-2xl shadow-[#0020d7]/30">
+              <div className="h-14 w-14 rounded-2xl bg-accent-500 text-white flex items-center justify-center shadow-2xl shadow-accent-500/30">
                 <Bell size={28} strokeWidth={2.5} />
               </div>
               <div>
-                <p className="text-[16px] font-extrabold text-[#0b0b0c] tracking-tight">Inbox Statistics</p>
-                <p className="text-[12px] text-[#4a4a68] font-extrabold uppercase tracking-widest opacity-60 mt-1">{submissions.filter(s => s.status === "unread").length} Unprocessed transmissions</p>
+                <p className="text-[16px] font-semibold text-text-primary tracking-tight">Inbox Statistics</p>
+                <p className="text-[12px] text-text-secondary font-semibold uppercase tracking-widest opacity-60 mt-1">{submissions.filter(s => s.status === "unread").length} Unprocessed transmissions</p>
               </div>
             </div>
           </SectionPanel>
@@ -240,17 +240,17 @@ export default function AdminContactPage() {
         {/* Inbox Submissions */}
         <main className="xl:col-span-8 space-y-8">
           <SectionPanel className="flex flex-col gap-8 bg-white/50 backdrop-blur-sm">
-            <div className="flex flex-wrap items-center justify-between gap-6 pb-2 border-b-2 border-[#f7f4ef]">
+            <div className="flex flex-wrap items-center justify-between gap-6 pb-2 border-b-2 border-separator-border">
               <SectionTitle title="Transmission Feed" copy="Monitor and audit incoming signals." icon={Inbox} />
-              <div className="flex p-1.5 rounded-full bg-[#f7f4ef] border-2 border-[#e4e4e7] shadow-inner">
+              <div className="flex p-1.5 rounded-full bg-background-secondary-default border-2 border-border-default shadow-inner">
                 {(["all", "unread", "read", "replied"] as const).map((filter) => (
                   <button
                     key={filter}
                     onClick={() => setActiveFilter(filter)}
-                    className={`px-6 py-2 rounded-full text-[10px] font-extrabold uppercase tracking-widest transition-all ${
+                    className={`px-6 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all ${
                       activeFilter === filter 
-                        ? "bg-[#0b0b0c] text-white shadow-xl shadow-black/20" 
-                        : "text-[#4a4a68] hover:bg-white hover:text-[#0b0b0c]"
+                        ? "bg-neutral-950 text-white shadow-xl shadow-black/20" 
+                        : "text-text-secondary hover:bg-white hover:text-text-primary"
                     }`}
                   >
                     {filter}
@@ -265,13 +265,13 @@ export default function AdminContactPage() {
                   <motion.div 
                     initial={{ opacity: 0 }} 
                     animate={{ opacity: 1 }} 
-                    className="p-20 rounded-[40px] border-4 border-dashed border-[#e4e4e7] text-center bg-[#f7f4ef]/20"
+                    className="p-20 rounded-3xl border-4 border-dashed border-border-default text-center bg-background-secondary-default/20"
                   >
-                    <div className="h-24 w-24 rounded-[33px] bg-white border-2 border-[#e4e4e7] flex items-center justify-center mx-auto mb-8 shadow-sm">
-                      <MessageSquare className="text-[#4a4a68] opacity-20" size={48} strokeWidth={1.5} />
+                    <div className="h-24 w-24 rounded-3xl bg-white border-2 border-border-default flex items-center justify-center mx-auto mb-8 shadow-sm">
+                      <MessageSquare className="text-text-secondary opacity-20" size={48} strokeWidth={1.5} />
                     </div>
-                    <p className="text-[18px] font-extrabold text-[#0b0b0c] tracking-tight">Zero Transmissions Detected</p>
-                    <p className="text-[14px] text-[#4a4a68] font-medium mt-2">All communication channels are clear.</p>
+                    <p className="text-[18px] font-semibold text-text-primary tracking-tight">Zero Transmissions Detected</p>
+                    <p className="text-[14px] text-text-secondary font-medium mt-2">All communication channels are clear.</p>
                   </motion.div>
                 ) : (
                   filteredSubmissions.map((submission) => (
@@ -281,23 +281,23 @@ export default function AdminContactPage() {
                       initial={{ opacity: 0, scale: 0.98 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      className={`group p-8 rounded-[40px] border-2 transition-all relative overflow-hidden ${
+                      className={`group p-8 rounded-3xl border-2 transition-all relative overflow-hidden ${
                         submission.status === "unread" 
-                          ? "bg-white border-[#0020d7]/20 shadow-2xl shadow-[#0020d7]/5" 
-                          : "bg-[#f7f4ef]/30 border-[#e4e4e7] opacity-80"
+                          ? "bg-white border-accent-500/20 shadow-2xl shadow-accent-500/5" 
+                          : "bg-background-secondary-default/30 border-border-default opacity-80"
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-6 mb-8 relative z-10">
                         <div className="flex items-center gap-5">
-                          <div className={`h-16 w-16 rounded-[24px] flex items-center justify-center transition-all ${submission.status === "unread" ? "bg-[#0020d7] text-white shadow-2xl shadow-[#0020d7]/20" : "bg-white border-2 border-[#e4e4e7] text-[#4a4a68]"}`}>
+                          <div className={`h-16 w-16 rounded-2xl flex items-center justify-center transition-all ${submission.status === "unread" ? "bg-accent-500 text-white shadow-2xl shadow-accent-500/20" : "bg-white border-2 border-border-default text-text-secondary"}`}>
                             <User size={28} strokeWidth={2.5} />
                           </div>
                           <div>
-                            <h4 className="text-[20px] font-extrabold text-[#0b0b0c] tracking-tight">{submission.name}</h4>
+                            <h4 className="text-[20px] font-semibold text-text-primary tracking-tight">{submission.name}</h4>
                             <div className="flex items-center gap-3 mt-1">
-                               <p className="text-[12px] font-extrabold text-[#0020d7] tracking-widest uppercase opacity-60">{submission.email}</p>
-                               <div className="h-1 w-1 rounded-full bg-[#e4e4e7]" />
-                               <p className="text-[12px] font-extrabold text-[#4a4a68] tracking-widest uppercase opacity-40">{new Date(submission.createdAt).toLocaleDateString()}</p>
+                               <p className="text-[12px] font-semibold text-accent-500 tracking-widest uppercase opacity-60">{submission.email}</p>
+                               <div className="h-1 w-1 rounded-full bg-background-secondary-hover" />
+                               <p className="text-[12px] font-semibold text-text-secondary tracking-widest uppercase opacity-40">{new Date(submission.createdAt).toLocaleDateString()}</p>
                             </div>
                           </div>
                         </div>
@@ -306,18 +306,18 @@ export default function AdminContactPage() {
                           <div className="relative">
                             <select
                               value={submission.status}
-                              onChange={(e) => updateStatus(submission.id, e.target.value as any)}
-                              className="h-10 rounded-full bg-white border-2 border-[#e4e4e7] px-6 pr-10 text-[10px] font-extrabold uppercase tracking-widest outline-none focus:border-[#0020d7] transition-all appearance-none cursor-pointer text-[#0b0b0c] shadow-sm"
+                              onChange={(e) => updateStatus(submission.id, e.target.value as "unread" | "read" | "replied")}
+                              className="h-10 rounded-full bg-white border-2 border-border-default px-6 pr-10 text-[11px] font-semibold uppercase tracking-widest outline-none focus:border-accent-500 transition-all appearance-none cursor-pointer text-text-primary shadow-sm"
                             >
                               <option value="unread">Unread</option>
                               <option value="read">Processed</option>
                               <option value="replied">Synchronized</option>
                             </select>
-                            <ChevronRight className="absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-[#4a4a68] pointer-events-none" size={14} />
+                            <ChevronRight className="absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-text-secondary pointer-events-none" size={14} />
                           </div>
                           <button
                             onClick={() => deleteSubmission(submission.id)}
-                            className="h-10 w-10 flex items-center justify-center rounded-full bg-white border-2 border-[#e4e4e7] text-[#ff3b30] hover:bg-[#ff3b30] hover:text-white hover:border-[#ff3b30] transition-all active:scale-90 shadow-sm"
+                            className="h-10 w-10 flex items-center justify-center rounded-full bg-white border-2 border-border-default text-[#ff3b30] hover:bg-[#ff3b30] hover:text-white hover:border-[#ff3b30] transition-all active:scale-90 shadow-sm"
                           >
                             <Trash2 size={16} strokeWidth={2.5} />
                           </button>
@@ -326,15 +326,15 @@ export default function AdminContactPage() {
 
                       <div className="pl-20 space-y-6 relative z-10">
                         <div className="flex items-center gap-3">
-                          <div className="h-6 w-6 rounded-lg bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] shadow-inner">
+                          <div className="h-6 w-6 rounded-lg bg-background-secondary-default flex items-center justify-center text-text-secondary shadow-inner">
                             <Hash size={12} strokeWidth={3} />
                           </div>
-                          <p className="text-[15px] font-extrabold text-[#0b0b0c] tracking-tight">{submission.subject || "No Designation"}</p>
+                          <p className="text-[15px] font-semibold text-text-primary tracking-tight">{submission.subject || "No Designation"}</p>
                         </div>
-                        <div className="p-8 rounded-[33px] bg-white border-2 border-[#f7f4ef] shadow-inner relative group-hover:border-[#0020d7]/5 transition-all">
-                          <p className="text-[16px] leading-relaxed text-[#0b0b0c] whitespace-pre-wrap font-medium opacity-90">{submission.message}</p>
+                        <div className="p-8 rounded-3xl bg-white border-2 border-separator-border shadow-inner relative group-hover:border-accent-500/5 transition-all">
+                          <p className="text-[16px] leading-relaxed text-text-primary whitespace-pre-wrap font-medium opacity-90">{submission.message}</p>
                         </div>
-                        <div className="flex items-center gap-6 text-[10px] font-extrabold text-[#4a4a68] uppercase tracking-widest pt-4 opacity-40">
+                        <div className="flex items-center gap-6 text-[11px] font-semibold text-text-secondary uppercase tracking-widest pt-4 opacity-40">
                           <span className="flex items-center gap-2"><Clock size={14} strokeWidth={2.5} /> {new Date(submission.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           <span className="flex items-center gap-2"><ShieldCheck size={14} strokeWidth={2.5} /> Secure Channel Verified</span>
                         </div>
@@ -342,7 +342,7 @@ export default function AdminContactPage() {
 
                       {/* Accent decoration */}
                       {submission.status === "unread" && (
-                        <div className="absolute top-0 right-0 h-40 w-40 bg-[#0020d7] rounded-full blur-[100px] opacity-[0.03] -mr-20 -mt-20" />
+                        <div className="absolute top-0 right-0 h-40 w-40 bg-accent-500 rounded-full blur-[100px] opacity-[0.03] -mr-20 -mt-20" />
                       )}
                     </motion.article>
                   ))

@@ -6,6 +6,7 @@ import FAQ from '@/components/services/FAQ';
 import { getServicesContent } from '@/lib/services-content';
 import { getSiteCopyContent } from '@/lib/site-copy-content';
 import { createPageMetadata } from '@/seo/page-metadata';
+import { BreadcrumbSchema, FaqSchema } from '@/seo/schema';
 
 export const metadata: Metadata = createPageMetadata({
   title: "Services | Abin Varghese",
@@ -30,6 +31,8 @@ export default async function ServicesPage() {
 
   return (
     <main className="min-h-screen bg-white relative">
+      <BreadcrumbSchema items={[{ name: "Home", path: "/" }, { name: "Services", path: "/services" }]} />
+      <FaqSchema items={siteCopy.servicesFaqItems} />
       <ServicesHero title={siteCopy.servicesHeroTitle} />
       <div className="relative z-30">
         <BentoServices services={services} />

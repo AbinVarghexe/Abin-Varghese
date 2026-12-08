@@ -102,7 +102,7 @@ export default function FAQ({
           >
             {headingParts.before}
             {headingParts.accent ? (
-              <span className="text-blue-600 font-serif italic font-medium">{headingParts.accent}</span>
+              <span className="text-blue-600 font-serif font-medium">{headingParts.accent}</span>
             ) : null}
             {headingParts.after}
           </motion.h2>
