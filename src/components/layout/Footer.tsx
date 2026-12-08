@@ -71,7 +71,6 @@ function buildColumns({ siteCopy }: PublicSiteShellContent, email: string): Foot
       title: "More",
       links: [
         { label: "About me", href: "/#about-me" },
-        { label: "Services", href: "/services" },
         { label: "Contact", href: "/#contact" },
         { label: "Text for agents", href: "/agents" },
       ],

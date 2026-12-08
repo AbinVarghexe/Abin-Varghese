@@ -1,7 +1,6 @@
 import { CASE_STUDIES } from "@/lib/case-studies";
 import { getAllProjects } from "@/lib/github-projects";
 import { CREDENTIALS, EDUCATION, EXPERIENCE, OPEN_SOURCE, PROFILE_FAQ, PROFILE_URLS, repositoryUrl } from "@/lib/profile";
-import { getServicesContent } from "@/lib/services-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { getAbsoluteUrl, siteConfig, siteUrl } from "@/seo/config";
 
@@ -20,9 +19,8 @@ async function loadOrEmpty<T>(label: string, load: () => Promise<T[]>): Promise<
 
 /** Full plain-text Markdown twin of Abin Varghese's portfolio for AI agents. */
 export async function GET(): Promise<Response> {
-  const [copy, services, projects] = await Promise.all([
+  const [copy, projects] = await Promise.all([
     getSiteCopyContent(),
-    loadOrEmpty("services", getServicesContent),
     loadOrEmpty("projects", getAllProjects),
   ]);
 
@@ -30,7 +28,7 @@ export async function GET(): Promise<Response> {
     `# ${siteConfig.name} — Full Text Edition`,
     `> ${oneLine(copy.seoDescription)}`,
     `Canonical: ${siteUrl}\nAgents view: ${getAbsoluteUrl("/agents")}\nIndex: ${getAbsoluteUrl("/llms.txt")}`,
-    `## About\n\n${copy.aboutIntroBody.trim()}`,
+    `## About\n\n${copy.aboutMeIntro.trim()}`,
     `## Timeline\n\n${copy.aboutTimelineEntries
       .map(
         (entry) =>
@@ -52,14 +50,6 @@ export async function GET(): Promise<Response> {
           )
           .join("\n")}`
       : "",
-    services.length > 0
-      ? `## Services\n\n${services
-          .map(
-            (service) =>
-              `- **${oneLine(service.title)}** (${getAbsoluteUrl(`/services/${service.id}`)}): ${oneLine(service.description)}`
-          )
-          .join("\n")}`
-      : "",
     copy.testimonials.length > 0
       ? `## Testimonials\n\n${copy.testimonials.map(
           (item) => `> "${oneLine(item.quote)}"\n> — ${oneLine(item.name)}, ${oneLine(item.role)}`
@@ -69,7 +59,7 @@ export async function GET(): Promise<Response> {
     `## Experience\n\n${EXPERIENCE.map((r) => `- ${r.title}, ${r.organization} (${r.period})`).join("\n")}`,
     `## Certifications\n\n${CREDENTIALS.map((c) => `- ${c.name}, ${c.issuer} (${c.issued})`).join("\n")}`,
     `## Open Source\n\n${OPEN_SOURCE.map((p) => `- [${p.name}](${repositoryUrl(p.name)}): ${p.summary}`).join("\n")}`,
-    `## Frequently Asked Questions\n\n${[...PROFILE_FAQ, ...copy.servicesFaqItems]
+    `## Frequently Asked Questions\n\n${PROFILE_FAQ
       .map((faq) => `### ${oneLine(faq.question)}\n\n${oneLine(faq.answer)}`)
       .join("\n\n")}`,
     `## Contact & Profiles\n\n- Email: ${copy.footerEmail}\n${PROFILE_URLS.map((url) => `- ${url}`).join("\n")}`,

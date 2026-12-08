@@ -8,7 +8,7 @@ import { getSiteCopyContent } from '@/lib/site-copy-content';
 import { createPageMetadata } from '@/seo/page-metadata';
 
 export const metadata: Metadata = createPageMetadata({
-  title: "Contact | Abin Varghese",
+  title: "Contact Abin Varghese | Developer in Kerala, India",
   description:
     "Get in touch with Abin Varghese for freelance web development, UI/UX design collaborations, or internship opportunities. Based in Kerala, India — available worldwide.",
   path: "/contact",

@@ -14,7 +14,7 @@ export const revalidate = 60;
 export const metadata: Metadata = createPageMetadata({
   title: "About Abin Varghese | Front-End Developer & UI/UX Designer",
   description:
-    "Discover the story of Abin Varghese — a self-driven front-end developer and UI/UX designer from Kerala, India, studying at Amal Jyothi College of Engineering. Expert in React, Next.js, Figma, and Tailwind CSS.",
+    "The story of Abin Varghese, a computer science student at Amal Jyothi College of Engineering who designs interfaces, builds websites and explores robotics.",
   path: "/about",
   keywords: [
     "Abin Varghese about",

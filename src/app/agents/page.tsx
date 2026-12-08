@@ -3,7 +3,6 @@ import { RESUME_URL } from "@/lib/resume-link";
 import Link from "next/link";
 import { CASE_STUDIES } from "@/lib/case-studies";
 import { getAllProjects } from "@/lib/github-projects";
-import { getServicesContent } from "@/lib/services-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { getHomeContent } from "@/lib/site-content";
 import { siteConfig } from "@/seo/config";
@@ -32,10 +31,9 @@ function pad(text: string, width: number): string {
 }
 
 export default async function AgentsPage() {
-  const [copy, homeData, services, projects] = await Promise.all([
+  const [copy, homeData, projects] = await Promise.all([
     getSiteCopyContent(),
     getHomeContent(),
-    getServicesContent().catch(() => []),
     getAllProjects().catch(() => []),
   ]);
 
@@ -49,7 +47,7 @@ export default async function AgentsPage() {
     (entry) => (entry.category ?? (EDUCATION_PATTERN.test(`${entry.role} ${entry.organization}`) ? "education" : "experience")) === "education"
   );
 
-  const totalEndpoints = 5 + CASE_STUDIES.length + topProjects.length + services.length;
+  const totalEndpoints = 4 + CASE_STUDIES.length + topProjects.length;
 
   return (
     <div className="agents-shell">
@@ -65,7 +63,6 @@ export default async function AgentsPage() {
           <Link href="/">visual</Link>
           <Link href="/about">about</Link>
           <Link href="/projects">projects</Link>
-          <Link href="/services">services</Link>
           <Link href="/contact">contact</Link>
         </nav>
       </header>
@@ -107,10 +104,6 @@ export default async function AgentsPage() {
               const branch = idx === arr.length - 1 ? "`--" : "|--";
               return `|   ${branch} ${pad(project.slug, 20)} <u>${project.category || "web"}</u>\n`;
             }).join("")}
-            |-- <em>services/</em>
-            {"\n"}
-            |   `-- {services.length} offerings
-            {"\n"}
             |-- about
             {"\n"}
             |-- llms.txt
@@ -245,18 +238,6 @@ export default async function AgentsPage() {
           ))}
         </ul>
 
-        {services.length > 0 ? (
-          <>
-            <h2>Services</h2>
-            <ul className="agents-list">
-              {services.map((service) => (
-                <li key={service.id}>
-                  <Link href={`/services/${service.id}`}>{service.title}</Link>: {service.description}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
 
         {copy.testimonials.length > 0 ? (
           <>

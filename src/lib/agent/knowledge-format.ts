@@ -2,7 +2,7 @@
  * Turns the portfolio's own published content into retrieval passages.
  *
  * The agent's knowledge comes ONLY from what this site publishes (CMS copy,
- * services, achievements, projects). Nothing is fetched from LinkedIn,
+ * achievements, projects). Nothing is fetched from LinkedIn,
  * Instagram, GitHub or the wider web. Pure and dependency-free for tests.
  */
 
@@ -29,12 +29,10 @@ export interface KnowledgeInput {
     footerLocation: string;
     footerEmail: string;
     aboutTimelineEntries: Array<{ role: string; organization: string; duration: string; copy: string }>;
-    servicesFaqItems: Array<{ question: string; answer: string }>;
     homeTools: Array<{ name: string; description: string; category: string }>;
     homeReviewsItems: Array<{ name: string; content: string; designation?: string }>;
     homeCreativeCategories: Array<{ title: string; description: string }>;
   };
-  services: Array<{ id: string; title: string; description: string; detailedDescription: string; providedServices: string[] }>;
   achievements: Array<{ title: string; description: string; date: string | null; category: string }>;
   projects: Array<{ slug: string; title: string; description: string; tags: string[]; category: string | null; workspace: string }>;
 }
@@ -120,21 +118,11 @@ function toolDocs({ copy }: KnowledgeInput): KnowledgeDoc[] {
   );
 }
 
-function serviceDocs({ services, copy }: KnowledgeInput): KnowledgeDoc[] {
-  const serviceList = services.flatMap((service) =>
-    doc(`service-${service.id}`, `Service: ${clean(service.title)}`, `/services/${service.id}`, [
-      `${clean(service.title)}: ${clean(service.description)}`,
-      service.detailedDescription,
-      service.providedServices.length > 0 ? `Includes: ${joinList(service.providedServices)}` : "",
-    ])
-  );
-  const faqs = copy.servicesFaqItems.flatMap((item, i) =>
-    doc(`faq-${i}`, `FAQ: ${clean(item.question)}`, "/services", [`Q: ${item.question}`, `A: ${item.answer}`])
-  );
+function creativeDocs({ copy }: KnowledgeInput): KnowledgeDoc[] {
   const creative = copy.homeCreativeCategories.flatMap((item, i) =>
     doc(`creative-${i}`, `Creative work: ${clean(item.title)}`, "/", [`${clean(item.title)}: ${clean(item.description)}`])
   );
-  return [...serviceList, ...faqs, ...creative];
+  return creative;
 }
 
 function workDocs({ projects, achievements, copy }: KnowledgeInput): KnowledgeDoc[] {
@@ -161,7 +149,7 @@ function workDocs({ projects, achievements, copy }: KnowledgeInput): KnowledgeDo
 
 /** Every passage the agent may answer from. Profile docs come first. */
 export function buildKnowledgeDocs(input: KnowledgeInput): KnowledgeDoc[] {
-  const docs = [...profileDocs(input), ...experienceDocs(input), ...toolDocs(input), ...serviceDocs(input), ...workDocs(input)];
+  const docs = [...profileDocs(input), ...experienceDocs(input), ...toolDocs(input), ...creativeDocs(input), ...workDocs(input)];
   const seen = new Set<string>();
   return docs.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
 }
