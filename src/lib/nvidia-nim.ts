@@ -10,7 +10,9 @@ const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
 const NIM_CHAT_MODEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
 // nvidia/nv-embedqa-e5-v5 was retired on 2026-08-25. This model returns 2048-dim vectors.
 const NIM_EMBED_MODEL = process.env.NVIDIA_NIM_EMBED_MODEL || "nvidia/nemotron-3.5-embed-1b";
-const CHAT_TIMEOUT_MS = 30_000;
+/** Used when the main model errors, for example after NVIDIA retires it. */
+const NIM_FALLBACK_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const CHAT_TIMEOUT_MS = 15_000;
 const EMBED_TIMEOUT_MS = 8_000;
 /** Upstream error bodies are logged, so keep them short. */
 const MAX_ERROR_BODY_CHARS = 200;
@@ -96,10 +98,18 @@ export interface NimMessage {
   content: string;
 }
 
-export async function chatCompletion(
-  messages: NimMessage[],
-  options?: { maxTokens?: number; temperature?: number }
-): Promise<string> {
+type ChatOptions = { maxTokens?: number; temperature?: number };
+
+export async function chatCompletion(messages: NimMessage[], options?: ChatOptions): Promise<string> {
+  try {
+    return await requestChat(NIM_CHAT_MODEL, messages, options);
+  } catch (error) {
+    console.warn("[agent] NIM chat failed, trying the fallback model:", error instanceof Error ? error.message : error);
+    return requestChat(NIM_FALLBACK_MODEL, messages, options);
+  }
+}
+
+async function requestChat(model: string, messages: NimMessage[], options?: ChatOptions): Promise<string> {
   const key = getNimKey();
 
   const response = await fetch(`${NIM_BASE_URL}/chat/completions`, {
@@ -109,7 +119,7 @@ export async function chatCompletion(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: NIM_CHAT_MODEL,
+      model,
       messages,
       max_tokens: options?.maxTokens ?? 350,
       temperature: options?.temperature ?? 0.65,
