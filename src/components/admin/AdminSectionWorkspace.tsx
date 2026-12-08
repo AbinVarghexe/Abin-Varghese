@@ -14,11 +14,9 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 interface AdminSectionWorkspaceProps {
-  sectionLabel: string;
   sectionTitle: string;
   sectionDescription: string;
   icon?: LucideIcon;
-  iconColor?: string;
   children: React.ReactNode;
 }
 
@@ -27,41 +25,17 @@ interface AdminSectionWorkspaceProps {
  * Uses BoardUI semantic tokens and base primitives.
  */
 export default function AdminSectionWorkspace({
-  sectionLabel,
   sectionTitle,
   sectionDescription,
-  icon: Icon,
-  iconColor,
   children,
 }: AdminSectionWorkspaceProps) {
   return (
-    <div className="flex flex-col flex-1 min-h-full overflow-hidden rounded-3xl border border-border-default bg-background-primary-default">
-      <header className="flex items-start justify-between gap-4 border-b border-separator-border px-5 py-8 sm:px-10">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-text-tertiary">
-            {sectionLabel}
-          </p>
-          <h1 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
-            {sectionTitle}
-          </h1>
-          <p className="mt-2 max-w-2xl text-pretty text-body-regular text-text-secondary">
-            {sectionDescription}
-          </p>
-        </div>
-        {Icon ? (
-          <div
-            className="hidden size-12 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-500 sm:flex"
-            style={iconColor ? { color: iconColor } : undefined}
-          >
-            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-          </div>
-        ) : null}
+    <div className="flex flex-col gap-6 pb-16">
+      <header className="border-b border-separator-border pb-6">
+        <h1 className="text-balance text-3xl font-semibold tracking-tight text-text-primary">{sectionTitle}</h1>
+        <p className="mt-2 max-w-2xl text-pretty text-body-regular text-text-secondary">{sectionDescription}</p>
       </header>
-
-      {/* Content Container */}
-      <div className="flex-1 space-y-8 p-5 pb-24 sm:p-10 sm:pb-24">
-        {children}
-      </div>
+      {children}
     </div>
   );
 }
@@ -78,7 +52,7 @@ export function SectionPanel({
   return (
     <div
       className={cx(
-        "rounded-2xl border border-border-default bg-background-primary-default p-6 shadow-xs transition-shadow hover:shadow-sm",
+        "rounded-2xl border border-border-default bg-background-primary-default p-5 sm:p-6",
         className
       )}
     >
@@ -90,25 +64,15 @@ export function SectionPanel({
 export function SectionTitle({
   title,
   copy,
-  icon: TitleIcon,
 }: {
   title: string;
   copy?: string;
   icon?: LucideIcon;
 }) {
   return (
-    <div className="mb-6 flex items-start gap-3.5">
-      {TitleIcon ? (
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-default bg-background-secondary-default text-text-accent-primary">
-          <TitleIcon className="size-5" strokeWidth={1.75} />
-        </div>
-      ) : null}
-      <div>
-        <h3 className="text-title-3-semibold text-text-primary">{title}</h3>
-        {copy ? (
-          <p className="mt-0.5 text-body-regular text-text-secondary">{copy}</p>
-        ) : null}
-      </div>
+    <div className="mb-5">
+      <h3 className="text-title-3-semibold text-text-primary">{title}</h3>
+      {copy ? <p className="mt-1 text-body-regular text-text-secondary">{copy}</p> : null}
     </div>
   );
 }
@@ -301,7 +265,7 @@ export function ListEditor<T>({
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-border-default bg-background-secondary-default/60 p-6">
+    <div className="rounded-2xl border border-border-default bg-background-primary-default p-5 sm:p-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {TitleIcon ? (
@@ -325,11 +289,11 @@ export function ListEditor<T>({
         {items.map((item, index) => (
           <div
             key={index}
-            className="flex flex-col overflow-hidden rounded-2xl border border-border-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm"
+            className="flex flex-col overflow-hidden rounded-2xl border border-border-default bg-background-primary-default"
           >
-            <div className="flex-1 p-6">{renderItem(item, index)}</div>
+            <div className="flex-1 p-4">{renderItem(item, index)}</div>
 
-            <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border bg-background-secondary-default/40 px-6 py-4">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border bg-background-secondary-default/40 px-4 py-3">
               {onMove ? (
                 <>
                   <Button
@@ -338,7 +302,7 @@ export function ListEditor<T>({
                     variant="secondary"
                     onClick={() => onMove(index, -1)}
                   >
-                    Move Up
+                    Up
                   </Button>
                   <Button
                     type="button"
@@ -346,7 +310,7 @@ export function ListEditor<T>({
                     variant="secondary"
                     onClick={() => onMove(index, 1)}
                   >
-                    Move Down
+                    Down
                   </Button>
                 </>
               ) : null}
@@ -356,25 +320,17 @@ export function ListEditor<T>({
                 variant="danger"
                 onClick={() => onRemove(index)}
               >
-                Remove Entry
+                Remove
               </Button>
             </div>
           </div>
         ))}
 
-        {/* Visual Add Card */}
-        <button
-          type="button"
-          onClick={onAdd}
-          className="group flex min-h-[240px] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-default bg-background-primary-default/50 py-8 transition-colors hover:border-border-focus-ring hover:bg-background-primary-default"
-        >
-          <div className="flex size-12 items-center justify-center rounded-full bg-background-secondary-default text-foreground-icon-secondary transition-colors group-hover:bg-accent-500 group-hover:text-white">
-            <RiAddLine className="size-6" aria-hidden />
-          </div>
-          <span className="text-body-medium text-text-secondary transition-colors group-hover:text-text-primary">
-            {addLabel}
-          </span>
-        </button>
+        {items.length === 0 ? (
+          <p className="col-span-full rounded-2xl border border-dashed border-border-default py-8 text-center text-body-medium text-text-secondary">
+            Nothing here yet.
+          </p>
+        ) : null}
       </div>
     </div>
   );

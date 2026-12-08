@@ -119,7 +119,7 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
       className={`fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto w-fit ${className}`}
     >
       <m.div
-        className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border border-black/[0.06] p-1 shadow-[0_8px_24px_-10px_rgba(11,11,12,0.22)]"
+        className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-[20px] border border-black/[0.08] p-1 shadow-[0_8px_24px_-10px_rgba(11,11,12,0.22)]"
         initial={reduceMotion ? false : { y: 80, opacity: 0, scale: 0.92 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28, delay: 0.15 }}

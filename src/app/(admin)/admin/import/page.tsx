@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import AdminSectionWorkspace from "@/components/admin/AdminSectionWorkspace";
+import { RiDownloadLine } from "@remixicon/react";
+import { FcDownload, FcUpload } from "react-icons/fc";
+import AdminSectionWorkspace, { SectionPanel, SectionTitle } from "@/components/admin/AdminSectionWorkspace";
+import { Button } from "@/components/base/buttons/button";
 
 export default function AdminImportPage() {
   const [rawPayload, setRawPayload] = useState("");
@@ -45,6 +48,8 @@ export default function AdminImportPage() {
       return;
     }
 
+    if (!window.confirm("Replace the saved content with this backup?")) return;
+
     setStatus("Applying import...");
 
     const response = await fetch("/api/admin/import", {
@@ -74,58 +79,53 @@ export default function AdminImportPage() {
 
   return (
     <AdminSectionWorkspace
-      sectionLabel="Import Section"
-      sectionTitle="Content Import and Export"
-      sectionDescription="Move complete content snapshots in and out of the system as JSON."
+      sectionTitle="Import / export"
+      sectionDescription="Back up your content as a file, or restore it."
     >
-      <section className="rounded-2xl border border-[var(--color-border-light)] bg-white/90 p-6">
-        <h3 className="text-lg font-medium text-text-primary">Export Admin Data</h3>
-        <p className="mt-2 text-sm text-[var(--color-text-body)]">
-          Export all admin-managed content including hero/home/about, contact, services, and projects.
-        </p>
-        <button
-          type="button"
-          onClick={handleExport}
-          className="mt-4 rounded-full border-[2px] border-[var(--color-border-dark)] bg-accent-100 px-5 py-2 text-sm font-medium text-accent-500 shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
-        >
-          Export JSON
-        </button>
-      </section>
-
-      <section className="rounded-2xl border border-[var(--color-border-light)] bg-white/90 p-6">
-        <h3 className="text-lg font-medium text-text-primary">Import Payload</h3>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="rounded-full border border-[var(--color-border-light)] bg-background-secondary-default px-4 py-2 text-xs text-[var(--color-text-body)]">
-            <input type="file" accept="application/json" className="hidden" onChange={onFileUpload} />
-            Upload JSON file
-          </label>
-          <button
-            type="button"
-            onClick={handleImport}
-            className="rounded-full border-[2px] border-[var(--color-border-dark)] bg-accent-100 px-5 py-2 text-sm font-medium text-accent-500 shadow-[0_8px_18px_rgba(0,32,215,0.14)]"
-          >
-            Import JSON
-          </button>
-        </div>
-
-        <textarea
-          value={rawPayload}
-          onChange={(event) => setRawPayload(event.target.value)}
-          className="mt-4 h-72 w-full rounded-xl border border-[var(--color-border-light)] bg-background-secondary-default p-3 font-mono text-xs text-text-primary outline-none"
-          placeholder="Paste exported JSON payload here"
-        />
-
-        {parsedPreview ? (
-          <div className="mt-4 rounded-xl border border-[var(--color-border-light)] bg-background-secondary-default p-4 text-xs text-[var(--color-text-body)]">
-            <p className="font-semibold text-text-primary">Detected keys</p>
-            <p className="mt-2">{Object.keys(parsedPreview).join(", ") || "No top-level keys"}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <SectionPanel>
+          <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
+            <FcDownload className="size-8" aria-hidden />
+          </span>
+          <div className="mt-4">
+            <SectionTitle title="Export" copy="Download your hero, home, about, contact and project content as one file." />
           </div>
-        ) : rawPayload.trim() ? (
-          <p className="mt-3 text-xs text-red-700">JSON is invalid. Fix syntax before importing.</p>
-        ) : null}
+          <Button leadingIcon={RiDownloadLine} onClick={handleExport}>Download backup</Button>
+        </SectionPanel>
 
-        {status ? <p className="mt-3 text-xs text-[var(--color-text-body)]">{status}</p> : null}
-      </section>
+        <SectionPanel>
+          <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
+            <FcUpload className="size-8" aria-hidden />
+          </span>
+          <div className="mt-4">
+            <SectionTitle title="Restore" copy="Choose a backup file or paste its contents. This replaces what is saved now." />
+          </div>
+
+          <label className="inline-flex h-9 cursor-pointer items-center rounded-2lg border border-border-default px-3 text-body-medium text-text-primary hover:bg-background-secondary-hover focus-within:outline-2 focus-within:outline-accent-500">
+            <input type="file" accept="application/json" className="sr-only" onChange={onFileUpload} />
+            Choose file
+          </label>
+
+          <textarea
+            aria-label="Backup contents"
+            value={rawPayload}
+            onChange={(event) => setRawPayload(event.target.value)}
+            className="mt-4 h-72 w-full rounded-xl border border-border-default bg-background-full p-3 font-mono text-xs text-text-primary"
+            placeholder="Paste a backup here"
+          />
+
+          {parsedPreview ? (
+            <p className="mt-3 text-caption-1-regular text-text-secondary">Contains: {Object.keys(parsedPreview).join(", ") || "nothing"}</p>
+          ) : rawPayload.trim() ? (
+            <p role="alert" className="mt-3 text-caption-1-regular text-red-700">This is not valid JSON.</p>
+          ) : null}
+
+          <div className="mt-4 flex items-center gap-3">
+            <Button disabled={!parsedPreview} onClick={handleImport}>Restore</Button>
+            <p aria-live="polite" className="text-body-regular text-text-secondary">{status}</p>
+          </div>
+        </SectionPanel>
+      </div>
     </AdminSectionWorkspace>
   );
 }

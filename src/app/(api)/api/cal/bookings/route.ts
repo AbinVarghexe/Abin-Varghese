@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/admin-auth";
 
 export async function GET() {
+  // Bookings carry visitors' names and email addresses.
+  const { response } = await requireAdminSession();
+  if (response) return response;
+
   try {
     const apiKey = process.env.CAL_API_KEY;
 

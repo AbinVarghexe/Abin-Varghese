@@ -49,6 +49,7 @@ export const EXPERIENCE: readonly ProfileRole[] = [
   { title: "Chief Creative Officer", organization: "MakerHub IEDC AJCE", period: "Jul 2025 – Apr 2026" },
   { title: "Data Science & Deep Learning Intern", organization: "Luminar Technolab, Kochi", period: "Jun 2025" },
   { title: "Machine Learning Intern", organization: "Cognifyz Technologies (remote)", period: "Apr – May 2025" },
+  { title: "Core Team Member", organization: "Blankspace", period: "Aug 2024 – Apr 2026" },
   { title: "Graphic Designer", organization: "TEDxAJCE", period: "2024 – 2026" },
 ];
 
