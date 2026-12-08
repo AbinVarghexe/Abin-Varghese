@@ -12,15 +12,18 @@ import { VoiceBeam } from "voice-glow";
 import { BorderBeam } from "border-beam";
 import { BotAvatar } from "bot-avatars";
 import { useJarvisStore } from "@/store/useJarvisStore";
+import AgentNotice from "@/components/agent/AgentNotice";
 import AgentIntentPanel, { type AssistantIntent, type ProjectPreview } from "@/components/agent/AgentIntentPanel";
 import { useVoiceInput } from "@/components/agent/useVoiceInput";
 import { useAgentDock } from "@/components/agent/useAgentDock";
 import { followUpQuestions, starterQuestions } from "@/components/agent/suggestions";
 import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro-tts";
+import type { SpeechChunk } from "@/lib/agent/speech-chunks";
 import "@/components/agent/agent-theme.css";
 
 const ERROR_REPLY = "I couldn't reach my brain just now. Give it another try in a moment.";
 const METER_BARS = 18;
+const CHAT_TIMEOUT_MS = 40_000;
 
 /** Renders the model's **bold** spans as emphasis; everything else stays plain text. */
 function RichText({ text }: { text: string }) {
@@ -39,14 +42,13 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-const stripMarkdown = (text: string) => text.replace(/[*_`#]+/g, "");
-
 interface ChatResponse {
   text?: string;
   intent?: string;
   provider?: "gemini" | "nvidia-nim";
   model?: string;
   followUps?: string[];
+  speech?: SpeechChunk[];
   blocked?: string;
   error?: string;
 }
@@ -56,36 +58,32 @@ const MAX_INPUT_CHARS = 600;
 
 function useSpeech(muted: boolean) {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  /** The reply that failed to play, so it can be tried again. */
+  const [failed, setFailed] = useState<{ text: string; signed?: SpeechChunk[] } | null>(null);
 
   const speak = useCallback(
-    (text: string) => {
-      if (muted || typeof window === "undefined") return;
-      const clean = stripMarkdown(text);
-      if (!clean) return;
-
-      if (typeof stopNeuralAudio === "function") stopNeuralAudio();
-
-      if (typeof speakNeuralTts === "function") {
-        void speakNeuralTts(clean, {
-          onStart: () => setIsSpeaking(true),
-          onEnd: () => setIsSpeaking(false),
-        });
-      }
+    (text: string, signed?: SpeechChunk[]) => {
+      setFailed(null);
+      if (muted || !text) return;
+      unlockAudio();
+      void speakNeuralTts(text, signed, {
+        onStart: () => setIsSpeaking(true),
+        onEnd: () => setIsSpeaking(false),
+        onError: () => setFailed({ text, signed }),
+      });
     },
     [muted]
   );
 
   const cancel = useCallback(() => {
-    if (typeof stopNeuralAudio === "function") stopNeuralAudio();
-    if (typeof window !== "undefined") {
-      window.speechSynthesis?.cancel();
-    }
+    stopNeuralAudio();
     setIsSpeaking(false);
+    setFailed(null);
   }, []);
 
   useEffect(() => cancel, [cancel]);
 
-  return { isSpeaking, speak, cancel };
+  return { isSpeaking, failed, speak, cancel };
 }
 
 /** Bars inside the composer that follow the mic level. */
@@ -117,60 +115,97 @@ export default function JarvisAssistant() {
   const [isMounted, setIsMounted] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
+  const requestRef = useRef<AbortController | null>(null);
   const reduceMotion = useReducedMotion();
-  const { isSpeaking, speak, cancel: cancelSpeech } = useSpeech(isMuted);
+  const { isSpeaking, failed, speak, cancel: cancelSpeech } = useSpeech(isMuted);
+  const [chatFailed, setChatFailed] = useState(false);
 
   useEffect(() => setIsMounted(true), []);
 
   useEffect(() => {
     if (!isOpen) return;
     fetch("/api/projects")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`Projects request failed (${r.status})`);
+        return r.json();
+      })
       .then((d: unknown) => Array.isArray(d) && setProjects(d as ProjectPreview[]))
-      .catch(() => setProjects([]));
+      .catch((error: unknown) => {
+        // Only the project cards are lost; the chat still works.
+        console.warn("Agent project previews unavailable:", error);
+        setProjects([]);
+      });
   }, [isOpen]);
 
+  const dropPendingReply = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setThinking(false);
+  }, [setThinking]);
+
   useEffect(() => {
-    if (!isOpen) cancelSpeech();
-  }, [isOpen, cancelSpeech]);
+    if (isOpen) return;
+    dropPendingReply();
+    cancelSpeech();
+  }, [isOpen, dropPendingReply, cancelSpeech]);
 
   useEffect(() => {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, isThinking]);
 
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, { isRetry = false, spoken = false } = {}) => {
       const text = raw.trim();
       if (!text || isThinking) return;
       setInput("");
       if (typeof unlockAudio === "function") unlockAudio();
       cancelSpeech();
-      addMessage(text, "user");
+      setChatFailed(false);
+      // A retry answers the question already in the thread instead of adding it again.
+      const thread = useJarvisStore.getState().messages;
+      const history = isRetry
+        ? thread.slice(0, thread.map((m) => m.role).lastIndexOf("user") + 1)
+        : [...thread, { role: "user" as const, content: text }];
+      if (!isRetry) addMessage(text, "user");
       setThinking(true);
+      const request = new AbortController();
+      requestRef.current = request;
+      const timeout = setTimeout(() => request.abort(), CHAT_TIMEOUT_MS);
       try {
         const res = await fetch("/api/jarvis/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: [...messages, { role: "user", content: text }], currentIntent: intent }),
+          body: JSON.stringify({ messages: history, currentIntent: intent }),
+          signal: request.signal,
         });
         const data = (await res.json().catch(() => ({}))) as ChatResponse;
+        if (requestRef.current !== request) return;
         // The server sends a friendly `text` even for refusals and rate limits.
         const reply = data.text?.trim() || ERROR_REPLY;
         addMessage(reply, "assistant");
         setIntent(res.ok && !data.blocked ? ((data.intent as AssistantIntent) ?? "none") : "none");
         setServerFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
-        speak(reply);
-      } catch {
+        if (res.status >= 500) setChatFailed(true);
+        else if (spoken) speak(reply, data.speech);
+      } catch (error) {
+        // Closed or reset while waiting: nothing to report.
+        if (requestRef.current !== request) return;
+        console.warn("Agent chat request failed:", error);
         addMessage(ERROR_REPLY, "assistant");
         setIntent("none");
+        setChatFailed(true);
       } finally {
-        setThinking(false);
+        clearTimeout(timeout);
+        if (requestRef.current === request) {
+          requestRef.current = null;
+          setThinking(false);
+        }
       }
     },
-    [isThinking, cancelSpeech, addMessage, setThinking, messages, intent, speak]
+    [isThinking, cancelSpeech, addMessage, setThinking, intent, speak]
   );
 
-  const voice = useVoiceInput(isOpen, (text) => void send(text));
+  const voice = useVoiceInput(isOpen, (text) => void send(text, { spoken: true }));
   const stopVoice = voice.stop;
 
   const handleClose = useCallback(() => {
@@ -200,10 +235,13 @@ export default function JarvisAssistant() {
   };
 
   const handleReset = () => {
+    dropPendingReply();
     cancelSpeech();
     clearHistory();
     setIntent("none");
     setServerFollowUps([]);
+    setChatFailed(false);
+    voice.clearError();
   };
 
   if (!isOpen || !isMounted) return null;
@@ -217,6 +255,15 @@ export default function JarvisAssistant() {
     serverFollowUps.length > 0
       ? serverFollowUps
       : followUpQuestions(intent, messages.filter((m) => m.role === "user").map((m) => m.content));
+
+  const lastQuestion = [...messages].reverse().find((m) => m.role === "user")?.content;
+  const notice = voice.error
+    ? { message: voice.error, actionLabel: "Try again", onAction: voice.toggle, onDismiss: voice.clearError }
+    : chatFailed && lastQuestion
+      ? { message: "That question didn't get an answer.", actionLabel: "Retry", onAction: () => void send(lastQuestion, { isRetry: true }), onDismiss: () => setChatFailed(false) }
+      : failed
+        ? { message: "The voice couldn't play. The reply is written above.", actionLabel: "Play again", onAction: () => speak(failed.text, failed.signed), onDismiss: cancelSpeech }
+        : null;
 
   return createPortal(
     <AnimatePresence>
@@ -420,6 +467,7 @@ export default function JarvisAssistant() {
                     ))}
                   </div>
                 ) : null}
+                {notice ? <AgentNotice {...notice} /> : null}
                 <form onSubmit={handleSubmit} className="flex items-center gap-2">
                   <VoiceBeam
                     type="default"

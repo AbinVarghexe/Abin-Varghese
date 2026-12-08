@@ -274,7 +274,7 @@ export default function Navbar() {
                 <Image
                   src="/Logo.svg"
                   alt="Abin Varghese logo"
-                  width={38}
+                  width={36}
                   height={32}
                   className="h-8 w-auto"
                   priority

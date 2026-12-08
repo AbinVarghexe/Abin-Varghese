@@ -10,10 +10,22 @@ export interface AgentCompletionResult {
 }
 
 const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
-const GEMINI_EMBED_MODEL = process.env.GEMINI_EMBED_MODEL || "text-embedding-004";
-const NIM_CHAT_MODEL_LABEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+const GEMINI_EMBED_MODEL = process.env.GEMINI_EMBED_MODEL || "gemini-embedding-001";
+const NIM_CHAT_MODEL_LABEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
+
+const GEMINI_COOLDOWN_MS = 10 * 60_000;
+let geminiBlockedUntil = 0;
+
+/** A rejected key (billing off, revoked) fails every call, so stop asking for a while. */
+function noteGeminiFailure(error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!/\[(401|403)\b/.test(message) || !hasNimKey()) return;
+  geminiBlockedUntil = Date.now() + GEMINI_COOLDOWN_MS;
+  console.warn("[agent] Gemini rejected the API key (check billing in Google AI Studio). Using NVIDIA NIM for 10 minutes.");
+}
 
 function getGeminiClient(): GoogleGenerativeAI | null {
+  if (Date.now() < geminiBlockedUntil) return null;
   const key = process.env.GEMINI_API_KEY?.trim();
   return key ? new GoogleGenerativeAI(key) : null;
 }
@@ -63,6 +75,7 @@ export async function generateAgentReply(
         return { text, provider: "gemini", model: GEMINI_CHAT_MODEL };
       }
     } catch (error) {
+      noteGeminiFailure(error);
       console.warn("[agent] Gemini chat failed, checking fallback:", error instanceof Error ? error.message : error);
       if (!hasNimKey()) throw error;
     }
@@ -82,7 +95,7 @@ export async function generateAgentReply(
 
 /**
  * Embeds a batch of knowledge passages using the primary embedding provider.
- * Uses Gemini text-embedding-004 when configured, otherwise NVIDIA NIM.
+ * Uses Gemini embeddings when configured, otherwise NVIDIA NIM.
  */
 export async function embedAgentBatch(texts: string[]): Promise<number[][]> {
   const gemini = getGeminiClient();
@@ -97,6 +110,7 @@ export async function embedAgentBatch(texts: string[]): Promise<number[][]> {
       return vectors;
     } catch (error) {
       if (!hasNimKey()) throw error;
+      noteGeminiFailure(error);
       console.warn("[agent] Gemini batch embed failed, falling back to NIM:", error instanceof Error ? error.message : error);
     }
   }
@@ -113,6 +127,7 @@ export async function embedAgentText(text: string): Promise<number[]> {
       return res.embedding.values;
     } catch (error) {
       if (!hasNimKey()) throw error;
+      noteGeminiFailure(error);
       console.warn("[agent] Gemini query embed failed, falling back to NIM:", error instanceof Error ? error.message : error);
     }
   }

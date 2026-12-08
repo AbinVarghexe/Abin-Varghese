@@ -35,34 +35,31 @@ export default function AdminSectionWorkspace({
   children,
 }: AdminSectionWorkspaceProps) {
   return (
-    <div className="flex flex-col flex-1 min-h-full overflow-hidden rounded-3xl border border-border-default bg-background-primary-default shadow-sm">
-      {/* Header */}
-      <header className="border-b border-separator-border bg-background-primary-default px-6 py-6 sm:px-8">
-        <div className="flex items-start gap-4">
-          {Icon ? (
-            <div
-              className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border-default bg-background-secondary-default shadow-xs"
-              style={iconColor ? { color: iconColor } : undefined}
-            >
-              <Icon className="size-6" strokeWidth={1.75} />
-            </div>
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <p className="text-caption-1-semibold uppercase tracking-wider text-text-accent-primary">
-              {sectionLabel}
-            </p>
-            <h2 className="mt-1 text-title-1-semibold text-text-primary">
-              {sectionTitle}
-            </h2>
-            <p className="mt-1 max-w-2xl text-body-regular text-text-secondary">
-              {sectionDescription}
-            </p>
-          </div>
+    <div className="flex flex-col flex-1 min-h-full overflow-hidden rounded-3xl border border-border-default bg-background-primary-default">
+      <header className="flex items-start justify-between gap-4 border-b border-separator-border px-5 py-8 sm:px-10">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-text-tertiary">
+            {sectionLabel}
+          </p>
+          <h1 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
+            {sectionTitle}
+          </h1>
+          <p className="mt-2 max-w-2xl text-pretty text-body-regular text-text-secondary">
+            {sectionDescription}
+          </p>
         </div>
+        {Icon ? (
+          <div
+            className="hidden size-12 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-500 sm:flex"
+            style={iconColor ? { color: iconColor } : undefined}
+          >
+            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+          </div>
+        ) : null}
       </header>
 
       {/* Content Container */}
-      <div className="flex-1 space-y-8 bg-background-secondary-default/40 p-6 sm:p-8 pb-24">
+      <div className="flex-1 space-y-8 p-5 pb-24 sm:p-10 sm:pb-24">
         {children}
       </div>
     </div>

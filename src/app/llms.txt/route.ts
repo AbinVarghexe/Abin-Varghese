@@ -1,5 +1,6 @@
 import { CASE_STUDIES } from "@/lib/case-studies";
 import { getAllProjects } from "@/lib/github-projects";
+import { CREDENTIALS, EDUCATION, EXPERIENCE, OPEN_SOURCE, PROFILE_FAQ, PROFILE_URLS, repositoryUrl } from "@/lib/profile";
 import { getServicesContent } from "@/lib/services-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { getAbsoluteUrl, siteConfig } from "@/seo/config";
@@ -50,11 +51,15 @@ export async function GET(): Promise<Response> {
         .slice(0, MAX_PROJECTS)
         .map((p) => link(p.title, `/projects/${encodeURIComponent(p.slug)}`, p.description)),
     ),
+    section("Education", [`- ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period})`]),
+    section("Experience", EXPERIENCE.map((r) => `- ${r.title}, ${r.organization} (${r.period})`)),
+    section("Certifications", CREDENTIALS.map((c) => `- ${c.name}, ${c.issuer} (${c.issued})`)),
+    section("Open source", OPEN_SOURCE.map((p) => `- [${p.name}](${repositoryUrl(p.name)}): ${p.summary}`)),
     section(
       "Frequently asked questions",
-      copy.servicesFaqItems.map((f) => `### ${oneLine(f.question)}\n\n${oneLine(f.answer)}`),
+      [...PROFILE_FAQ, ...copy.servicesFaqItems].map((f) => `### ${oneLine(f.question)}\n\n${oneLine(f.answer)}`),
     ),
-    section("Profiles", siteConfig.socialProfiles.map((url) => `- ${url}`)),
+    section("Profiles", PROFILE_URLS.map((url) => `- ${url}`)),
   ]
     .filter(Boolean)
     .join("\n\n");

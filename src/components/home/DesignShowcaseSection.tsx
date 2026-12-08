@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import DesignLinks from "@/components/home/DesignLinks";
 import DesignRow, { type DesignRowItem } from "@/components/home/DesignRow";
 import { FramedArtwork, type ArtworkSource } from "@/components/work/Artwork";
@@ -11,7 +10,7 @@ import type { WorkspaceProject } from "@/lib/github-projects";
 import type { BehanceShowcaseEmbed } from "@/lib/site-content";
 import { siteCopyDefaults } from "@/types/site-copy";
 import { splitAccentHeading } from "@/lib/accent-heading";
-import { findBehanceFeature, findCaseStudyByBehanceSource } from "@/lib/case-studies";
+import { BEHANCE_FEATURES, findBehanceFeature, findCaseStudyByBehanceSource, type BehanceFeature } from "@/lib/case-studies";
 import { extractUrlFromEmbed } from "@/lib/utils";
 import { BODY, SECTION_TITLE, TITLE_ACCENT } from "@/lib/typography";
 
@@ -111,18 +110,46 @@ function embedRow(embed: BehanceShowcaseEmbed): DesignRowItem {
   };
 }
 
-/** Database projects first, then Behance entries; creative categories only when both are empty. */
+function featureRow(feature: BehanceFeature & { title: string; url: string }): DesignRowItem {
+  return {
+    id: `behance-${feature.behanceId}`,
+    title: feature.title,
+    label: feature.label,
+    description: feature.summary,
+    year: feature.year,
+    href: feature.url,
+    linkLabel: "View on Behance",
+    external: true,
+    image: feature.cover,
+    images: [feature.cover],
+  };
+}
+
+/** Published Behance projects that neither the database nor the embeds already list. */
+function extraFeatureRows(projects: WorkspaceProject[], embeds: BehanceShowcaseEmbed[]): DesignRowItem[] {
+  const listed = [...projects.map((p) => `${p.liveUrl ?? ""} ${p.title}`), ...embeds.map((e) => `${e.src} ${e.title}`)]
+    .join(" ")
+    .toLowerCase();
+  return BEHANCE_FEATURES.flatMap((feature) => {
+    const { title, url } = feature;
+    if (!title || !url) return [];
+    if (listed.includes(feature.behanceId) || listed.includes(title.toLowerCase())) return [];
+    return [featureRow({ ...feature, title, url })];
+  });
+}
+
+/** Database projects, Behance entries, then the other published work; creative categories only when all are empty. */
 function buildRows(
   projects: WorkspaceProject[],
   embeds: BehanceShowcaseEmbed[],
   categories: typeof siteCopyDefaults.homeCreativeCategories,
 ): DesignRowItem[] {
   const unique = new Map<string, DesignRowItem>();
-  for (const row of [...projects.map(projectRow), ...embeds.map(embedRow)]) {
+  for (const row of [...projects.map(projectRow), ...embeds.map(embedRow), ...extraFeatureRows(projects, embeds)]) {
     const key = row.title.trim().toLowerCase();
-    if (!unique.has(key)) unique.set(key, row);
+    if (key && !unique.has(key)) unique.set(key, row);
   }
-  if (unique.size > 0) return [...unique.values()].slice(0, MAX_ROWS);
+  if (unique.size > 0) return [...unique.values()];
   return categories.slice(0, MAX_ROWS).map((category, index) => ({
     id: `creative-${index}`,
     label: "Service",
@@ -217,6 +244,8 @@ export default function DesignShowcaseSection({
   const reduced = useReducedMotion() ?? false;
   const title = splitAccentHeading(heading);
   const rows = buildRows(projects, behanceEmbeds, creativeCategories);
+  const [showAllRows, setShowAllRows] = useState(false);
+  const visibleRows = showAllRows ? rows : rows.slice(0, MAX_ROWS);
   const ease = [0.22, 1, 0.36, 1] as const;
 
   const [hoveredRow, setHoveredRow] = useState<DesignRowItem | null>(null);
@@ -263,8 +292,8 @@ export default function DesignShowcaseSection({
         <GridCrosshair className="-bottom-1.5 -left-1.5" />
         <GridCrosshair className="-bottom-1.5 -right-1.5" />
 
-        <ul className="flex flex-col border-l border-t border-black/10">
-          {rows.map((row) => (
+        <ul id="design-rows" className="flex flex-col border-l border-t border-black/10">
+          {visibleRows.map((row) => (
             <DesignRow key={row.id} item={row} onHover={() => setHoveredRow(row)} />
           ))}
         </ul>
@@ -282,20 +311,23 @@ export default function DesignShowcaseSection({
         </AnimatePresence>
       </div>
 
-      <motion.div
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.5, ease }}
-        className="flex justify-center"
-      >
-        <Link href="/projects" className={ALL_BUTTON}>
-          <span>View all projects</span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 transition-transform duration-300 group-hover:rotate-45">
-            <ArrowUpRight aria-hidden className="h-4 w-4" />
-          </span>
-        </Link>
-      </motion.div>
+      {rows.length > MAX_ROWS ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAllRows((previous) => !previous)}
+            aria-expanded={showAllRows}
+            aria-controls="design-rows"
+            data-active={showAllRows ? "true" : undefined}
+            className={ALL_BUTTON}
+          >
+            <span>{showAllRows ? "Show fewer projects" : `Show all ${rows.length} projects`}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100">
+              <ChevronDown aria-hidden className={`h-4 w-4 transition-transform duration-200 ${showAllRows ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

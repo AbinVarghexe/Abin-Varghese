@@ -26,7 +26,6 @@ import { getAllProjects } from "@/lib/github-projects";
 import { getAchievements } from "@/lib/achievements";
 import type { AwardItem } from "@/components/home/ReviewsSection";
 import { homeContentDefaults } from "@/lib/home-content-defaults";
-import { siteCopyDefaults } from "@/types/site-copy";
 import { homePageContentClass, homePageShellClass } from "@/lib/home-page-design-system";
 import { createPageMetadata } from "@/seo/page-metadata";
 
@@ -126,6 +125,7 @@ export default async function Home() {
       <div id="act-01" data-act="01" className={`${ACT_ANCHOR_CLASS} relative`}>
         <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-white">
           <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+            <div className="relative h-full w-full">
             <Image
               src="/Home/hero-bg-sky.webp"
               alt=""
@@ -134,6 +134,7 @@ export default async function Home() {
               sizes="100vw"
               className="object-cover opacity-75"
             />
+            </div>
           </div>
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-96 md:h-[36rem]"

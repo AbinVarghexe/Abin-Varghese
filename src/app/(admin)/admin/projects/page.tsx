@@ -493,10 +493,10 @@ export default function AdminProjectsPage() {
                 setActiveSubTab(firstSub);
                 resetForm(tab.id, tab.id === "designing" ? designingSubTabs.find(t => t.id === firstSub)?.category : undefined);
               }}
-              className={`flex items-center gap-3 px-8 py-4 rounded-[28px] text-[14px] font-extrabold uppercase tracking-widest transition-all border-2 ${
+              className={`flex items-center gap-3 px-8 py-4 rounded-2xl text-[14px] font-semibold uppercase tracking-widest transition-all border-2 ${
                 active 
-                  ? "bg-[#0020d7] border-[#0020d7] text-white shadow-xl shadow-[#0020d7]/20" 
-                  : "bg-white border-[#e4e4e7] text-[#4a4a68] hover:border-[#0020d7]/20"
+                  ? "bg-accent-500 border-accent-500 text-white shadow-xl shadow-accent-500/20" 
+                  : "bg-white border-border-default text-text-secondary hover:border-accent-500/20"
               }`}
             >
               <Icon size={18} strokeWidth={2.5} />
@@ -508,7 +508,7 @@ export default function AdminProjectsPage() {
 
       {/* Sub Tab Bar */}
       <div className="flex flex-col gap-6 mb-12">
-        <div className="flex items-center gap-2 p-2 rounded-[32px] bg-white border-2 border-[#e4e4e7] overflow-x-auto no-scrollbar max-w-fit">
+        <div className="flex items-center gap-2 p-2 rounded-3xl bg-white border-2 border-border-default overflow-x-auto no-scrollbar max-w-fit">
           {(activeMainTab === "coding" ? codingSubTabs : designingSubTabs).map((tab) => {
             const active = activeSubTab === tab.id;
             const Icon = tab.icon;
@@ -519,10 +519,10 @@ export default function AdminProjectsPage() {
                   setActiveSubTab(tab.id);
                   resetForm(activeMainTab, "category" in tab && typeof tab.category === "string" ? tab.category : undefined);
                 }}
-                className={`flex items-center gap-2.5 px-6 py-3 rounded-[24px] text-[12px] font-bold transition-all ${
+                className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-[12px] font-semibold transition-all ${
                   active 
-                    ? "bg-[#f7f4ef] text-[#0020d7] ring-2 ring-[#0020d7]/10" 
-                    : "text-[#4a4a68] hover:bg-[#f7f4ef]/50"
+                    ? "bg-background-secondary-default text-accent-500 ring-2 ring-accent-500/10" 
+                    : "text-text-secondary hover:bg-background-secondary-default/50"
                 }`}
               >
                 <Icon size={14} />
@@ -537,7 +537,7 @@ export default function AdminProjectsPage() {
           <motion.div 
             initial={{ opacity: 0, x: -10 }} 
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3 px-4 py-2 rounded-[24px] bg-[#f7f4ef]/50 border-2 border-dashed border-[#e4e4e7] max-w-fit"
+            className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-background-secondary-default/50 border-2 border-dashed border-border-default max-w-fit"
           >
             {[
               { id: "BEHANCE", label: "Behance", icon: IconBrandBehance },
@@ -552,10 +552,10 @@ export default function AdminProjectsPage() {
                     setActiveGraphicCategory(cat.id as "BEHANCE" | "PINTEREST");
                     resetForm("designing", "Graphic Design", cat.id as "BEHANCE" | "PINTEREST");
                   }}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-[11px] font-extrabold uppercase tracking-widest transition-all ${
+                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all ${
                     active 
-                      ? "bg-[#0020d7] text-white shadow-lg shadow-[#0020d7]/20" 
-                      : "bg-white text-[#4a4a68] border border-[#e4e4e7] hover:bg-[#f7f4ef]"
+                      ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" 
+                      : "bg-white text-text-secondary border border-border-default hover:bg-background-secondary-default"
                   }`}
                 >
                   <Icon size={12} />
@@ -581,15 +581,15 @@ export default function AdminProjectsPage() {
                  <SectionTitle title="GitHub Intelligence Layer" copy="Synchronize your repository visibility." icon={Github} />
                  <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                    {isLoadingGithubRepos ? (
-                     Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 rounded-[33px] bg-[#f7f4ef] animate-pulse" />)
+                     Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 rounded-3xl bg-background-secondary-default animate-pulse" />)
                    ) : githubRepos.map(repo => (
-                     <div key={repo.full_name} className={`p-8 rounded-[40px] border-2 transition-all ${repo.enabled ? "bg-white border-[#0020d7]/10 shadow-xl shadow-[#0020d7]/5" : "bg-[#f7f4ef]/50 border-[#e4e4e7]"}`}>
+                     <div key={repo.full_name} className={`p-8 rounded-3xl border-2 transition-all ${repo.enabled ? "bg-white border-accent-500/10 shadow-xl shadow-accent-500/5" : "bg-background-secondary-default/50 border-border-default"}`}>
                         <div className="flex items-start justify-between mb-6">
                            <div className="min-w-0">
-                              <h5 className="text-[15px] font-extrabold text-[#0b0b0c] truncate">{repo.name}</h5>
-                              <p className="text-[10px] font-extrabold text-[#0020d7] uppercase tracking-widest opacity-60 truncate">{repo.full_name}</p>
+                              <h5 className="text-[15px] font-semibold text-text-primary truncate">{repo.name}</h5>
+                              <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest opacity-60 truncate">{repo.full_name}</p>
                            </div>
-                           <button onClick={() => handleGithubRepoEnabledToggle(repo)} className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all ${repo.enabled ? "bg-[#0020d7]" : "bg-[#e4e4e7]"}`}>
+                           <button onClick={() => handleGithubRepoEnabledToggle(repo)} className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all ${repo.enabled ? "bg-accent-500" : "bg-background-secondary-hover"}`}>
                              <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-all ${repo.enabled ? "translate-x-6" : "translate-x-1"}`} />
                            </button>
                         </div>
@@ -634,7 +634,7 @@ export default function AdminProjectsPage() {
                           setBehanceEmbeds(next);
                         }} icon={Code} placeholder="https://www.behance.net/embed/project/..." />
                       </div>
-                      <div className="aspect-video rounded-[28px] bg-white border-4 border-[#e4e4e7] overflow-hidden relative shadow-inner">
+                      <div className="aspect-video rounded-2xl bg-white border-4 border-border-default overflow-hidden relative shadow-inner">
                         {embed.src ? (
                           <iframe 
                             src={embed.src} 
@@ -645,7 +645,7 @@ export default function AdminProjectsPage() {
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-4 opacity-20">
                             <IconBrandBehance size={48} />
-                            <span className="text-[11px] font-bold uppercase tracking-widest">Embed Preview Standby</span>
+                            <span className="text-[11px] font-semibold uppercase tracking-widest">Embed Preview Standby</span>
                           </div>
                         )}
                       </div>
@@ -664,8 +664,8 @@ export default function AdminProjectsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-[40px] border-[3px] border-[#e4e4e7] bg-white shadow-sm group hover:shadow-xl hover:border-[#0020d7]/10 transition-all overflow-hidden">
-                      <div className="aspect-video bg-[#f7f4ef] relative overflow-hidden">
+                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover:shadow-xl hover:border-accent-500/10 transition-all overflow-hidden">
+                      <div className="aspect-video bg-background-secondary-default relative overflow-hidden">
                         {p.mediaUrl ? (
                           <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
                         ) : (
@@ -678,9 +678,9 @@ export default function AdminProjectsPage() {
                            <TinyButton variant="danger" onClick={() => deleteProject(p.id)}>Delete</TinyButton>
                         </div>
                       </div>
-                      <div className="p-6 border-t-2 border-[#f7f4ef]">
-                         <h5 className="text-[14px] font-extrabold text-[#0b0b0c] truncate">{p.title || "Untitled Project"}</h5>
-                         <p className="text-[10px] font-bold text-[#0020d7] uppercase tracking-widest mt-1.5 truncate">
+                      <div className="p-6 border-t-2 border-separator-border">
+                         <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title || "Untitled Project"}</h5>
+                         <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest mt-1.5 truncate">
                            {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
                          </p>
                       </div>
@@ -690,12 +690,12 @@ export default function AdminProjectsPage() {
                   {/* Add Card */}
                   <button 
                     onClick={() => resetForm("designing", "Web Design", "FIGMA", { draft: true })}
-                    className="min-h-[250px] rounded-[40px] border-[4px] border-dashed border-[#e4e4e7] bg-white/50 hover:bg-white hover:border-[#0020d7]/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
+                    className="min-h-[250px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
                   >
-                     <div className="h-16 w-16 rounded-full bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white transition-all duration-300">
+                     <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
                         <Plus size={32} strokeWidth={3} />
                      </div>
-                     <span className="text-[15px] font-extrabold text-[#4a4a68] uppercase tracking-widest group-hover:text-[#0b0b0c] transition-colors">New Web Design</span>
+                     <span className="text-[15px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary transition-colors">New Web Design</span>
                   </button>
                 </div>
               </SectionPanel>
@@ -710,8 +710,8 @@ export default function AdminProjectsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-[40px] border-[3px] border-[#e4e4e7] bg-white shadow-sm group hover:shadow-xl hover:border-[#0020d7]/10 transition-all overflow-hidden">
-                      <div className="aspect-[3/4] bg-[#f7f4ef] relative overflow-hidden">
+                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover:shadow-xl hover:border-accent-500/10 transition-all overflow-hidden">
+                      <div className="aspect-[3/4] bg-background-secondary-default relative overflow-hidden">
                         {p.mediaUrl ? (
                           <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
                         ) : (
@@ -724,9 +724,9 @@ export default function AdminProjectsPage() {
                            <TinyButton variant="danger" onClick={() => deleteProject(p.id)}>Delete</TinyButton>
                         </div>
                       </div>
-                      <div className="p-6 border-t-2 border-[#f7f4ef]">
-                         <h5 className="text-[14px] font-extrabold text-[#0b0b0c] truncate">{p.title}</h5>
-                         <p className="text-[10px] font-bold text-[#0020d7] uppercase tracking-widest mt-1.5 truncate">
+                      <div className="p-6 border-t-2 border-separator-border">
+                         <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title}</h5>
+                         <p className="text-[11px] font-semibold text-accent-500 uppercase tracking-widest mt-1.5 truncate">
                            {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
                          </p>
                       </div>
@@ -736,12 +736,12 @@ export default function AdminProjectsPage() {
                   {/* Add Card */}
                   <button 
                     onClick={() => resetForm("designing", "Graphic Design", "PINTEREST", { draft: true })}
-                    className="min-h-[400px] rounded-[40px] border-[4px] border-dashed border-[#e4e4e7] bg-white/50 hover:bg-white hover:border-[#0020d7]/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
+                    className="min-h-[400px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover:shadow-xl transition-all group flex flex-col items-center justify-center gap-4"
                   >
-                     <div className="h-16 w-16 rounded-full bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white transition-all duration-300">
+                     <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
                         <Plus size={32} strokeWidth={3} />
                      </div>
-                     <span className="text-[15px] font-extrabold text-[#4a4a68] uppercase tracking-widest group-hover:text-[#0b0b0c] transition-colors">Add Pinterest Pin</span>
+                     <span className="text-[15px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary transition-colors">Add Pinterest Pin</span>
                   </button>
                 </div>
               </SectionPanel>
@@ -784,7 +784,7 @@ export default function AdminProjectsPage() {
                         )}
                       </div>
 
-                      <div className="pt-8 border-t-2 border-[#f7f4ef]">
+                      <div className="pt-8 border-t-2 border-separator-border">
                         <SectionTitle 
                           title={form.type === "PINTEREST" ? "Visual Preview" : "Mockup / Cover Asset"} 
                           copy={form.type === "PINTEREST" ? "Live synchronization of the pin asset." : "High-fidelity thumbnail for the portfolio grid."} 
@@ -800,7 +800,7 @@ export default function AdminProjectsPage() {
                             </ActionButton>
                           </div>
                           <div className={cn(
-                            "rounded-[33px] bg-[#f7f4ef] border-4 border-[#e4e4e7] overflow-hidden flex items-center justify-center relative shadow-inner mx-auto",
+                            "rounded-3xl bg-background-secondary-default border-4 border-border-default overflow-hidden flex items-center justify-center relative shadow-inner mx-auto",
                             form.type === "PINTEREST" ? "aspect-[3/4] max-w-[300px]" : "aspect-video w-full"
                           )}>
                             {form.mediaUrl ? (
@@ -810,7 +810,7 @@ export default function AdminProjectsPage() {
                             ) : (
                               <div className="flex flex-col items-center gap-4 opacity-20">
                                 <UploadIcon size={48} />
-                                <span className="text-[11px] font-extrabold uppercase tracking-widest text-center px-4">Awaiting Visual</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-widest text-center px-4">Awaiting Visual</span>
                               </div>
                             )}
                           </div>
@@ -838,7 +838,7 @@ export default function AdminProjectsPage() {
                       <Field label="Project Link" value={form.externalUrl} onChange={(v) => setForm({ ...form, externalUrl: v })} icon={ExternalLink} placeholder="https://..." />
                       <Field label="Interactive Iframe" value={form.iframeUrl} onChange={(v) => setForm({ ...form, iframeUrl: v })} icon={Code} />
                       
-                      <div className="md:col-span-2 pt-6 border-t-2 border-[#f7f4ef] space-y-8">
+                      <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-8">
                         <SectionTitle title="Asset Preview" copy="Live synchronization of media and interactive components." icon={UploadIcon} />
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                             <div className="space-y-6">
@@ -863,7 +863,7 @@ export default function AdminProjectsPage() {
                                 <Field label="Accent Hex" value={form.dominantColor} onChange={(v) => setForm({ ...form, dominantColor: v })} icon={Palette} />
                               </div>
                             </div>
-                            <div className="aspect-video rounded-[33px] bg-[#f7f4ef] border-4 border-[#e4e4e7] overflow-hidden flex items-center justify-center relative shadow-inner">
+                            <div className="aspect-video rounded-3xl bg-background-secondary-default border-4 border-border-default overflow-hidden flex items-center justify-center relative shadow-inner">
                               {form.iframeUrl ? (
                                 <iframe src={form.iframeUrl} className="w-full h-full border-0" title="Iframe Preview" />
                               ) : form.mediaUrl ? (
@@ -875,25 +875,25 @@ export default function AdminProjectsPage() {
                               ) : (
                                 <div className="flex flex-col items-center gap-4 opacity-20">
                                   <UploadIcon size={48} />
-                                  <span className="text-[11px] font-extrabold uppercase tracking-widest">No Asset Loaded</span>
+                                  <span className="text-[11px] font-semibold uppercase tracking-widest">No Asset Loaded</span>
                                 </div>
                               )}
                             </div>
                         </div>
                       </div>
 
-                      <div className="md:col-span-2 pt-6 border-t-2 border-[#f7f4ef] space-y-6">
+                      <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-6">
                         <Field label="Stack / Tags" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} icon={Code} />
                         <TextareaField label="Markdown Narrative" value={form.content} onChange={(v) => setForm({ ...form, content: v })} rows={8} icon={FileText} />
-                        <div className="p-6 rounded-[28px] bg-[#f7f4ef]/50 border-2 border-[#e4e4e7] flex items-center gap-4">
-                            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-6 w-6 rounded-lg border-2 border-[#e4e4e7] text-[#0020d7]" />
-                            <span className="text-[13px] font-extrabold uppercase tracking-widest text-[#0b0b0c]">Feature in Highlights</span>
+                        <div className="p-6 rounded-2xl bg-background-secondary-default/50 border-2 border-border-default flex items-center gap-4">
+                            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-6 w-6 rounded-lg border-2 border-border-default text-accent-500" />
+                            <span className="text-[13px] font-semibold uppercase tracking-widest text-text-primary">Feature in Highlights</span>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  <div className="mt-12 flex justify-end gap-4 border-t-2 border-[#f7f4ef] pt-10">
+                  <div className="mt-12 flex justify-end gap-4 border-t-2 border-separator-border pt-10">
                     <ActionButton onClick={saveProject}><Save size={14} />{selectedId ? "Apply Modifications" : "Deploy Project"}</ActionButton>
                   </div>
                 </SectionPanel>
@@ -902,20 +902,20 @@ export default function AdminProjectsPage() {
                 <div className="xl:col-span-4 space-y-8">
                   <SectionPanel className="p-8 bg-white/50 backdrop-blur-sm sticky top-28">
                     <SectionTitle title="Quick Selector" copy="Manage your project stack." icon={FolderKanban} />
-                    <div className="pt-6 border-t-2 border-[#f7f4ef] space-y-4">
+                    <div className="pt-6 border-t-2 border-separator-border space-y-4">
                       <div className="grid grid-cols-2 gap-3 max-h-[700px] overflow-y-auto no-scrollbar pr-1 pb-4">
-                        <button onClick={() => resetForm(undefined, undefined, undefined, { draft: true })} className={`flex flex-col items-center justify-center gap-3 p-4 rounded-[24px] border-2 border-dashed transition-all aspect-square ${!selectedId ? "bg-[#0020d7]/5 border-[#0020d7] text-[#0020d7]" : "bg-white/50 border-[#e4e4e7] text-[#4a4a68] hover:border-[#0020d7]/30"}`}>
-                          <div className={`h-10 w-10 rounded-full flex items-center justify-center ${!selectedId ? "bg-[#0020d7] text-white" : "bg-[#f7f4ef]"}`}><Plus size={20} strokeWidth={3} /></div>
-                          <span className="text-[11px] font-extrabold uppercase tracking-widest">Add New</span>
+                        <button onClick={() => resetForm(undefined, undefined, undefined, { draft: true })} className={`flex flex-col items-center justify-center gap-3 p-4 rounded-2xl border-2 border-dashed transition-all aspect-square ${!selectedId ? "bg-accent-500/5 border-accent-500 text-accent-500" : "bg-white/50 border-border-default text-text-secondary hover:border-accent-500/30"}`}>
+                          <div className={`h-10 w-10 rounded-full flex items-center justify-center ${!selectedId ? "bg-accent-500 text-white" : "bg-background-secondary-default"}`}><Plus size={20} strokeWidth={3} /></div>
+                          <span className="text-[11px] font-semibold uppercase tracking-widest">Add New</span>
                         </button>
                         {filteredProjects.map(p => (
-                          <button key={p.id} onClick={() => selectProject(p)} className={`flex flex-col text-left rounded-[24px] border-2 transition-all overflow-hidden aspect-square relative group ${selectedId === p.id ? "border-[#0020d7] ring-4 ring-[#0020d7]/5" : "bg-white border-[#e4e4e7] hover:border-[#0020d7]/20"}`}>
-                            <div className="flex-1 bg-[#f7f4ef] relative overflow-hidden">
+                          <button key={p.id} onClick={() => selectProject(p)} className={`flex flex-col text-left rounded-2xl border-2 transition-all overflow-hidden aspect-square relative group ${selectedId === p.id ? "border-accent-500 ring-4 ring-accent-500/5" : "bg-white border-border-default hover:border-accent-500/20"}`}>
+                            <div className="flex-1 bg-background-secondary-default relative overflow-hidden">
                               {p.mediaUrl ? <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" /> : <div className="w-full h-full flex items-center justify-center opacity-20"><FolderKanban size={24} /></div>}
-                              {p.featured && <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-[#0020d7] text-white flex items-center justify-center"><Sparkles size={12} /></div>}
+                              {p.featured && <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-accent-500 text-white flex items-center justify-center"><Sparkles size={12} /></div>}
                             </div>
-                            <div className={`p-3 border-t-2 ${selectedId === p.id ? "bg-[#0020d7] border-[#0020d7] text-white" : "bg-white border-[#f7f4ef] text-[#0b0b0c]"}`}>
-                              <span className="text-[10px] font-bold truncate block">{p.title}</span>
+                            <div className={`p-3 border-t-2 ${selectedId === p.id ? "bg-accent-500 border-accent-500 text-white" : "bg-white border-separator-border text-text-primary"}`}>
+                              <span className="text-[11px] font-semibold truncate block">{p.title}</span>
                             </div>
                           </button>
                         ))}

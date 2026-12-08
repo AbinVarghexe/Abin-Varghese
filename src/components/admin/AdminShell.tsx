@@ -3,47 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import "@/styles/admin.css";
 import {
-  RiCalendarLine,
-  RiDashboardLine,
-  RiDatabase2Line,
   RiExternalLinkLine,
-  RiFileTextLine,
-  RiFolderLine,
-  RiHomeLine,
   RiLogoutBoxRLine,
-  RiMailLine,
   RiMenuLine,
   RiSave3Line,
-  RiSparklingLine,
-  RiStackLine,
-  RiUserSmileLine,
 } from "@remixicon/react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { AdminProvider, useAdmin } from "./AdminContext";
-import {
-  DashboardSidebar,
-  type DashboardNavItem,
-} from "@/components/application/dashboard/dashboard-sidebar";
+import AdminSidebar, { ADMIN_NAV_ITEMS, ADMIN_OVERVIEW } from "./AdminSidebar";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
-
-const ADMIN_NAV_ITEMS: DashboardNavItem[] = [
-  { key: "overview", label: "Overview", icon: RiDashboardLine, href: "/admin" },
-  { key: "home", label: "Home", icon: RiHomeLine, href: "/admin/home" },
-  { key: "about", label: "About", icon: RiUserSmileLine, href: "/admin/about" },
-  { key: "projects", label: "Projects", icon: RiFolderLine, href: "/admin/projects" },
-  { key: "services", label: "Services", icon: RiStackLine, href: "/admin/services" },
-  { key: "contact", label: "Contact", icon: RiMailLine, href: "/admin/contact" },
-  { key: "bookings", label: "Bookings", icon: RiCalendarLine, href: "/admin/bookings" },
-  { key: "content", label: "Site Copy", icon: RiFileTextLine, href: "/admin/content" },
-  { key: "jarvis", label: "Jarvis AI", icon: RiSparklingLine, href: "/admin/jarvis" },
-  { key: "import", label: "Import / Export", icon: RiDatabase2Line, href: "/admin/import" },
-];
 
 export default function AdminShell({
   children,
@@ -71,16 +44,8 @@ function AdminShellContent({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { saveAction, isSaving, statusText } = useAdmin();
 
-  const activeItem = useMemo(() => {
-    if (pathname === "/admin") {
-      return ADMIN_NAV_ITEMS[0];
-    }
-    return (
-      ADMIN_NAV_ITEMS.find(
-        (item) => item.href && item.href !== "/admin" && pathname.startsWith(item.href)
-      ) ?? ADMIN_NAV_ITEMS[0]
-    );
-  }, [pathname]);
+  const activeItem =
+    ADMIN_NAV_ITEMS.find((item) => item !== ADMIN_OVERVIEW && pathname.startsWith(item.href)) ?? ADMIN_OVERVIEW;
 
   const handleSignOut = async () => {
     try {
@@ -95,7 +60,7 @@ function AdminShellContent({
   };
 
   if (pathname.startsWith("/admin/login")) {
-    return <div className="admin-theme min-h-screen bg-background-full">{children}</div>;
+    return <div className="admin-theme min-h-screen">{children}</div>;
   }
 
   const displayName =
@@ -106,32 +71,15 @@ function AdminShellContent({
 
   return (
     <div className="admin-theme flex h-screen w-full overflow-hidden bg-background-full text-text-primary font-sans">
-      {/* Desktop BoardUI Sidebar */}
-      <div className="hidden lg:flex h-full p-3 pe-0 shrink-0">
-        <DashboardSidebar
-          items={ADMIN_NAV_ITEMS}
-          selected={activeItem.key}
-          showThemeToggle
-          showFooterActions={false}
-        />
+      <div className="hidden h-full shrink-0 p-3 pe-0 lg:flex">
+        <AdminSidebar activeHref={activeItem.href} />
       </div>
 
-      {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+          <div className="fixed inset-0 bg-black/40" aria-hidden onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 h-full p-3">
-            <DashboardSidebar
-              mobile
-              onClose={() => setMobileMenuOpen(false)}
-              items={ADMIN_NAV_ITEMS}
-              selected={activeItem.key}
-              showThemeToggle
-              showFooterActions={false}
-            />
+            <AdminSidebar activeHref={activeItem.href} onClose={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
@@ -139,7 +87,7 @@ function AdminShellContent({
       {/* Main Content Area */}
       <main className="relative min-w-0 flex-1 h-screen overflow-y-auto overflow-x-hidden flex flex-col">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-default bg-background-primary-default/85 px-4 sm:px-8 backdrop-blur-xl">
+        <header className="sticky top-3 z-20 mx-3 mt-3 flex h-16 shrink-0 items-center justify-between gap-4 rounded-full border border-border-default bg-background-primary-default/85 px-3 sm:px-5 backdrop-blur-xl">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="secondary"
@@ -199,7 +147,7 @@ function AdminShellContent({
                   {displayName}
                 </span>
                 <span className="text-caption-1-regular text-text-tertiary">
-                  System Admin
+                  Site owner
                 </span>
               </div>
               <Avatar
@@ -224,7 +172,7 @@ function AdminShellContent({
         </header>
 
         {/* Page Body */}
-        <div className="relative flex-1 flex flex-col p-4 sm:p-6 lg:p-8">
+        <div className="relative flex-1 flex flex-col p-3">
           <div className="relative flex-1 flex flex-col">{children}</div>
         </div>
       </main>

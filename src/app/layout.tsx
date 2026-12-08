@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "@/styles/globals.css";
 import { PersonSchema, WebSiteSchema } from "@/seo/schema";
+import { PROFILE_URLS } from "@/lib/profile";
 import { metadata as seoMetadata, viewport } from "@/seo/metadata";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { Toaster } from "sonner";
@@ -61,11 +62,7 @@ export default async function RootLayout({
           knowsAbout={siteCopy.seoKnowsAbout}
           knowsLanguage={siteCopy.seoKnowsLanguage}
           profileImage={siteCopy.seoProfileImage}
-          socialProfiles={[
-            "https://www.linkedin.com/in/toabinvarghese",
-            "https://github.com/AbinVarghexe",
-            "https://www.behance.net/toabinvarghese",
-          ]}
+          socialProfiles={[...PROFILE_URLS]}
         />
         <Toaster position="top-right" richColors closeButton />
 

@@ -4,6 +4,7 @@ import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { getServicesContent } from "@/lib/services-content";
 import { getAchievements } from "@/lib/achievements";
 import { CASE_STUDIES } from "@/lib/case-studies";
+import { CREDENTIALS, EDUCATION, EXPERIENCE } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { embedAgentBatch, embedAgentText } from "./llm";
 import { buildKnowledgeDocs, collectAllowedUrls, type KnowledgeDoc, type KnowledgeInput } from "./knowledge-format";
@@ -162,8 +163,11 @@ function socialAndProfileDocs(): KnowledgeDoc[] {
       title: "LinkedIn leadership, certifications & community roles",
       url: "https://www.linkedin.com/in/toabinvarghese",
       text: [
-        "On LinkedIn (https://www.linkedin.com/in/toabinvarghese), Abin Varghese is a B.Tech CSE student at Amal Jyothi College of Engineering (Thodupuzha / Idukki, Kerala), CTO at a startup (INCIAL), Chief Creative Officer (CCO) at MakerHub IEDC AJCE, Web Team Lead at GDG on Campus AJCE, and 3-year designer at TEDxAJCE.",
-        "He served as Core Lead (Tech & Media) for Smart India Hackathon 2025 at AJCE, delivered a live UI/UX & Figma workshop for first-year students, and completed the 12-week NPTEL & IIT Kharagpur Cloud Computing course.",
+        "From Abin's LinkedIn (https://www.linkedin.com/in/toabinvarghese).",
+        `Education: ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period}).`,
+        `Experience: ${EXPERIENCE.map((r) => `${r.title} at ${r.organization} (${r.period})`).join("; ")}.`,
+        `Certifications: ${CREDENTIALS.map((c) => `${c.name} by ${c.issuer} (${c.issued})`).join("; ")}.`,
+        "Abin was Core Lead (Tech and Media) for Smart India Hackathon 2025 at Amal Jyothi and gave a UI/UX and Figma session to first-year students.",
         "Instagram: https://www.instagram.com/abeeeein/",
       ].join(" "),
     },

@@ -28,13 +28,25 @@ declare global {
 }
 
 const METER_INTERVAL_MS = 66; // ~15fps is plenty for a decorative meter
-const SILENCE_SUBMIT_MS = 2000;
+const SILENCE_SUBMIT_MS = 900;
+
+const MIC_ERRORS: Record<string, string> = {
+  "not-allowed": "The microphone is blocked. Allow it from the address bar, then try again.",
+  "service-not-allowed": "This browser doesn't allow voice input here. You can type instead.",
+  "audio-capture": "No microphone was found. Plug one in or check your sound settings.",
+  network: "Voice recognition couldn't connect. Check your internet and try again.",
+  "no-speech": "I didn't catch anything. Try again and speak a little closer.",
+};
+const MIC_ERROR_FALLBACK = "Voice input stopped unexpectedly. Try again.";
 
 interface VoiceInput {
   isListening: boolean;
   isSupported: boolean;
   level: number;
   transcript: string;
+  /** Why listening stopped, in words for the visitor. */
+  error: string | null;
+  clearError: () => void;
   toggle: () => void;
   stop: () => void;
 }
@@ -50,6 +62,7 @@ export function useVoiceInput(enabled: boolean, onFinal: (text: string) => void)
   );
   const [level, setLevel] = useState(0);
   const [transcript, setTranscript] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const onFinalRef = useRef(onFinal);
   const rafRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
@@ -116,8 +129,9 @@ export function useVoiceInput(enabled: boolean, onFinal: (text: string) => void)
         rafRef.current = requestAnimationFrame(tick);
       };
       rafRef.current = requestAnimationFrame(tick);
-    } catch {
-      // Mic permission denied: recognition may still work, the meter just stays flat.
+    } catch (cause) {
+      // Recognition may still work without the meter; its own onerror reports a blocked mic.
+      console.warn("Microphone meter unavailable:", cause);
       setLevel(0);
     }
   }, []);
@@ -146,10 +160,24 @@ export function useVoiceInput(enabled: boolean, onFinal: (text: string) => void)
       else silenceTimer.current = setTimeout(() => finish(text), SILENCE_SUBMIT_MS);
     };
     rec.onend = stop;
-    rec.onerror = stop;
+    rec.onerror = (e) => {
+      const code = (e as Event & { error?: string }).error ?? "";
+      stop();
+      if (code === "aborted") return;
+      console.warn("Speech recognition error:", code);
+      setError(MIC_ERRORS[code] ?? MIC_ERROR_FALLBACK);
+    };
     recognitionRef.current = rec;
+    setError(null);
     setIsListening(true);
-    rec.start();
+    try {
+      rec.start();
+    } catch (cause) {
+      console.warn("Speech recognition failed to start:", cause);
+      stop();
+      setError(MIC_ERROR_FALLBACK);
+      return;
+    }
     void startAudio();
   }, [finish, stop, startAudio]);
 
@@ -165,6 +193,8 @@ export function useVoiceInput(enabled: boolean, onFinal: (text: string) => void)
     isSupported,
     level: active ? level : 0,
     transcript: active ? transcript : "",
+    error,
+    clearError: () => setError(null),
     toggle: () => (isListening ? stop() : start()),
     stop,
   };

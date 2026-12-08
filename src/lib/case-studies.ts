@@ -49,9 +49,12 @@ export interface CaseStudy {
 /** A published Behance project that is shown with pictures but has no case study page. */
 export interface BehanceFeature {
   behanceId: string;
+  /** Title and link let a project be listed even when the CMS has no entry for it. */
+  title?: string;
+  url?: string;
   label: string;
   summary: string;
-  year: string;
+  year?: string;
   cover: CaseStudyImage;
 }
 
@@ -194,6 +197,14 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   },
 ];
 
+/** The cover Behance shows for a project on the profile grid. */
+const projectCover = (file: string, alt: string): CaseStudyImage => ({
+  src: `https://mir-s3-cdn-cf.behance.net/projects/max_808_webp/${file}.png`,
+  alt,
+  width: 808,
+  height: 632,
+});
+
 export const BEHANCE_FEATURES: readonly BehanceFeature[] = [
   {
     behanceId: "238218229",
@@ -201,6 +212,56 @@ export const BEHANCE_FEATURES: readonly BehanceFeature[] = [
     summary: "My graphic and motion design portfolio: logos, UI/UX, social media, motion, visual effects and 3D.",
     year: "2026",
     cover: wide("11f73a238218229.6a04f94e76a17", "Cover of the 2026 graphic and motion design portfolio", 788),
+  },
+  {
+    behanceId: "252786849",
+    title: "Social Media Poster Collection",
+    url: "https://www.behance.net/gallery/252786849/Social-Media-Poster-Collection",
+    label: "Social media",
+    summary: "A collection of social media poster designs.",
+    cover: projectCover("2ef0fb252786849.Y3JvcCw4MDgsNjMyLDAsMA", "Social Media Poster Collection cover"),
+  },
+  {
+    behanceId: "250597865",
+    title: "Logofolio",
+    url: "https://www.behance.net/gallery/250597865/Logofolio",
+    label: "Logo design",
+    summary: "A collection of logo designs.",
+    cover: projectCover("8e8f14250597865.Y3JvcCwxMzgwLDEwODAsMjcwLDA", "Logofolio cover"),
+  },
+  {
+    behanceId: "250307865",
+    title: "SparkX 2025",
+    url: "https://www.behance.net/gallery/250307865/SparkX-2025-College-Tech-Fest-Branding",
+    label: "Branding",
+    summary: "Branding for SparkX 2025, a college tech fest.",
+    year: "2025",
+    cover: projectCover("2fc7bb250307865.Y3JvcCw4MDgsNjMyLDAsMA", "SparkX 2025 cover"),
+  },
+  {
+    behanceId: "250298245",
+    title: "EDSAGA",
+    url: "https://www.behance.net/gallery/250298245/EDSAGA-Education-Brand-Identity",
+    label: "Brand identity",
+    summary: "Brand identity for EDSAGA, an education brand.",
+    cover: projectCover("d180d1250298245.Y3JvcCwyMDcxLDE2MjAsNDA1LDA", "EDSAGA cover"),
+  },
+  {
+    behanceId: "250285757",
+    title: "Moon Hill",
+    url: "https://www.behance.net/gallery/250285757/Moon-Hill-Spice-Brand-Identity-Design",
+    label: "Brand identity",
+    summary: "Brand identity design for Moon Hill, a spice brand.",
+    cover: projectCover("269523250285757.Y3JvcCwxNjE2LDEyNjQsMCww", "Moon Hill cover"),
+  },
+  {
+    behanceId: "250138321",
+    title: "Azure 2026",
+    url: "https://www.behance.net/gallery/250138321/Azure-2026-College-Fest",
+    label: "College fest",
+    summary: "Design for Azure 2026, a college fest.",
+    year: "2026",
+    cover: projectCover("578e76250138321.Y3JvcCw4MDgsNjMyLDAsMA", "Azure 2026 cover"),
   },
 ];
 

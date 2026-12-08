@@ -16,6 +16,7 @@ import { buildKnowledgeDocs, collectAllowedUrls, splitPassages } from "../src/li
 import { cosineSimilarity, keywordScore, rankDocs, tokenize } from "../src/lib/agent/ranking.ts";
 import { buildSystemPrompt, detectIntent } from "../src/lib/agent/prompt.ts";
 import { createRateLimiter } from "../src/lib/agent/rate-limit.ts";
+import { splitForSpeech } from "../src/lib/agent/speech-chunks.ts";
 import { assertAllowedExternalUrl, isAllowedExternalUrl } from "../src/lib/agent/external-urls.ts";
 
 const reasonOf = (text) => {
@@ -271,4 +272,12 @@ describe("external-urls allowlist", () => {
     assert.throws(() => assertAllowedExternalUrl("https://evil.example/data"), /Blocked external URL/);
     assert.equal(assertAllowedExternalUrl("https://cal.com/abinvarghese").hostname, "cal.com");
   });
+});
+
+describe("splitForSpeech", () => {
+  test("sends the first sentence alone and strips markdown", () => {
+    const chunks = splitForSpeech("**Abin** designs. He codes too. He lives in Kerala.");
+    assert.deepEqual(chunks, ["Abin designs.", "He codes too. He lives in Kerala."]);
+  });
+  test("returns nothing for empty text", () => assert.deepEqual(splitForSpeech("  "), []));
 });

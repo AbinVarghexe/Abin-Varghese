@@ -39,17 +39,6 @@ import {
   parseBehanceShowcaseLinkId,
   type AdminProjectForShowcase,
 } from "@/lib/map-portfolio-project-to-service-showcase";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 const PORTFOLIO_SELECT_NONE = "__portfolio_none__";
 
 const defaultProjectContent: ServiceContent = {
@@ -279,13 +268,13 @@ export default function AdminServicesPage() {
 
   if (!selectedService) {
     return (
-      <div className="flex items-center justify-center min-h-[500px] bg-[#f7f4ef]/50 rounded-[33px] border-[5px] border-[#e4e4e7]">
+      <div className="flex items-center justify-center min-h-[500px] bg-background-secondary-default/50 rounded-3xl border-[5px] border-border-default">
         <div className="flex flex-col items-center gap-6">
           <div className="relative">
-            <div className="h-16 w-16 border-4 border-[#0020d7]/10 border-t-[#0020d7] rounded-full animate-spin" />
-            <Layers className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#0020d7]" size={24} />
+            <div className="h-16 w-16 border-4 border-accent-500/10 border-t-[#0020d7] rounded-full animate-spin" />
+            <Layers className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-accent-500" size={24} />
           </div>
-          <p className="text-[14px] font-extrabold text-[#0b0b0c] uppercase tracking-[0.25em]">Initializing Workspace</p>
+          <p className="text-[14px] font-semibold text-text-primary uppercase tracking-[0.16em]">Initializing Workspace</p>
         </div>
       </div>
     );
@@ -304,16 +293,16 @@ export default function AdminServicesPage() {
         {/* Navigation Sidebar */}
         <aside className="xl:col-span-3 space-y-8">
           <SectionPanel className="p-5 bg-white shadow-xl shadow-black/5">
-            <h3 className="px-4 py-3 text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-[0.2em] mb-3">Professional Segments</h3>
+            <h3 className="px-4 py-3 text-[11px] font-semibold text-text-secondary uppercase tracking-[0.16em] mb-3">Professional Segments</h3>
             <div className="space-y-2">
               {services.map((service) => (
                 <button
                   key={service.id}
                   onClick={() => { setSelectedServiceId(service.id); setSelectedProjectIndex(0); }}
-                  className={`w-full flex items-center justify-between px-5 py-4 rounded-[18px] text-[13px] font-bold transition-all active:scale-[0.98] ${
+                  className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl text-[13px] font-semibold transition-all active:scale-[0.98] ${
                     selectedServiceId === service.id 
-                      ? "bg-[#0b0b0c] text-white shadow-xl shadow-black/20" 
-                      : "bg-[#f7f4ef] text-[#4a4a68] hover:bg-[#e4e4e7] hover:text-[#0b0b0c]"
+                      ? "bg-neutral-950 text-white shadow-xl shadow-black/20" 
+                      : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
                   }`}
                 >
                   <span className="truncate">{service.title}</span>
@@ -323,14 +312,14 @@ export default function AdminServicesPage() {
             </div>
           </SectionPanel>
 
-          <SectionPanel className="p-8 bg-[#f7f4ef] border-dashed border-[#e4e4e7]">
+          <SectionPanel className="p-8 bg-background-secondary-default border-dashed border-border-default">
             <div className="flex flex-col items-center text-center gap-4">
               <div className="h-12 w-12 rounded-full bg-white flex items-center justify-center shadow-sm">
-                <Sparkles className="text-[#0020d7]" size={24} />
+                <Sparkles className="text-accent-500" size={24} />
               </div>
               <div>
-                <p className="text-[14px] font-extrabold text-[#0b0b0c] tracking-tight">Portfolio Intelligence</p>
-                <p className="text-[12px] text-[#4a4a68] mt-1.5 leading-relaxed font-medium">Each category houses specialized project deep-dives to demonstrate high-fidelity expertise.</p>
+                <p className="text-[14px] font-semibold text-text-primary tracking-tight">Portfolio Intelligence</p>
+                <p className="text-[12px] text-text-secondary mt-1.5 leading-relaxed font-medium">Each category houses specialized project deep-dives to demonstrate high-fidelity expertise.</p>
               </div>
             </div>
           </SectionPanel>
@@ -344,7 +333,7 @@ export default function AdminServicesPage() {
             <div className="flex items-center justify-between">
               <SectionTitle title="Segment Identity" copy="Core visual and descriptive properties." icon={Type} />
               <div 
-                className="h-10 w-10 rounded-[14px] border-2 border-white shadow-lg ring-4 ring-[#f7f4ef]" 
+                className="h-10 w-10 rounded-2xl border-2 border-white shadow-lg ring-4 ring-separator-border" 
                 style={{ backgroundColor: selectedService.accentColor }} 
               />
             </div>
@@ -414,14 +403,14 @@ export default function AdminServicesPage() {
                     <motion.div key={idx} layout className="group relative">
                       <button
                         onClick={() => setSelectedProjectIndex(idx)}
-                        className={`w-full flex items-center justify-between px-5 py-4 rounded-[20px] text-[12px] font-extrabold transition-all border-2 active:scale-[0.98] h-full ${
+                        className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl text-[12px] font-semibold transition-all border-2 active:scale-[0.98] h-full ${
                           selectedProjectIndex === idx 
-                            ? "bg-[#0020d7]/5 border-[#0020d7]/30 text-[#0020d7] shadow-sm" 
-                            : "bg-white border-[#e4e4e7] text-[#4a4a68] hover:border-[#0020d7]/20 hover:text-[#0b0b0c]"
+                            ? "bg-accent-500/5 border-accent-500/30 text-accent-500 shadow-sm" 
+                            : "bg-white border-border-default text-text-secondary hover:border-accent-500/20 hover:text-text-primary"
                         }`}
                       >
                         <span className="truncate">{item.title || `Asset ${idx + 1}`}</span>
-                        <div className={`h-2 w-2 rounded-full transition-all ${selectedProjectIndex === idx ? "bg-[#0020d7] scale-125 shadow-[0_0_8px_rgba(0,32,215,0.4)]" : "bg-[#e4e4e7]"}`} />
+                        <div className={`h-2 w-2 rounded-full transition-all ${selectedProjectIndex === idx ? "bg-accent-500 scale-125 shadow-[0_0_8px_rgba(0,32,215,0.4)]" : "bg-background-secondary-hover"}`} />
                       </button>
                       <button
                         onClick={() => removeProjectShowcase(idx)}
@@ -436,17 +425,17 @@ export default function AdminServicesPage() {
                 {/* Visual Add Card */}
                 <button 
                   onClick={addProjectShowcase}
-                  className="flex flex-col items-center justify-center p-6 rounded-[20px] border-[3px] border-dashed border-[#e4e4e7] bg-white/50 hover:bg-white hover:border-[#0020d7]/30 transition-all gap-3 group min-h-[68px]"
+                  className="flex flex-col items-center justify-center p-6 rounded-2xl border-[3px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 transition-all gap-3 group min-h-[68px]"
                 >
-                  <div className="h-7 w-7 rounded-full bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white transition-all">
+                  <div className="h-7 w-7 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all">
                     <Plus size={16} strokeWidth={3} />
                   </div>
-                  <span className="text-[10px] font-extrabold text-[#4a4a68] uppercase tracking-widest group-hover:text-[#0b0b0c]">Add showcase</span>
+                  <span className="text-[11px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary">Add showcase</span>
                 </button>
 
                 {projectItems.length === 0 && (
-                  <div className="p-10 rounded-[28px] border-4 border-dashed border-[#e4e4e7] text-center bg-white/50 hidden">
-                    <p className="text-[12px] font-extrabold text-[#4a4a68] uppercase tracking-widest opacity-40">Empty Showcase Repository</p>
+                  <div className="p-10 rounded-2xl border-4 border-dashed border-border-default text-center bg-white/50 hidden">
+                    <p className="text-[12px] font-semibold text-text-secondary uppercase tracking-widest opacity-40">Empty Showcase Repository</p>
                   </div>
                 )}
               </div>
@@ -459,103 +448,58 @@ export default function AdminServicesPage() {
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    className="p-8 rounded-[33px] bg-[#f7f4ef]/40 border-2 border-[#e4e4e7] space-y-8"
+                    className="p-8 rounded-3xl bg-background-secondary-default/40 border-2 border-border-default space-y-8"
                   >
-                    <div className="rounded-[24px] border-2 border-[#e4e4e7] bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border-2 border-border-default bg-white p-6 shadow-sm">
                       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                         <div className="w-full min-w-[min(100%,22rem)] flex-1 space-y-2.5 lg:min-w-[min(100%,28rem)]">
-                          <span className="text-[13px] font-bold tracking-tight text-[#4a4a68] ml-1 flex items-center gap-2">
-                            <FolderKanban size={14} className="shrink-0 text-[#0020d7]" strokeWidth={2} />
+                          <span className="text-[13px] font-semibold tracking-tight text-text-secondary ml-1 flex items-center gap-2">
+                            <FolderKanban size={14} className="shrink-0 text-accent-500" strokeWidth={2} />
                             Link source
                           </span>
-                          <p className="text-[12px] leading-relaxed text-[#4a4a68] ml-1 -mt-1 font-medium">
+                          <p className="text-[12px] leading-relaxed text-text-secondary ml-1 -mt-1 font-medium">
                             Choose a row from Admin → Projects, or a Behance embed from Admin → Projects → Graphic Design → Behance. Leave unlinked to edit this showcase manually.
                           </p>
-                          <Select
+                          <select
                             value={linkedSelectValue}
-                            onValueChange={(id) => {
+                            onChange={(event) => {
+                              const id = event.target.value;
                               if (id === PORTFOLIO_SELECT_NONE) {
                                 unlinkSelectedShowcase();
                                 return;
                               }
                               applyLinkedSource(id);
                             }}
+                            aria-label="Choose portfolio project or Behance embed"
+                            className="min-h-11 w-full rounded-full border border-border-default bg-background-primary-default px-4 text-body-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                           >
-                            <SelectTrigger
-                              className="h-auto min-h-[52px] w-full max-w-none min-w-[min(100%,20rem)] rounded-[18px] border-2 border-[#e4e4e7] bg-white px-5 py-3.5 text-left text-[14px] font-medium text-[#0b0b0c] shadow-sm transition-all hover:border-[#0020d7]/35 focus:border-[#0020d7] focus:ring-4 focus:ring-[#0020d7]/8 focus:outline-none data-[placeholder]:text-[#c1c1c1] [&>svg]:text-[#4a4a68]"
-                              aria-label="Choose portfolio project or Behance embed"
-                            >
-                              <SelectValue placeholder="Choose a project or Behance embed…" />
-                            </SelectTrigger>
-                            <SelectContent
-                              position="popper"
-                              sideOffset={6}
-                              className="z-[100] max-h-[min(380px,var(--radix-select-content-available-height))] w-[max(var(--radix-select-trigger-width),min(100%,28rem))] max-w-[min(96vw,44rem)] rounded-[18px] border-2 border-[#e4e4e7] bg-white p-1.5 shadow-xl"
-                            >
-                              <SelectItem
-                                value={PORTFOLIO_SELECT_NONE}
-                                className="cursor-pointer rounded-xl py-3 pr-8 text-[13px] font-medium text-[#4a4a68] focus:bg-[#f7f4ef] focus:text-[#0b0b0c]"
-                              >
-                                Not linked — manual showcase fields
-                              </SelectItem>
-                              {sortedBehanceEmbeds.length + sortedPortfolioProjects.length > 0 ? (
-                                <SelectSeparator className="my-1 bg-[#e4e4e7]" />
-                              ) : null}
-                              {sortedBehanceEmbeds.length > 0 ? (
-                                <SelectGroup>
-                                  <SelectLabel className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#4a4a68]">
-                                    Behance showcase embeds
-                                  </SelectLabel>
-                                  {sortedBehanceEmbeds.map((embed) => (
-                                    <SelectItem
-                                      key={embed.id}
-                                      value={`${SERVICE_LINK_BEHANCE_PREFIX}${embed.id}`}
-                                      className="cursor-pointer rounded-xl py-3 pr-8 text-[13px] font-medium focus:bg-[#0020d7]/8 focus:text-[#0b0b0c]"
-                                    >
-                                      <span className="line-clamp-2 text-left">
-                                        {embed.title?.trim() || "Untitled"}{" "}
-                                        <span className="text-[11px] font-semibold text-[#4a4a68]">
-                                          · Behance
-                                        </span>
-                                      </span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              ) : null}
-                              {sortedBehanceEmbeds.length > 0 && sortedPortfolioProjects.length > 0 ? (
-                                <SelectSeparator className="my-1 bg-[#e4e4e7]" />
-                              ) : null}
-                              {sortedPortfolioProjects.length > 0 ? (
-                                <SelectGroup>
-                                  <SelectLabel className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#4a4a68]">
-                                    Portfolio projects (database)
-                                  </SelectLabel>
-                                  {sortedPortfolioProjects.map((p) => {
-                                    const meta = [
-                                      p.workspace,
-                                      p.category,
-                                      p.type === "BEHANCE" ? "Behance-type project" : null,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ");
-                                    return (
-                                      <SelectItem
-                                        key={p.id}
-                                        value={p.id}
-                                        className="cursor-pointer rounded-xl py-3 pr-8 text-[13px] font-medium focus:bg-[#0020d7]/8 focus:text-[#0b0b0c]"
-                                      >
-                                        <span className="line-clamp-2 text-left">
-                                          {meta ? `${p.title} (${meta})` : p.title}
-                                        </span>
-                                      </SelectItem>
-                                    );
-                                  })}
-                                </SelectGroup>
-                              ) : null}
-                            </SelectContent>
-                          </Select>
+                            <option value={PORTFOLIO_SELECT_NONE}>Not linked — manual showcase fields</option>
+                            {sortedBehanceEmbeds.length > 0 ? (
+                              <optgroup label="Behance showcase embeds">
+                                {sortedBehanceEmbeds.map((embed) => (
+                                  <option key={embed.id} value={`${SERVICE_LINK_BEHANCE_PREFIX}${embed.id}`}>
+                                    {embed.title?.trim() || "Untitled"} · Behance
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
+                            {sortedPortfolioProjects.length > 0 ? (
+                              <optgroup label="Portfolio projects (database)">
+                                {sortedPortfolioProjects.map((p) => {
+                                  const meta = [p.workspace, p.category, p.type === "BEHANCE" ? "Behance-type project" : null]
+                                    .filter(Boolean)
+                                    .join(" · ");
+                                  return (
+                                    <option key={p.id} value={p.id}>
+                                      {meta ? `${p.title} (${meta})` : p.title}
+                                    </option>
+                                  );
+                                })}
+                              </optgroup>
+                            ) : null}
+                          </select>
                           {selectedProject.linkedProjectId && linkedSourceMissing ? (
-                            <p className="rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] font-medium leading-relaxed text-amber-900">
+                            <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] font-medium leading-relaxed text-amber-900">
                               This link no longer matches Projects or Behance embeds. Pick an item again or clear the link.
                             </p>
                           ) : null}
@@ -565,7 +509,7 @@ export default function AdminServicesPage() {
                             type="button"
                             disabled={!selectedProject.linkedProjectId}
                             onClick={syncSelectedShowcaseFromPortfolio}
-                            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#0020d7]/25 bg-[#0020d7]/5 px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-[#0020d7] transition-all hover:bg-[#0020d7]/10 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]"
+                            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-accent-500/25 bg-accent-500/5 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-wider text-accent-500 transition-all hover:bg-accent-500/10 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]"
                           >
                             <RefreshCw size={15} strokeWidth={2} className="shrink-0" />
                             Sync from source
@@ -574,7 +518,7 @@ export default function AdminServicesPage() {
                             type="button"
                             disabled={!selectedProject.linkedProjectId}
                             onClick={() => unlinkSelectedShowcase()}
-                            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#e4e4e7] bg-white px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-[#4a4a68] transition-all hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]"
+                            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-border-default bg-white px-5 py-2.5 text-[12px] font-semibold uppercase tracking-wider text-text-secondary transition-all hover:bg-background-secondary-default disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]"
                           >
                             <Unlink size={15} strokeWidth={2} className="shrink-0" />
                             Clear link
@@ -626,8 +570,8 @@ export default function AdminServicesPage() {
                     </div>
                   </motion.div>
                 ) : (
-                  <div className="h-full min-h-[300px] flex items-center justify-center p-12 rounded-[33px] bg-[#f7f4ef] border-4 border-dashed border-[#e4e4e7]">
-                    <p className="text-[14px] font-extrabold text-[#4a4a68] uppercase tracking-[0.2em] opacity-40">Select segment to refine</p>
+                  <div className="h-full min-h-[300px] flex items-center justify-center p-12 rounded-3xl bg-background-secondary-default border-4 border-dashed border-border-default">
+                    <p className="text-[14px] font-semibold text-text-secondary uppercase tracking-[0.16em] opacity-40">Select segment to refine</p>
                   </div>
                 )}
               </div>

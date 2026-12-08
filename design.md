@@ -134,7 +134,7 @@ The home page is told as **acts**, a story structure borrowed from editorial por
 | 05 What I do | `ServicesSection` | `--story-act-canvas` |
 | 06 Receipts | `ActOpener` + `ReviewsSection` | `--story-act-night` |
 
-**About Me** (`home/AboutMe`, `#about-me`) comes after the work; home order is toolbox, coding projects, GitHub stats, design, About Me, awards, testimonials, contact. About Me: round black-and-white photo of the owner (`/characters/abin-photo-384.webp`, not the cartoon) + mono caption, H2 with one accent word, two short bio paragraphs, a dated experience list (ongoing first, then newest) on a left date rail, and one primary CTA (email) with résumé and `/about` text links. Server-rendered, no motion; copy comes from admin site content. It does not repeat the toolbox, projects or reviews.
+**About Me** (`home/AboutMe`, `#about-me`) comes after the work; home order is toolbox, coding projects, GitHub stats, design, About Me, awards, testimonials, contact. About Me: round black-and-white photo of the owner (`/characters/abin-photo-384.webp`, not the cartoon) + mono caption, H2 with one accent word, two short bio paragraphs, a dated experience list (ongoing first, then newest) on a left date rail, and one primary CTA (email) with a résumé text link. Server-rendered, no motion; copy comes from admin site content. It does not repeat the toolbox, projects or reviews.
 
 **Awards** (`home/ReviewsSection` + `home/awards/`, after About Me): H2 + intro, then a centred stack of paper-clipped cards on canvas (one paragraph per line of admin text, then award name, category · year and announcement link), with arrows and a counter. It deals itself every 7s, pausing on hover or focus. **Exceptions to §10/§14:** this section keeps the auto-advance and the faint constellation backdrop; both stop under reduced motion.
 
@@ -142,7 +142,7 @@ The home page is told as **acts**, a story structure borrowed from editorial por
 
 **Testimonials** (`home/TestimonialsSection`, data in `lib/testimonials.ts`, the last section before contact): a white full-width band with section title + one line, then a fanned carousel (`home/testimonials/`): the active card in front, its neighbours tilted ~2° and faded behind it (hidden on phones), with dots, swipe and arrow keys, no auto-advance. Each card has a company label, stars, the quote, a hairline, then initials, name, role and an optional source link. **Exceptions (owner's reference):** quotes use the system serif (`--testimonial-quote-font`) and stars use `--testimonial-star`. While the list is empty the cards are clearly labelled "Open slot" invitations with a mail link and unfilled stars. Never invent or paraphrase a quote.
 
-**Design section** (`home/DesignShowcaseSection` + `home/DesignRow`, after the development work, below GitHub stats): centred one-line H2 with intro and an icon row (`home/DesignLinks`: linked circles for real profiles, then muted unlinked marks for Pinterest until its address is known and for the tools; never invent a profile URL), a "View all projects" pill centred under the last row (same style as "Show all" under the coding work), the rows (max 1120px, kept compact at the owner's request) under hairlines, after the teminiyi.com home rows, two equal columns from `lg`: the 16:9 cover, then, vertically centred, a mono "label · year" line, title, summary and an uppercase mono link stretched over the row. No label column on the left: the owner removed it twice. Only the header is centred; stacked below `lg`. This is the chosen layout: do not turn it into cards or a boxed grid. Pictures are the 16:9 cover slide of the Behance project: the case study `thumb` or `BEHANCE_FEATURES` cover; never stock imagery or iframes.
+**Design section** (`home/DesignShowcaseSection` + `home/DesignRow`, after the development work, below GitHub stats): centred one-line H2 with intro and an icon row (`home/DesignLinks`: linked circles for real profiles, then muted unlinked marks for Pinterest until its address is known and for the tools; never invent a profile URL), four rows, then a "Show all N projects" pill centred under the last row that expands the rest in place (same as under the coding work; no link out to `/projects`), the rows (max 1120px, kept compact at the owner's request) under hairlines, after the teminiyi.com home rows, two equal columns from `lg`: the 16:9 cover, then, vertically centred, a mono "label · year" line, title, summary and an uppercase mono link stretched over the row. No label column on the left: the owner removed it twice. Only the header is centred; stacked below `lg`. This is the chosen layout: do not turn it into cards or a boxed grid. Pictures are the 16:9 cover slide of the Behance project: the case study `thumb` or `BEHANCE_FEATURES` cover (projects known only from the profile grid use Behance's own grid cover, cropped to the frame); never stock imagery or iframes.
 
 **Card motion** (design rows, projects showcase, awards stack): content rises in once when seen, neighbours staggered. Design row hairlines never move; hover zooms the cover. The projects cover flow fans out from one pile, lifts on hover and its list rows follow in turn; the award stack deals itself in and opens a little on hover. Use `effects/useDealIn` for stack entrances; transform and opacity only, and reduced motion removes the movement.
 
@@ -163,6 +163,14 @@ The skill sections are followed by `home/GithubStats`: a server-rendered year of
 | `ProjectFolderStack` | Selected projects as CSS-`sticky` folders with tabs; counter shows the open folder. No ancestor may use `overflow: hidden` (use `overflow-x: clip`). |
 
 **Sound.** `src/lib/ui-sound.ts` synthesizes `tick` / `pop` / `page` / `chime` with WebAudio (no files). **Off by default**; `SoundToggle` (navbar + phone act pill) opts in and is remembered in `localStorage`. `UiSoundBridge` plays `pop` on clicks and `tick` on hover of `[data-sound-hover]`; `ActIndicator` plays `page` on act change. Never autoplay, never loop.
+
+## 7c. Admin (`/admin`)
+
+Same language as the public site: mono + one blue on warm canvas, Poppins, light only. Components are **BoardUI** (`components/base`); do not reintroduce shadcn primitives. `styles/admin.css` re-tints BoardUI's accent and canvas tokens; use those tokens (`text-text-primary`, `bg-accent-500`, `border-border-default`), never raw hex. Shell: `AdminSidebar` (grouped pill links, blue for the current page), a floating pill header with the save button, and `AdminSectionWorkspace` (mono eyebrow, large title). The overview is a numbered list, not a card grid.
+
+## 7d. Profile facts
+
+`lib/profile.ts` holds education, experience, certifications, open-source projects and FAQ, taken from public profiles. It feeds `about/ProfileRecord` (end of `/about`), JSON-LD, `llms.txt`, `llms-full.txt` and the assistant. Edit facts there only.
 
 ## 8. Components to reuse
 
@@ -186,7 +194,7 @@ One primary CTA per view. Labels say what happens ("View my work"), never "Click
 - Layout: popup below 1280px; from 1280px the panel docks full height on the right and the page (and navbar, via `.agent-offset`) makes room.
 - Conversation: starters adapt to the page (case study pages lead with that project); after each reply a "keep going" row offers up to four unasked questions (`agent/suggestions.ts`). Only suggest questions the site content can answer.
 - Always labeled as AI ("AI Assistant", "Can make mistakes"); speaks about Abin in third person; never commits to dates, salary, interviews.
-- Answers only from site knowledge (`src/lib/jarvis-knowledge.ts`, `jarvis-engine.ts`). No audio unless the visitor used voice.
+- Answers only from site knowledge (`src/lib/jarvis-knowledge.ts`, `jarvis-engine.ts`). No audio unless the visitor used voice. Speech starts on the first sentence. With `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` set, replies play in Abin's cloned voice (server-signed text only); otherwise a stock male voice. Errors (mic, reply, playback) show as one notice above the composer (`agent/AgentNotice`) with the action that fixes it.
 - Uses the indigo dark theme — the only dark surface on the public site.
 
 ## 10. Motion

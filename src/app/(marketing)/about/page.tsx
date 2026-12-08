@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import ScrapbookHero from "@/components/about/ScrapbookHero";
+import ProfileRecord from "@/components/about/ProfileRecord";
 import DeskBookSection from "@/components/about/DeskBookSection";
 import TelevisionSection from "@/components/about/TypewriterSection";
 import { getAboutContent } from "@/lib/site-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { createPageMetadata } from "@/seo/page-metadata";
-import { BreadcrumbSchema, ProfilePageSchema } from "@/seo/schema";
+import { PROFILE_FAQ } from "@/lib/profile";
+import { BreadcrumbSchema, FaqSchema, ProfilePageSchema } from "@/seo/schema";
 
 export const revalidate = 60;
 
@@ -22,7 +24,7 @@ export const metadata: Metadata = createPageMetadata({
     "React developer background",
     "Figma designer portfolio",
     "Next.js developer Kerala",
-    "Smart India Hackathon winner",
+    "Abin Varghese experience and certifications",
   ],
 });
 
@@ -37,6 +39,7 @@ export default async function AboutPage() {
     >
       <h1 className="sr-only">About Abin Varghese, front-end developer and UI/UX designer</h1>
       <ProfilePageSchema path="/about" />
+      <FaqSchema items={PROFILE_FAQ} />
       <BreadcrumbSchema items={[{ name: "Home", path: "/" }, { name: "About", path: "/about" }]} />
       <ScrapbookHero
         content={aboutContent}
@@ -61,6 +64,7 @@ export default async function AboutPage() {
       <div className="relative z-20 -mt-28">
         <TelevisionSection quote={siteCopy.aboutTypewriterQuote} />
       </div>
+      <ProfileRecord />
     </main>
   );
 }

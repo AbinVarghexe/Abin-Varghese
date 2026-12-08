@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, MotionConfig, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
@@ -502,16 +501,6 @@ export default function ShippedProjectsShowcase({
                 <ArrowUpRight className="h-4 w-4 text-[#0020d7]" strokeWidth={2.4} />
               </span>
             </button>
-
-            <Link
-              href="/projects"
-              className="btn-liquid-secondary group inline-flex items-center gap-2.5 rounded-full border-2 border-[#929292] bg-white py-1 pl-5 pr-1 font-['Poppins',sans-serif] text-sm font-medium text-slate-800"
-            >
-              <span>All work</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 transition-transform group-hover:rotate-45">
-                <ArrowUpRight className="h-4 w-4 text-slate-800" strokeWidth={2.2} />
-              </span>
-            </Link>
           </div>
         </div>
 
@@ -580,7 +569,7 @@ export default function ShippedProjectsShowcase({
           </div>
 
           {items.length > 6 ? (
-            <div className="flex justify-center pt-6">
+            <div className="flex justify-center pt-6" onMouseEnter={() => setHoveredListProject(null)}>
               <button
                 type="button"
                 onClick={() => setShowAllRows((prev) => !prev)}

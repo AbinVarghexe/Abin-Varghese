@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { splitAccentHeading } from "@/lib/accent-heading";
@@ -208,9 +207,6 @@ function Actions({ email, resumeUrl }: Pick<AboutMeProps, "email" | "resumeUrl">
             Open my résumé <ArrowUpRight aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </a>
         ) : null}
-        <Link href="/about" className={`${TEXT_LINK} group`}>
-          Read the full story <ArrowUpRight aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-        </Link>
       </div>
     </div>
   );

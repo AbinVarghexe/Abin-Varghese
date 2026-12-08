@@ -1,3 +1,4 @@
+import { CREDENTIALS } from "@/lib/profile";
 import { getAbsoluteUrl, siteUrl } from "@/seo/config";
 
 type JsonLdProps = {
@@ -72,6 +73,11 @@ export function PersonSchema({
     },
     knowsAbout,
     knowsLanguage,
+    hasCredential: CREDENTIALS.map((item) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: item.name,
+      recognizedBy: { "@type": "Organization", name: item.issuer },
+    })),
     email: `mailto:${email}`,
     telephone: phone,
     image: {

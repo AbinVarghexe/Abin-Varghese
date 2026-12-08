@@ -48,7 +48,7 @@ function LocalStatusBadge({ op }: { op: OperationState }) {
   if (op.status === "idle") return null;
 
   const config = {
-    loading: { icon: Loader2, color: "text-[#0020d7]", bg: "bg-[#0020d7]/5 border-[#0020d7]/10", animate: true },
+    loading: { icon: Loader2, color: "text-accent-500", bg: "bg-accent-500/5 border-accent-500/10", animate: true },
     success: { icon: CheckCircle2, color: "text-[#34c759]", bg: "bg-[#34c759]/5 border-[#34c759]/10", animate: false },
     error: { icon: XCircle, color: "text-[#ff3b30]", bg: "bg-[#ff3b30]/5 border-[#ff3b30]/10", animate: false },
   }[op.status];
@@ -59,7 +59,7 @@ function LocalStatusBadge({ op }: { op: OperationState }) {
     <motion.div
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`flex items-center gap-3 px-5 py-3 rounded-2xl border-2 ${config.bg} ${config.color} text-[13px] font-bold uppercase tracking-widest shadow-sm`}
+      className={`flex items-center gap-3 px-5 py-3 rounded-2xl border-2 ${config.bg} ${config.color} text-[13px] font-semibold uppercase tracking-widest shadow-sm`}
     >
       <Icon size={16} className={config.animate ? "animate-spin" : ""} strokeWidth={2.5} />
       <span>{op.message}</span>
@@ -196,12 +196,12 @@ export default function AdminJarvisPage() {
           { label: "Professional", value: stats?.bySource.linkedin_pdf ?? 0, icon: FileText, color: "#0077b5" },
           { label: "Manual Facts", value: (stats?.bySource.manual ?? 0) + (stats?.bySource.resume ?? 0), icon: PenLine, color: "#af52de" },
         ].map((stat) => (
-          <SectionPanel key={stat.label} className="flex flex-col items-center justify-center text-center p-8 bg-white border-2 border-[#e4e4e7] hover:border-[#0020d7]/30 transition-all duration-500">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[20px] bg-[#f7f4ef] border border-[#e4e4e7] shadow-inner" style={{ color: stat.color }}>
+          <SectionPanel key={stat.label} className="flex flex-col items-center justify-center text-center p-8 bg-white border-2 border-border-default hover:border-accent-500/30 transition-all duration-500">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-background-secondary-default border border-border-default shadow-inner" style={{ color: stat.color }}>
               <stat.icon size={28} strokeWidth={1.5} />
             </div>
-            <span className="text-3xl font-extrabold text-[#0b0b0c] tracking-tighter">{stat.value}</span>
-            <span className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#4a4a68]">{stat.label}</span>
+            <span className="text-3xl font-semibold text-text-primary tracking-tighter">{stat.value}</span>
+            <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-text-secondary">{stat.label}</span>
           </SectionPanel>
         ))}
       </div>
@@ -217,16 +217,16 @@ export default function AdminJarvisPage() {
             />
             
             <div className="flex flex-col gap-5">
-              <div className="flex items-center justify-between p-5 rounded-[22px] bg-[#f7f4ef] border-2 border-[#e4e4e7]">
+              <div className="flex items-center justify-between p-5 rounded-2xl bg-background-secondary-default border-2 border-border-default">
                 <div className="flex items-center gap-4">
                   <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center shadow-sm">
-                    <Github size={20} className="text-[#0b0b0c]" />
+                    <Github size={20} className="text-text-primary" />
                   </div>
-                  <span className="text-[14px] font-bold text-[#0b0b0c]">AbinVarghexe</span>
+                  <span className="text-[14px] font-semibold text-text-primary">AbinVarghexe</span>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#34c759]/10 text-[#34c759] border border-[#34c759]/20">
                   <div className="h-1.5 w-1.5 rounded-full bg-[#34c759] animate-pulse" />
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest">Linked</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-widest">Linked</span>
                 </div>
               </div>
 
@@ -244,7 +244,7 @@ export default function AdminJarvisPage() {
             </AnimatePresence>
           </SectionPanel>
 
-          <SectionPanel className="flex flex-col gap-8 bg-[#0b0b0c] text-white border-none shadow-2xl relative overflow-hidden">
+          <SectionPanel className="flex flex-col gap-8 bg-neutral-950 text-white border-none shadow-2xl relative overflow-hidden">
             <div className="relative z-10 space-y-8">
               <SectionTitle 
                 title="Memory Status" 
@@ -254,17 +254,17 @@ export default function AdminJarvisPage() {
               
               <div className="space-y-5">
                 <div className="flex items-center justify-between text-[14px]">
-                  <span className="text-[#4a4a68] font-bold uppercase tracking-widest">Last Sync</span>
-                  <span className="font-extrabold tracking-tight">{stats?.lastUpdated ? new Date(stats.lastUpdated).toLocaleTimeString() : "Never"}</span>
+                  <span className="text-text-secondary font-semibold uppercase tracking-widest">Last Sync</span>
+                  <span className="font-semibold tracking-tight">{stats?.lastUpdated ? new Date(stats.lastUpdated).toLocaleTimeString() : "Never"}</span>
                 </div>
                 <div className="flex items-center justify-between text-[14px]">
-                  <span className="text-[#4a4a68] font-bold uppercase tracking-widest">Vector Health</span>
-                  <span className="font-extrabold text-[#34c759] tracking-tight">99.8% Optimal</span>
+                  <span className="text-text-secondary font-semibold uppercase tracking-widest">Vector Health</span>
+                  <span className="font-semibold text-[#34c759] tracking-tight">99.8% Optimal</span>
                 </div>
                 <div className="pt-4">
                   <button 
                     onClick={() => void fetchStats()}
-                    className="flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-widest transition-all"
+                    className="flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold uppercase tracking-widest transition-all"
                   >
                     <RefreshCw size={12} className={statsLoading ? "animate-spin" : ""} />
                     Force Refresh
@@ -273,7 +273,7 @@ export default function AdminJarvisPage() {
               </div>
             </div>
             {/* Abstract background element */}
-            <div className="absolute -right-8 -bottom-8 h-32 w-32 bg-[#0020d7] rounded-full blur-[60px] opacity-20" />
+            <div className="absolute -right-8 -bottom-8 h-32 w-32 bg-accent-500 rounded-full blur-[60px] opacity-20" />
           </SectionPanel>
         </div>
 
@@ -292,10 +292,10 @@ export default function AdminJarvisPage() {
                   key={s}
                   type="button"
                   onClick={() => setManualSource(s)}
-                  className={`px-6 py-2.5 rounded-full text-[11px] font-extrabold uppercase tracking-[0.15em] transition-all active:scale-95 ${
+                  className={`px-6 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.16em] transition-all active:scale-95 ${
                     manualSource === s
-                      ? "bg-[#0b0b0c] text-white shadow-lg shadow-black/20"
-                      : "bg-[#f7f4ef] text-[#4a4a68] hover:bg-[#e4e4e7]"
+                      ? "bg-neutral-950 text-white shadow-lg shadow-black/20"
+                      : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover"
                   }`}
                 >
                   {s}
@@ -313,9 +313,9 @@ export default function AdminJarvisPage() {
             />
 
             <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#f7f4ef] border border-[#e4e4e7]">
+              <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-background-secondary-default border border-border-default">
                 <div className={`h-2 w-2 rounded-full ${manualText.length > 50 ? "bg-[#34c759]" : "bg-[#ff9500] animate-pulse"}`} />
-                <span className="text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-widest">{manualText.length} Chars</span>
+                <span className="text-[11px] font-semibold text-text-secondary uppercase tracking-widest">{manualText.length} Chars</span>
               </div>
               <ActionButton 
                 onClick={handleManualIngest}
@@ -337,7 +337,7 @@ export default function AdminJarvisPage() {
               icon={FileText}
             />
             
-            <div className="p-6 bg-amber-50 rounded-[22px] border-2 border-amber-100/50 flex items-start gap-4">
+            <div className="p-6 bg-amber-50 rounded-2xl border-2 border-amber-100/50 flex items-start gap-4">
               <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                 <AlertCircle size={20} className="text-amber-600" />
               </div>

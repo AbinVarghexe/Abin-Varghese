@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { signSpeech } from "@/lib/agent/cloned-voice";
 import { CANNED_REPLIES } from "@/lib/agent/guardrails";
 import { hasConfiguredAgentProvider } from "@/lib/agent/llm";
 import { clientKey, createRateLimiter } from "@/lib/agent/rate-limit";
@@ -62,7 +63,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
   try {
     const reply = await runAgent(parsed.data.messages);
-    return NextResponse.json(reply);
+    return NextResponse.json({ ...reply, speech: signSpeech(reply.text) });
   } catch (error) {
     console.error("[agent] chat failed:", error instanceof Error ? error.message : error);
     return errorResponse(502, "upstream_failed");

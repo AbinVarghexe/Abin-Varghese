@@ -7,7 +7,7 @@
 const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
 // meta/llama-3.3-70b-instruct was retired by NVIDIA on 2026-08-26 (HTTP 410).
 // Override with NVIDIA_NIM_CHAT_MODEL when this one is retired too.
-const NIM_CHAT_MODEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+const NIM_CHAT_MODEL = process.env.NVIDIA_NIM_CHAT_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
 // nvidia/nv-embedqa-e5-v5 was retired on 2026-08-25. This model returns 2048-dim vectors.
 const NIM_EMBED_MODEL = process.env.NVIDIA_NIM_EMBED_MODEL || "nvidia/nemotron-3.5-embed-1b";
 const CHAT_TIMEOUT_MS = 30_000;
@@ -114,6 +114,8 @@ export async function chatCompletion(
       max_tokens: options?.maxTokens ?? 350,
       temperature: options?.temperature ?? 0.65,
       stream: false,
+      // Reasoning adds seconds of silence and can use up the whole reply budget.
+      chat_template_kwargs: { enable_thinking: false },
     }),
     signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
   });

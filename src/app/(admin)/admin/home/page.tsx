@@ -307,12 +307,12 @@ export default function AdminHomePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-[#f7f4ef]/50 rounded-[33px] border-[5px] border-[#e4e4e7]">
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-background-secondary-default/50 rounded-3xl border-[5px] border-border-default">
         <div className="relative">
-          <div className="h-16 w-16 border-4 border-[#0020d7]/10 border-t-[#0020d7] rounded-full animate-spin" />
-          <Globe className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#0020d7]" size={24} />
+          <div className="h-16 w-16 border-4 border-accent-500/10 border-t-[#0020d7] rounded-full animate-spin" />
+          <Globe className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-accent-500" size={24} />
         </div>
-        <p className="text-[14px] font-extrabold text-[#0b0b0c] uppercase tracking-[0.25em]">Initialising Command Deck</p>
+        <p className="text-[14px] font-semibold text-text-primary uppercase tracking-[0.16em]">Initialising Command Deck</p>
       </div>
     );
   }
@@ -344,7 +344,7 @@ export default function AdminHomePage() {
                     <Field label="Primary CTA Label" value={hero.heroCtaPrimaryLabel} onChange={(v) => setHero({ ...hero, heroCtaPrimaryLabel: v })} icon={Zap} />
                   </div>
 
-                  <div className="pt-10 border-t-2 border-[#f7f4ef]">
+                  <div className="pt-10 border-t-2 border-separator-border">
                     <SectionTitle
                       title="Role Marquee"
                       copy="Comma-separated roles for the crossed scrolling ribbons below the hero."
@@ -362,11 +362,11 @@ export default function AdminHomePage() {
                     </div>
                   </div>
 
-                  <div className="pt-10 border-t-2 border-[#f7f4ef]">
+                  <div className="pt-10 border-t-2 border-separator-border">
                     <SectionTitle title="Social Nodes" copy="Direct links to external professional ecosystems." icon={Globe} />
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mt-10">
                       {(Object.keys(home.socialLinks) as Array<keyof HomeContent["socialLinks"]>).map((key) => (
-                        <div key={key} className="p-6 rounded-[28px] bg-white border-2 border-[#e4e4e7] hover:border-[#0020d7]/10 transition-all shadow-sm">
+                        <div key={key} className="p-6 rounded-2xl bg-white border-2 border-border-default hover:border-accent-500/10 transition-all shadow-sm">
                           <Field
                             label={key.charAt(0).toUpperCase() + key.slice(1)}
                             value={home.socialLinks[key]}
@@ -389,7 +389,7 @@ export default function AdminHomePage() {
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
                     {siteCopy.homeToolCategories.map((item, idx) => (
-                      <div key={item.id} className="p-4 rounded-[28px] bg-white border-2 border-[#e4e4e7]">
+                      <div key={item.id} className="p-4 rounded-2xl bg-white border-2 border-border-default">
                         <div className="grid grid-cols-1 gap-4">
                           <Field label="Domain Name" value={item.name} onChange={(v) => {
                             const next = [...siteCopy.homeToolCategories];
@@ -413,12 +413,12 @@ export default function AdminHomePage() {
                     <button 
                       type="button" 
                       onClick={() => updateSiteCopy("homeToolCategories", [...siteCopy.homeToolCategories, { id: uid("cat"), name: "New Domain", description: "" }])}
-                      className="flex flex-col items-center justify-center p-8 rounded-[28px] border-[3px] border-dashed border-[#e4e4e7] bg-white/50 hover:bg-white hover:border-[#0020d7]/30 transition-all gap-4 group"
+                      className="flex flex-col items-center justify-center p-8 rounded-2xl border-[3px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 transition-all gap-4 group"
                     >
-                      <div className="h-10 w-10 rounded-full bg-[#f7f4ef] flex items-center justify-center text-[#4a4a68] group-hover:bg-[#0020d7] group-hover:text-white transition-all">
+                      <div className="h-10 w-10 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all">
                         <Plus size={20} strokeWidth={3} />
                       </div>
-                      <span className="text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-widest group-hover:text-[#0b0b0c]">Add Domain</span>
+                      <span className="text-[11px] font-semibold text-text-secondary uppercase tracking-widest group-hover:text-text-primary">Add Domain</span>
                     </button>
                   </div>
 
@@ -435,15 +435,15 @@ export default function AdminHomePage() {
                 <SectionPanel className="flex flex-col gap-10 bg-white/50 backdrop-blur-sm">
                   <SectionTitle title="Featured Repository" copy="Select and order coding projects shown in the Selected Deployments showcase." icon={FolderKanban} />
 
-                  <div className="p-10 rounded-[40px] bg-[#f7f4ef] border-2 border-[#e4e4e7]">
-                    <h4 className="text-[15px] font-extrabold text-[#0b0b0c] mb-8 flex items-center gap-3">
-                      <ShieldCheck size={20} className="text-[#0020d7]" /> Selection Interface
+                  <div className="p-10 rounded-3xl bg-background-secondary-default border-2 border-border-default">
+                    <h4 className="text-[15px] font-semibold text-text-primary mb-8 flex items-center gap-3">
+                      <ShieldCheck size={20} className="text-accent-500" /> Selection Interface
                     </h4>
                                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {(() => {
                           const liveProjects = projects.filter(p => isLiveWebsiteUrl(p.liveUrl) && p.workspace !== "designing");
                           if (liveProjects.length === 0) {
-                            return <p className="col-span-full text-center text-[#4a4a68]">No live projects available.</p>;
+                            return <p className="col-span-full text-center text-text-secondary">No live projects available.</p>;
                           }
                           return liveProjects.map(p => {
                             const active = selectedProjects.includes(p.id);
@@ -451,29 +451,29 @@ export default function AdminHomePage() {
                               <button 
                                 key={p.id} 
                                 onClick={() => toggleProject(p.id)}
-                                className={`group/card rounded-[24px] border-2 text-left transition-all active:scale-[0.97] overflow-hidden ${
-                                  active ? "bg-white border-[#0020d7] shadow-2xl shadow-black/10 ring-4 ring-[#0020d7]/5" : "bg-white/50 border-[#e4e4e7] opacity-60 hover:opacity-100 hover:border-[#0020d7]/20"
+                                className={`group/card rounded-2xl border-2 text-left transition-all active:scale-[0.97] overflow-hidden ${
+                                  active ? "bg-white border-accent-500 shadow-2xl shadow-black/10 ring-4 ring-accent-500/5" : "bg-white/50 border-border-default opacity-60 hover:opacity-100 hover:border-accent-500/20"
                                 }`}
                               >
                                 {p.imageUrl ? (
-                                  <div className="aspect-video w-full bg-[#f7f4ef] overflow-hidden relative">
+                                  <div className="aspect-video w-full bg-background-secondary-default overflow-hidden relative">
                                     <img src={p.imageUrl} alt={p.title} className="w-full h-full object-cover transition-transform duration-500 group-hover/card:scale-105" />
                                     {active && (
-                                      <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-[#0020d7] flex items-center justify-center shadow-lg">
+                                      <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-accent-500 flex items-center justify-center shadow-lg">
                                         <ShieldCheck size={12} className="text-white" />
                                       </div>
                                     )}
                                   </div>
                                 ) : (
-                                  <div className="aspect-video w-full bg-[#f7f4ef] flex items-center justify-center">
-                                    <ImageIcon size={28} className="text-[#4a4a68] opacity-20" />
+                                  <div className="aspect-video w-full bg-background-secondary-default flex items-center justify-center">
+                                    <ImageIcon size={28} className="text-text-secondary opacity-20" />
                                   </div>
                                 )}
                                 <div className="p-4 space-y-2">
-                                  <p className="text-[14px] font-extrabold truncate tracking-tight">{p.title}</p>
-                                  <p className="text-[11px] text-[#4a4a68] uppercase font-extrabold tracking-widest">{p.category || "General"}</p>
+                                  <p className="text-[14px] font-semibold truncate tracking-tight">{p.title}</p>
+                                  <p className="text-[11px] text-text-secondary uppercase font-semibold tracking-widest">{p.category || "General"}</p>
                                   {p.liveUrl && (
-                                    <p className="text-[10px] text-[#0020d7] truncate flex items-center gap-1 font-semibold opacity-70">
+                                    <p className="text-[11px] text-accent-500 truncate flex items-center gap-1 font-semibold opacity-70">
                                       <Globe size={10} strokeWidth={2.5} />
                                       {p.liveUrl.replace(/^https?:\/\//, "")}
                                     </p>
@@ -487,15 +487,15 @@ export default function AdminHomePage() {
                   </div>
 
                   <div className="space-y-4">
-                    <p className="text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-[0.25em] px-2">Active Sequencing</p>
+                    <p className="text-[11px] font-semibold text-text-secondary uppercase tracking-[0.16em] px-2">Active Sequencing</p>
                     <div className="space-y-3">
                       {selectedProjects.map((id, idx) => {
                         const p = projects.find(x => x.id === id);
                         return (
-                          <div key={id} className="flex items-center justify-between p-5 rounded-[24px] bg-white border-2 border-[#e4e4e7] group hover:border-[#0020d7]/30 transition-all">
+                          <div key={id} className="flex items-center justify-between p-5 rounded-2xl bg-white border-2 border-border-default group hover:border-accent-500/30 transition-all">
                             <div className="flex items-center gap-5">
-                              <div className="h-10 w-10 rounded-[14px] bg-[#f7f4ef] border border-[#e4e4e7] flex items-center justify-center text-[14px] font-extrabold text-[#0b0b0c]">{idx + 1}</div>
-                              <p className="text-[14px] font-extrabold tracking-tight">{p?.title || id}</p>
+                              <div className="h-10 w-10 rounded-2xl bg-background-secondary-default border border-border-default flex items-center justify-center text-[14px] font-semibold text-text-primary">{idx + 1}</div>
+                              <p className="text-[14px] font-semibold tracking-tight">{p?.title || id}</p>
                             </div>
                             <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
                               <TinyButton onClick={() => moveSelectedProject(id, -1)}><ArrowUp size={14} strokeWidth={2.5} /></TinyButton>
@@ -519,9 +519,9 @@ export default function AdminHomePage() {
                     onAdd={() => setHome({ ...home, scrollingLogos: [...home.scrollingLogos, ""] })}
                     onRemove={(idx) => setHome({ ...home, scrollingLogos: home.scrollingLogos.filter((_, i) => i !== idx) })}
                     renderItem={(logo, idx) => (
-                      <div className="flex items-center gap-8 p-4 rounded-[28px] bg-[#f7f4ef]/50 border-2 border-transparent hover:border-[#0020d7]/20 transition-all">
-                        <div className="h-24 w-24 rounded-[22px] bg-white flex items-center justify-center border-2 border-[#e4e4e7] overflow-hidden p-4 shadow-sm ring-4 ring-transparent hover:ring-[#0020d7]/5 transition-all shrink-0">
-                          {logo ? <img src={logo} className="w-full h-full object-contain" /> : <ImageIcon className="text-[#4a4a68] opacity-30" size={32} />}
+                      <div className="flex items-center gap-8 p-4 rounded-2xl bg-background-secondary-default/50 border-2 border-transparent hover:border-accent-500/20 transition-all">
+                        <div className="h-24 w-24 rounded-2xl bg-white flex items-center justify-center border-2 border-border-default overflow-hidden p-4 shadow-sm ring-4 ring-transparent hover:ring-accent-500/5 transition-all shrink-0">
+                          {logo ? <img src={logo} className="w-full h-full object-contain" /> : <ImageIcon className="text-text-secondary opacity-30" size={32} />}
                         </div>
                         <div className="flex-1 space-y-4">
                           <Field label="Logo URI" value={logo} onChange={(v) => {
@@ -545,7 +545,7 @@ export default function AdminHomePage() {
                             />
                             <button 
                               onClick={() => document.getElementById(`brand-upload-${idx}`)?.click()}
-                              className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#e4e4e7] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#0b0b0c] hover:text-white transition-all active:scale-95 shadow-sm"
+                              className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
                             >
                               <Upload size={12} strokeWidth={2.5} />
                               Replace Asset
@@ -576,11 +576,11 @@ export default function AdminHomePage() {
                   renderItem={(achievement) => (
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
                       <div className="md:col-span-5 space-y-6">
-                        <div className="aspect-video rounded-[33px] bg-[#f7f4ef] border-4 border-[#e4e4e7] flex items-center justify-center overflow-hidden relative group shadow-inner">
+                        <div className="aspect-video rounded-3xl bg-background-secondary-default border-4 border-border-default flex items-center justify-center overflow-hidden relative group shadow-inner">
                           {achievement.imageUrl ? (
                             <img src={achievement.imageUrl} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                           ) : (
-                            <ImageIcon size={48} className="text-[#4a4a68] opacity-20" />
+                            <ImageIcon size={48} className="text-text-secondary opacity-20" />
                           )}
                           <input 
                             type="file" 
@@ -611,14 +611,14 @@ export default function AdminHomePage() {
                           <Field label="Evidence Link" value={achievement.externalLink} onChange={(v) => updateAchievement(achievement.localId, { externalLink: v })} icon={ExternalLink} />
                         </div>
                         
-                        <div className="flex items-center gap-4 p-6 rounded-[28px] bg-[#f7f4ef]/50 border-2 border-[#e4e4e7] shadow-sm">
+                        <div className="flex items-center gap-4 p-6 rounded-2xl bg-background-secondary-default/50 border-2 border-border-default shadow-sm">
                            <input 
                              type="checkbox" 
                              checked={achievement.featured} 
                              onChange={(e) => updateAchievement(achievement.localId, { featured: e.target.checked })}
-                             className="h-6 w-6 rounded-lg border-2 border-[#e4e4e7] text-[#0020d7] focus:ring-[#0020d7]/20"
+                             className="h-6 w-6 rounded-lg border-2 border-border-default text-accent-500 focus:ring-accent-500/20"
                            />
-                           <span className="text-[14px] font-extrabold text-[#0b0b0c] uppercase tracking-widest opacity-80">Feature in High-Priority Highlights</span>
+                           <span className="text-[14px] font-semibold text-text-primary uppercase tracking-widest opacity-80">Feature in High-Priority Highlights</span>
                         </div>
 
                         <TextareaField label="Narrative Context" value={achievement.description} onChange={(v) => updateAchievement(achievement.localId, { description: v })} rows={3} icon={AlignLeft} />
@@ -649,7 +649,7 @@ function HomeAdminTabs({
   onChange: (tab: HomeAdminTab) => void;
 }) {
   return (
-    <div className="rounded-[40px] border border-black/5 bg-white p-1.5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] sticky top-28 z-20 mx-auto max-w-[1400px] mb-12">
+    <div className="rounded-3xl border border-black/5 bg-white p-1.5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] sticky top-28 z-20 mx-auto max-w-[1400px] mb-12">
       <div className="flex items-center overflow-x-auto scrollbar-hide no-scrollbar gap-1 p-1">
         {homeAdminTabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -659,27 +659,27 @@ function HomeAdminTabs({
               key={tab.id}
               type="button"
               onClick={() => onChange(tab.id)}
-              className={`flex items-center gap-4 rounded-[32px] px-6 py-4 text-left transition-all relative group whitespace-nowrap ${
+              className={`flex items-center gap-4 rounded-3xl px-6 py-4 text-left transition-all relative group whitespace-nowrap ${
                 active
-                  ? "bg-[#0020d7]/[0.03] ring-1 ring-[#0020d7]/20 shadow-sm"
-                  : "bg-transparent text-[#86868b] hover:bg-black/[0.02]"
+                  ? "bg-accent-500/[0.03] ring-1 ring-accent-500/20 shadow-sm"
+                  : "bg-transparent text-text-tertiary hover:bg-black/[0.02]"
               }`}
             >
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all ${
                 active 
-                  ? "bg-[#0020d7] text-white shadow-lg shadow-[#0020d7]/20" 
-                  : "bg-[#f5f5f7] text-[#86868b] group-hover:bg-[#e4e4e7]"
+                  ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" 
+                  : "bg-background-secondary-default text-text-tertiary group-hover:bg-background-secondary-hover"
               }`}>
                 <Icon size={18} strokeWidth={active ? 2.5 : 2} />
               </div>
               <div className="flex flex-col">
-                <span className={`text-[13px] font-extrabold tracking-tight transition-colors ${
-                  active ? "text-[#0020d7]" : "text-[#1d1d1f]"
+                <span className={`text-[13px] font-semibold tracking-tight transition-colors ${
+                  active ? "text-accent-500" : "text-text-primary"
                 }`}>
                   {tab.label}
                 </span>
-                <span className={`text-[10px] font-medium transition-colors ${
-                  active ? "text-[#0020d7]/60" : "text-[#86868b]"
+                <span className={`text-[11px] font-medium transition-colors ${
+                  active ? "text-accent-500/60" : "text-text-tertiary"
                 }`}>
                   {tab.description}
                 </span>
@@ -687,7 +687,7 @@ function HomeAdminTabs({
               {active && (
                 <motion.div
                   layoutId="activeTabPill"
-                  className="absolute inset-0 border-2 border-[#0020d7] rounded-[32px] pointer-events-none"
+                  className="absolute inset-0 border-2 border-accent-500 rounded-3xl pointer-events-none"
                   initial={false}
                   transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                 />
@@ -740,15 +740,15 @@ function ToolboxToolsEditor({
   }
 
   return (
-    <div className="mt-10 rounded-[40px] border-2 border-[#e4e4e7] bg-[#f7f4ef]/40 p-10">
+    <div className="mt-10 rounded-3xl border-2 border-border-default bg-background-secondary-default/40 p-10">
       <div className="flex flex-wrap items-center justify-between gap-6 mb-8">
         <div>
-          <h4 className="text-[18px] font-extrabold text-[#0b0b0c] tracking-tight">System Toolbox</h4>
-          <p className="mt-1.5 text-[14px] text-[#4a4a68] font-medium leading-relaxed">Preview icons, assign categories, and manage redirection protocols.</p>
+          <h4 className="text-[18px] font-semibold text-text-primary tracking-tight">System Toolbox</h4>
+          <p className="mt-1.5 text-[14px] text-text-secondary font-medium leading-relaxed">Preview icons, assign categories, and manage redirection protocols.</p>
         </div>
         <button 
           onClick={() => addTool(activeCategory === "all" ? undefined : activeCategory)}
-          className="flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#0020d7] text-white text-[11px] font-extrabold uppercase tracking-widest hover:bg-[#0020d7]/90 transition-all active:scale-95 shadow-xl shadow-[#0020d7]/20"
+          className="flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-accent-500 text-white text-[11px] font-semibold uppercase tracking-widest hover:bg-accent-500/90 transition-all active:scale-95 shadow-xl shadow-accent-500/20"
         >
           <Plus size={14} strokeWidth={3} />
           Add Tool
@@ -759,7 +759,7 @@ function ToolboxToolsEditor({
         <button
           type="button"
           onClick={() => setActiveCategory("all")}
-          className={`rounded-full px-6 py-2 text-[11px] font-extrabold uppercase tracking-widest transition-all ${activeCategory === "all" ? "bg-[#0b0b0c] text-white shadow-xl shadow-black/20" : "bg-white border-2 border-[#e4e4e7] text-[#4a4a68] hover:bg-[#e4e4e7]"}`}
+          className={`rounded-full px-6 py-2 text-[11px] font-semibold uppercase tracking-widest transition-all ${activeCategory === "all" ? "bg-neutral-950 text-white shadow-xl shadow-black/20" : "bg-white border-2 border-border-default text-text-secondary hover:bg-background-secondary-hover"}`}
         >
           All <span className="ml-2 opacity-40">{tools.length}</span>
         </button>
@@ -770,7 +770,7 @@ function ToolboxToolsEditor({
               key={category.id}
               type="button"
               onClick={() => setActiveCategory(category.id)}
-              className={`rounded-full px-6 py-2 text-[11px] font-extrabold uppercase tracking-widest transition-all ${activeCategory === category.id ? "bg-[#0b0b0c] text-white shadow-xl shadow-black/20" : "bg-white border-2 border-[#e4e4e7] text-[#4a4a68] hover:bg-[#e4e4e7]"}`}
+              className={`rounded-full px-6 py-2 text-[11px] font-semibold uppercase tracking-widest transition-all ${activeCategory === category.id ? "bg-neutral-950 text-white shadow-xl shadow-black/20" : "bg-white border-2 border-border-default text-text-secondary hover:bg-background-secondary-hover"}`}
             >
               {category.name} <span className="ml-2 opacity-40">{count}</span>
             </button>
@@ -780,13 +780,13 @@ function ToolboxToolsEditor({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {visibleTools.map((tool) => (
-          <div key={tool.id} className="rounded-[33px] border-2 border-[#e4e4e7] bg-white p-8 shadow-sm hover:shadow-2xl hover:border-[#0020d7]/20 transition-all group relative overflow-hidden">
+          <div key={tool.id} className="rounded-3xl border-2 border-border-default bg-white p-8 shadow-sm hover:shadow-2xl hover:border-accent-500/20 transition-all group relative overflow-hidden">
             <div className="flex items-start gap-6 relative z-10">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[24px] bg-[#f7f4ef] border border-[#e4e4e7] p-4 shadow-inner ring-4 ring-transparent group-hover:ring-[#0020d7]/5 transition-all">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-background-secondary-default border border-border-default p-4 shadow-inner ring-4 ring-transparent group-hover:ring-accent-500/5 transition-all">
                 {tool.icon ? (
                   <img src={tool.icon} alt="" className="h-full w-full object-contain" />
                 ) : (
-                  <ImageIcon className="size-10 text-[#4a4a68] opacity-20" />
+                  <ImageIcon className="size-10 text-text-secondary opacity-20" />
                 )}
               </div>
 
@@ -796,12 +796,12 @@ function ToolboxToolsEditor({
                     value={tool.name}
                     onChange={(event) => updateTool(tool.id, { name: event.target.value })}
                     placeholder="Tool name"
-                    className="min-w-[160px] flex-1 border-0 border-b-2 border-[#f7f4ef] bg-transparent px-0 py-1 text-[18px] font-extrabold text-[#0b0b0c] outline-none focus:border-[#0020d7] transition-all"
+                    className="min-w-[160px] flex-1 border-0 border-b-2 border-separator-border bg-transparent px-0 py-1 text-[18px] font-semibold text-text-primary outline-none focus:border-accent-500 transition-all"
                   />
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setExpandedToolId(expandedToolId === tool.id ? null : tool.id)}
-                      className={`px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest transition-all ${expandedToolId === tool.id ? "bg-[#0020d7] text-white shadow-lg shadow-[#0020d7]/20" : "bg-[#f7f4ef] text-[#4a4a68] hover:bg-[#e4e4e7]"}`}
+                      className={`px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all ${expandedToolId === tool.id ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover"}`}
                     >
                       {expandedToolId === tool.id ? "Done" : "Details"}
                     </button>
@@ -810,18 +810,18 @@ function ToolboxToolsEditor({
 
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#4a4a68] opacity-60 ml-1">Classification</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-text-secondary opacity-60 ml-1">Classification</p>
                     <select 
                       value={tool.category} 
                       onChange={(e) => updateTool(tool.id, { category: e.target.value })}
-                      className="w-full bg-[#f7f4ef] border-2 border-[#e4e4e7] rounded-full px-5 py-2 text-[12px] font-bold text-[#0b0b0c] outline-none focus:border-[#0020d7] appearance-none"
+                      className="w-full bg-background-secondary-default border-2 border-border-default rounded-full px-5 py-2 text-[12px] font-semibold text-text-primary outline-none focus:border-accent-500 appearance-none"
                     >
                       {categoryOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                     </select>
                   </div>
                   <label className="flex items-end">
                     <span className="sr-only">Upload icon</span>
-                    <span className="inline-flex cursor-pointer items-center rounded-full border-2 border-[#e4e4e7] bg-white px-5 py-2 text-[10px] font-extrabold uppercase tracking-widest text-[#4a4a68] hover:bg-[#0b0b0c] hover:text-white transition-all shadow-sm">
+                    <span className="inline-flex cursor-pointer items-center rounded-full border-2 border-border-default bg-white px-5 py-2 text-[11px] font-semibold uppercase tracking-widest text-text-secondary hover:bg-neutral-950 hover:text-white transition-all shadow-sm">
                       <Upload className="mr-2 size-3.5" strokeWidth={2.5} />
                       Asset Upload
                       <input
@@ -840,8 +840,8 @@ function ToolboxToolsEditor({
               </div>
             </div>
 
-            <div className="mt-6 pt-6 border-t-2 border-[#f7f4ef]">
-              <p className="mb-3 text-[10px] font-extrabold uppercase tracking-widest text-[#4a4a68] opacity-60 ml-1">Icon Intelligence</p>
+            <div className="mt-6 pt-6 border-t-2 border-separator-border">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-text-secondary opacity-60 ml-1">Icon Intelligence</p>
               <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide">
                 {toolIconPresets.map((preset) => (
                   <button
@@ -849,7 +849,7 @@ function ToolboxToolsEditor({
                     type="button"
                     title={preset.name}
                     onClick={() => updateTool(tool.id, { icon: preset.icon })}
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] border-2 bg-white p-2.5 transition-all active:scale-90 ${tool.icon === preset.icon ? "border-[#0020d7] bg-[#0020d7]/5 shadow-xl shadow-[#0020d7]/10" : "border-[#f7f4ef] hover:border-[#0020d7]/20"}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 bg-white p-2.5 transition-all active:scale-90 ${tool.icon === preset.icon ? "border-accent-500 bg-accent-500/5 shadow-xl shadow-accent-500/10" : "border-separator-border hover:border-accent-500/20"}`}
                   >
                     <img src={preset.icon} alt={preset.name} className="h-full w-full object-contain" />
                   </button>
@@ -861,7 +861,7 @@ function ToolboxToolsEditor({
               <motion.div 
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
-                className="mt-6 grid grid-cols-1 gap-6 rounded-[24px] bg-[#f7f4ef]/50 p-6 border-2 border-[#e4e4e7]"
+                className="mt-6 grid grid-cols-1 gap-6 rounded-2xl bg-background-secondary-default/50 p-6 border-2 border-border-default"
               >
                 <Field label="Custom icon URL" value={tool.icon} onChange={(value) => updateTool(tool.id, { icon: value })} />
                 <Field label="Redirect URL" value={tool.url || ""} onChange={(value) => updateTool(tool.id, { url: value })} />
@@ -871,11 +871,11 @@ function ToolboxToolsEditor({
 
             <div className="mt-6 flex justify-between items-center">
               <div className="flex items-center gap-2">
-                {tool.url && <div className="px-3 py-1 rounded-full bg-[#34c759]/10 text-[#34c759] text-[9px] font-extrabold uppercase tracking-widest border border-[#34c759]/20">Linked</div>}
+                {tool.url && <div className="px-3 py-1 rounded-full bg-[#34c759]/10 text-[#34c759] text-[11px] font-semibold uppercase tracking-widest border border-[#34c759]/20">Linked</div>}
               </div>
               <button 
                 type="button" 
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[#ff3b30] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#ff3b30]/10 transition-all" 
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[#ff3b30] text-[11px] font-semibold uppercase tracking-widest hover:bg-[#ff3b30]/10 transition-all" 
                 onClick={() => removeTool(tool.id)}
               >
                 <Trash2 size={12} strokeWidth={2.5} />
@@ -884,19 +884,19 @@ function ToolboxToolsEditor({
             </div>
             
             {/* Hover decoration */}
-            <div className="absolute -top-10 -right-10 h-24 w-24 bg-[#0020d7] rounded-full blur-[60px] opacity-0 group-hover:opacity-[0.03] transition-opacity" />
+            <div className="absolute -top-10 -right-10 h-24 w-24 bg-accent-500 rounded-full blur-[60px] opacity-0 group-hover:opacity-[0.03] transition-opacity" />
           </div>
         ))}
         {visibleTools.length === 0 ? (
-          <div className="lg:col-span-2 rounded-[33px] border-4 border-dashed border-[#e4e4e7] bg-white p-16 text-center">
-            <div className="h-20 w-20 rounded-[28px] bg-[#f7f4ef] flex items-center justify-center mx-auto mb-6">
-              <Package className="size-10 text-[#4a4a68] opacity-30" />
+          <div className="lg:col-span-2 rounded-3xl border-4 border-dashed border-border-default bg-white p-16 text-center">
+            <div className="h-20 w-20 rounded-2xl bg-background-secondary-default flex items-center justify-center mx-auto mb-6">
+              <Package className="size-10 text-text-secondary opacity-30" />
             </div>
-            <p className="text-[16px] font-extrabold text-[#0b0b0c] tracking-tight">Empty Classification Repository</p>
-            <p className="text-[13px] text-[#4a4a68] mt-2 mb-8 font-medium">Add tools to populate this system module.</p>
+            <p className="text-[16px] font-semibold text-text-primary tracking-tight">Empty Classification Repository</p>
+            <p className="text-[13px] text-text-secondary mt-2 mb-8 font-medium">Add tools to populate this system module.</p>
             <button 
               onClick={() => addTool(activeCategory === "all" ? undefined : activeCategory)}
-              className="px-8 py-3 rounded-full bg-[#0b0b0c] text-white text-[11px] font-extrabold uppercase tracking-widest hover:bg-[#0020d7] transition-all shadow-xl shadow-black/20"
+              className="px-8 py-3 rounded-full bg-neutral-950 text-white text-[11px] font-semibold uppercase tracking-widest hover:bg-accent-500 transition-all shadow-xl shadow-black/20"
             >
               Add First Tool
             </button>
