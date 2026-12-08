@@ -5,13 +5,14 @@ import {
   RiToolsLine,
   RiUserSmileLine,
   RiFolderLine,
+  RiLinkedinBoxLine,
   RiMailLine,
   RiSparklingLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { PAGE_SECTIONS } from "./sections";
 
-export type AdminView = "section" | "messages" | "projects" | "bookings" | "assistant" | "backup";
+export type AdminView = "section" | "messages" | "projects" | "bookings" | "assistant" | "backup" | "linkedin";
 
 export interface AdminPage {
   /** URL part after the tab. The first page of a tab lives at the tab's own address. */
@@ -67,7 +68,7 @@ export const ADMIN_TABS: readonly AdminTab[] = [
     id: "about",
     label: "About",
     icon: RiUserSmileLine,
-    pages: [section("about-me"), section("statement"), section("achievements"), section("testimonials")],
+    pages: [section("about-me"), section("statement"), section("achievements"), section("testimonials"), { slug: "linkedin", label: "LinkedIn import", description: "Bring in new experience and achievements.", icon: RiLinkedinBoxLine, view: "linkedin" }],
   },
   {
     id: "contact",

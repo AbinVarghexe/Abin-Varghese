@@ -245,6 +245,7 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     homeContactHeading: normalizeString(target.homeContactHeading, siteCopyDefaults.homeContactHeading),
     homeContactIntro: normalizeString(target.homeContactIntro, siteCopyDefaults.homeContactIntro),
     aboutHighlights: normalizeRows(target.aboutHighlights, ["label", "title", "copy"], "title", siteCopyDefaults.aboutHighlights),
+    aboutMeIntro: normalizeString(target.aboutMeIntro, siteCopyDefaults.aboutMeIntro),
     testimonials: normalizeRows(target.testimonials, ["quote", "name", "role", "company", "link"], "quote", siteCopyDefaults.testimonials),
     aboutTypewriterQuote: normalizeString(
       target.aboutTypewriterQuote,

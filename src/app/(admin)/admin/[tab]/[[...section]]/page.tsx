@@ -7,11 +7,12 @@ import { ADMIN_TABS, pageHref, type AdminPage } from "@/components/admin/tabs";
 import Assistant from "@/components/admin/views/Assistant";
 import Backup from "@/components/admin/views/Backup";
 import Bookings from "@/components/admin/views/Bookings";
+import LinkedInImport from "@/components/admin/views/LinkedInImport";
 import Messages from "@/components/admin/views/Messages";
 import ProjectsManager from "@/components/admin/views/ProjectsManager";
 import { cx } from "@/utils/cx";
 
-const VIEWS = { messages: Messages, projects: ProjectsManager, bookings: Bookings, assistant: Assistant, backup: Backup };
+const VIEWS = { messages: Messages, projects: ProjectsManager, bookings: Bookings, assistant: Assistant, backup: Backup, linkedin: LinkedInImport };
 
 function PageView({ page }: { page: AdminPage }) {
   if (page.view === "section") return <SectionEditor id={page.sectionId ?? ""} />;

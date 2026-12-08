@@ -138,7 +138,7 @@ The home page is told as **acts**, a story structure borrowed from editorial por
 | 05 What I do | `ServicesSection` | `--story-act-canvas` |
 | 06 Receipts | `ActOpener` + `ReviewsSection` | `--story-act-night` |
 
-**About Me** (`home/AboutMe`, `#about-me`) comes after the work; home order is toolbox, coding projects, GitHub stats, design, About Me, awards, testimonials, contact. About Me: round black-and-white photo of the owner (`/characters/abin-photo-384.webp`, not the cartoon) + mono caption, H2 with one accent word, two short bio paragraphs, a dated experience list (ongoing first, then newest) on a left date rail, and one primary CTA (email) with a résumé text link. Server-rendered, no motion; copy comes from admin site content. It does not repeat the toolbox, projects or reviews. Roles at the same organization are one timeline row: the organization name with the overall dates, then each role on a connected line (as LinkedIn groups them); matching is by organization name.
+**About Me** (`home/AboutMe`, `#about-me`) comes after the work; home order is toolbox, coding projects, GitHub stats, design, About Me, awards, testimonials, contact. About Me: round black-and-white photo of the owner (`/characters/abin-photo-384.webp`, not the cartoon) + mono caption beside the H2 with one accent word, then the bio paragraphs full width underneath, a dated experience list (ongoing first, then newest) on a left date rail, and one primary CTA (email) with a résumé text link. Server-rendered, no motion; copy comes from admin site content. It does not repeat the toolbox, projects or reviews. Roles at the same organization are one timeline row: the organization name with the overall dates, then each role on a connected line (as LinkedIn groups them); matching is by organization name.
 
 **Awards** (`home/ReviewsSection` + `home/awards/`, after About Me): H2 + intro, then a centred stack of paper-clipped cards on canvas (one paragraph per line of admin text, then award name, category · year and announcement link), with arrows and a counter. It deals itself every 7s, pausing on hover or focus. **Exceptions to §10/§14:** this section keeps the auto-advance and the faint constellation backdrop; both stop under reduced motion.
 
@@ -176,6 +176,10 @@ Follows the layout of BoardUI's account settings template, built with the free c
 - Page: one centred 44rem column holding the tab name, the sub-tabs (a segmented control with icons, active item on a white pill, hidden when there is only one page) and the content.
 - Content: `SettingsGroup` (title and sentence above a soft card) holding `SettingsRow`s (label left, 18rem control right; stacked on phones). Every screen uses these two; do not add card grids or other panel styles.
 - Tool icons under Skills can be picked from skillicons.dev (`admin/SkillIconPicker`). Section screenshots live in `public/section-previews`.
+
+**LinkedIn import** (About tab): upload the profile PDF or paste text, review the suggestions with a switch per item, then add them. Nothing is saved before that button, and wording already on the site is never replaced.
+
+**404** (`app/not-found.tsx`): the hero's sky, islands and head avatar, `SECTION_TITLE` with one accent word, one line of text, and the two hero-style pills (home, projects). It moves: islands and butterflies drift, the head looks around and the words rise in; all of it stops under reduced motion.
 
 ## 7d. Profile facts
 

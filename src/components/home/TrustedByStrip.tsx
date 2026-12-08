@@ -84,12 +84,13 @@ export default function TrustedByStrip({ logos = [], heading }: { logos?: string
         <GridCrosshair className="-bottom-1.5 -left-1.5" />
         <GridCrosshair className="-bottom-1.5 -right-1.5" />
 
-        <ul className="grid grid-cols-2 border-l border-t border-black/10 sm:grid-cols-4">
+        {/* Cells stretch to fill each row, so any number of logos leaves no gap. */}
+        <ul className="flex flex-wrap border-l border-t border-black/10">
           {hasCustomLogos
             ? validLogos.map((logo, index) => (
                 <li
                   key={`${index}-${logo}`}
-                  className="group relative flex h-28 items-center justify-center border-b border-r border-black/10 bg-white px-5 transition-colors duration-200 hover:bg-neutral-50/70 md:h-40 md:px-6"
+                  className="group relative flex grow basis-1/2 sm:basis-1/4 h-28 items-center justify-center border-b border-r border-black/10 bg-white px-5 transition-colors duration-200 hover:bg-neutral-50/70 md:h-40 md:px-6"
                 >
                   <div className="relative h-12 w-full max-w-[160px] md:h-16 md:max-w-[200px]">
                     <Image
@@ -108,7 +109,7 @@ export default function TrustedByStrip({ logos = [], heading }: { logos?: string
                 <li
                   key={`demo-logo-${index}`}
                   aria-label={`DemoBrand partner ${index + 1}`}
-                  className="group relative flex h-28 items-center justify-center border-b border-r border-black/10 bg-white px-5 text-neutral-700 transition-colors duration-200 hover:bg-neutral-50/80 hover:text-neutral-950 sm:px-6 md:h-40"
+                  className="group relative flex grow basis-1/2 sm:basis-1/4 h-28 items-center justify-center border-b border-r border-black/10 bg-white px-5 text-neutral-700 transition-colors duration-200 hover:bg-neutral-50/80 hover:text-neutral-950 sm:px-6 md:h-40"
                 >
                   <div className="flex w-full items-center justify-center opacity-75 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100">
                     <SingleDemoLogo />

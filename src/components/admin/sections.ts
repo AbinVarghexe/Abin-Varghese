@@ -107,8 +107,8 @@ export const PAGE_SECTIONS: readonly PageSection[] = [
     fields: [
       { source: "copy", key: "aboutHeading", label: "Heading", hint: "Put words in [brackets] to colour them blue." },
       { source: "copy", key: "aboutHighlights", label: "Three highlights", kind: "list", addLabel: "Add highlight", columns: [{ key: "label", label: "Small label" }, { key: "title", label: "Title" }, { key: "copy", label: "Text", kind: "textarea" }] },
-      { source: "copy", key: "homeAboutBody", label: "First paragraph", kind: "textarea" },
-      { source: "copy", key: "aboutIntroBody", label: "Longer introduction", kind: "textarea", hint: "Its last paragraph is shown as the second paragraph on your page." },
+      { source: "copy", key: "aboutMeIntro", label: "About you", kind: "textarea", hint: "Leave a blank line between paragraphs." },
+      { source: "copy", key: "aboutIntroBody", label: "Longer introduction", kind: "textarea", hint: "Used on the separate About page." },
       { source: "copy", key: "aboutTimelineEntries", label: "Experience and education", kind: "list", addLabel: "Add entry", columns: [{ key: "role", label: "Role or course" }, { key: "organization", label: "Company or college" }, { key: "duration", label: "Dates" }, { key: "category", label: "Type", kind: "select" }, { key: "copy", label: "Description", kind: "textarea" }] },
     ],
   },
