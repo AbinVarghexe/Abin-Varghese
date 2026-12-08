@@ -1,5 +1,6 @@
 "use client";
 
+import { RESUME_URL } from "@/lib/resume-link";
 import Image from "next/image";
 import { canOptimizeImage } from "@/lib/image-source";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -440,12 +441,9 @@ const [activePdfModal, setActivePdfModal] = useState<"resume" | "design" | null>
           
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mt-6 md:mt-12 w-full">
-            <button onClick={() => setActivePdfModal("resume")} className="group flex items-center justify-center gap-2 px-8 py-3 bg-[#fdfaf5]/80 border border-[#8b5a2b]/40 text-[#8b5a2b] font-serif text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] transition-all hover:bg-[#8b5a2b] hover:text-[#fdfaf5] hover:border-[#8b5a2b] shadow-sm hover:shadow-md cursor-pointer rounded-full w-full max-w-[280px] md:w-auto md:min-w-[200px]">
+            <a href={RESUME_URL} className="group flex items-center justify-center gap-2 px-8 py-3 bg-[#fdfaf5]/80 border border-[#8b5a2b]/40 text-[#8b5a2b] font-serif text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] transition-all hover:bg-[#8b5a2b] hover:text-[#fdfaf5] hover:border-[#8b5a2b] shadow-sm hover:shadow-md cursor-pointer rounded-full w-full max-w-[280px] md:w-auto md:min-w-[200px]">
               Resume
-            </button>
-            <button onClick={() => setActivePdfModal("design")} className="group flex items-center justify-center gap-2 px-8 py-3 bg-[#fdfaf5]/80 border border-[#8b5a2b]/40 text-[#8b5a2b] font-serif text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] transition-all hover:bg-[#8b5a2b] hover:text-[#fdfaf5] hover:border-[#8b5a2b] shadow-sm hover:shadow-md cursor-pointer rounded-full w-full max-w-[280px] md:w-auto md:min-w-[200px]">
-              Design Resume
-            </button>
+            </a>
           </div>
       </div>
 

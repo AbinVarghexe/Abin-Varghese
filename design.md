@@ -71,7 +71,7 @@ Rules: blue never used for large fills behind text; semantic green/red stay tiny
 
 | Step | Classes | Use |
 |---|---|---|
-| Display (hero H1, once per site) | `text-[clamp(2.25rem,6.2vw,5.75rem)] font-semibold leading-[0.92] tracking-[-0.05em]` | Hero only |
+| Display (hero H1, once per site) | `text-[clamp(2.25rem,6.2vw,5.75rem)] font-semibold leading-[0.92] tracking-[-0.05em]` | Hero only. Below `md`: `text-[clamp(2.5rem,13vw,4.75rem)]`, centred stack: greeting, head, full name on one line, then the full name, then the role on one line inside the selection frame |
 | Statement (about-me, once per site) | `text-[clamp(2rem,4.8vw,4.5rem)] font-semibold leading-[1.04] tracking-[-0.045em]`; stickers `text-[clamp(0.75rem,1.25vw,1.125rem)]` | `AboutStatement` only |
 | ↳ Statement reveal | Section is `h-[260svh]` with a `sticky` one-screen panel; words sweep pale blue `rgba(0,32,215,0.2)` → royal blue → black (closing phrase settles on blue), ~5 words in the wave. Reveal ends at 78% of the pin so the finished statement holds on screen before the next section scrolls in. No ancestor may use `overflow: hidden`/`overflow-x: hidden` (it creates a scroll container and kills `sticky`); `body`, `main` and `.home-page-shell` use `overflow-x: clip`. | `AboutStatement` only |
 | Section title (H2) | `.home-page-title` (36→48px, 600, `-0.03em`) or `text-4xl md:text-5xl font-semibold tracking-tight` | One per section |
@@ -88,7 +88,7 @@ Rules: no other arbitrary sizes (`text-[10px]`, `text-[17px]`); emphasis = weigh
 - Section rhythm: `.home-page-section` (96px) / `-compact` (64px), or `py-16 md:py-24`.
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Use `gap`, not sibling margins.
 - No rows of 3+ equal-weight cards. Prefer numbered lists, asymmetric bento, or editorial columns.
-- Hero: full `min-h-[100svh]`, centered, transparent over the page background.
+- Hero: full `min-h-[100svh]`, centered, transparent over the page background. Phones: full screen height with the content centred, islands above the headline, the two CTA pills side by side so they clear the assistant and dock.
 
 ## 6. Shape, borders, depth
 
@@ -109,7 +109,11 @@ Components in `src/components/characters/`:
 | Component | Use |
 |---|---|
 | `AnimatedCharacter` | Sticker with idle float/sway, hover hop, optional pointer tilt. Section accents (Brands, Toolbox). |
-| `AgentLauncher` | Fixed bottom-right character sticker (no pill or label, 96px phone / 128px desktop) that opens the AI assistant. Bobs at rest, leans in with an "Ask my AI" bubble on hover, greets once after load. Sits above the mobile dock. |
+| `FooterScene` (phones) | The grass continues 80px below the hills, behind the dock; no sky may show under the grass. |
+| `AboutStatement` (phones) | Statement `text-[clamp(1.75rem,8.4vw,2.5rem)]`, justified into a block with a centred last line, sticker pills 14px; desktop sizes unchanged. |
+| Resume controls | One plain link to `RESUME_URL` (`lib/resume-link.ts`, resume.abinvarghese.app) in the navbar, hero, footer and About. No dropdown, no designer portfolio. |
+| `Dock` (phones) | Frosted bar, `rounded-2xl`, compact and centred (hugs its content), 4px inner padding, equal 44px-tall items, 18px icons, 10px labels; active item is a blue gradient highlight (`rounded-2xl`, same corners as the bar, `#3d62f0 → #0020d7`) that springs between items. A tap moves it straight to the target while the page scrolls. Instant with reduced motion. |
+| `AgentLauncher` | Fixed bottom-right character sticker (no pill or label, 96px phone / 128px desktop) that opens the AI assistant. Bobs at rest, leans in with an "Ask my AI" bubble on hover, greets once after load. Sits above the mobile dock. Phones: hidden over the home hero (which has its own agent entry points) and fades in after 40% of a screen of scrolling. |
 | `TrustedByStrip` | Black band (`#0a0a0a`), no grid lines: "Trusted by teams & clients" label + white logos. Auto-scrolls in a loop (JS, ~40px/s); visitors can scroll, swipe or drag it, which pauses auto-scroll until 1.5s after they stop. Static list with reduced motion. |
 | `CreativeToolbox` (chapter 02) | Two columns: left = mono "02 · Toolbox" caption, title, intro and an always-visible numbered category index (`role="tablist"`, arrow keys, blue marker on the active row, tool counts; becomes swipeable pills on phones); right = one glass panel (`rounded-[28px]`, `border-zinc-200`, `bg-white/80`) with the active category's tools as a 2-col tile grid that eases in. The full-body character stands on the panel's top edge (`lg+`). No dropdown. Data still comes from admin (`homeToolCategories`, `homeTools`). |
 | `FloatingIsland`, `IslandField` | Small decorative flower-cloud islands (`public/characters/island-640.webp`, butterflies cut out as `butterfly-yellow/orange.webp`). Each island floats + sways (5–8s), drifts at its own speed on scroll (`parallax` prop, px per px scrolled), and two butterflies flap (`.butterfly-flap`, 0.34s) and wander (`.butterfly-wander-a/b`, 9–11s; CSS keyframes in `globals.css`). Static with reduced motion; `pointer-events-none`, `aria-hidden`. Hero has 3 behind the text (`HeroIslands`, `z-10`); `IslandField` scatters 6 down the far left/right edges of the home page (`z-30`, most hidden on phones) so they never cover text. Keep them small (≈70–150px) and at the edges. |
@@ -166,7 +170,7 @@ The skill sections are followed by `home/GithubStats`: a server-rendered year of
 
 ## 7c. Admin (`/admin`)
 
-Same language as the public site: mono + one blue on warm canvas, Poppins, light only. Components are **BoardUI** (`components/base`); do not reintroduce shadcn primitives. `styles/admin.css` re-tints BoardUI's accent and canvas tokens; use those tokens (`text-text-primary`, `bg-accent-500`, `border-border-default`), never raw hex. Shell: `AdminSidebar` (grouped pill links, blue for the current page), a floating pill header with the save button, and `AdminSectionWorkspace` (mono eyebrow, large title). The overview is a numbered list, not a card grid.
+Same language as the public site: mono + one blue on warm canvas, Poppins, light only. Components are **BoardUI** (`components/base`); do not reintroduce shadcn primitives. `styles/admin.css` re-tints BoardUI's accent and canvas tokens; use those tokens (`text-text-primary`, `bg-accent-500`, `border-border-default`), never raw hex. Shell: `AdminSidebar` (grouped pill links, blue for the current page), a floating pill header with the save button, and `AdminSectionWorkspace` (mono eyebrow, large title). The overview is a numbered list, not a card grid. The nav follows the single public page (Home, Projects, About, Contact, Site copy) plus operations; there is no Services editor. Each section carries a collapsed "Guidelines" panel (`guidelines` in `AdminSidebar`) saying what it changes and how to fill it in.
 
 ## 7d. Profile facts
 
@@ -178,7 +182,7 @@ Same language as the public site: mono + one blue on warm canvas, Poppins, light
 |---|---|
 | Buttons / CTA | `.home-btn` + `.home-btn-primary` / `-secondary` (globals.css); shadcn `ui/button` in admin |
 | Form controls, dialogs, tabs, tooltips | shadcn/Radix in `src/components/ui/` |
-| Resume picker | `common/ResumeDropdown` |
+| Resume link | `lib/resume-link` (`RESUME_URL`), a plain link, no menu |
 | Project stacks | `effects/CardSwap` (desktop), `ui/MobileProjectStack` (mobile) |
 | Creative gallery | `ui/ArchGallery` (desktop), `ui/CreativeMobileStack` (mobile) |
 | Mobile nav | `common/MobileDock`, `common/MobileNav` |
@@ -191,6 +195,7 @@ One primary CTA per view. Labels say what happens ("View my work"), never "Click
 ## 9. AI assistant (Jarvis)
 
 - Entry points: `AgentLauncher` (all pages), the hero prompt, the mobile dock button, the contact page, `AskAgentButton` on case studies, and `Ctrl/⌘ + Alt + /` anywhere. Keep them all.
+- Phones: the page behind the sheet does not scroll (`agent/useScrollLock`).
 - Layout: popup below 1280px; from 1280px the panel docks full height on the right and the page (and navbar, via `.agent-offset`) makes room.
 - Conversation: starters adapt to the page (case study pages lead with that project); after each reply a "keep going" row offers up to four unasked questions (`agent/suggestions.ts`). Only suggest questions the site content can answer.
 - Always labeled as AI ("AI Assistant", "Can make mistakes"); speaks about Abin in third person; never commits to dates, salary, interviews.
@@ -252,3 +257,5 @@ First person ("I design…"), short sentences, real names (Blaupunkt EV, Incial)
 - Stray blues (`#3b82f6`, `#60a5fa`, `#2563eb`) and arbitrary sizes (`text-[10px]`) remain in `src/components/home/`.
 - Shared `SectionHeading` / `PillLink` components don't exist yet; create them before the next section rebuild.
 - Inner pages (Projects, About, Services) not yet on this scale.
+
+**Project index rows** (`home/ShippedProjectsShowcase`): below `lg` each row is only the title (14px, wraps) and the full description (13px, never clamped); slug, date and tags show from `lg`, where the description clamps to two lines.

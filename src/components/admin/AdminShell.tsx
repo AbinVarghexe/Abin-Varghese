@@ -173,6 +173,18 @@ function AdminShellContent({
 
         {/* Page Body */}
         <div className="relative flex-1 flex flex-col p-3">
+          {activeItem.guidelines ? (
+            <details key={activeItem.href} className="mb-3 shrink-0 rounded-3xl border border-border-default bg-background-primary-default px-5">
+              <summary className="flex min-h-12 cursor-pointer items-center text-body-semibold text-text-primary focus-visible:outline-2 focus-visible:outline-accent-500">
+                Guidelines: {activeItem.description}
+              </summary>
+              <ul className="list-disc space-y-1 pb-4 ps-5 text-body-medium text-text-secondary">
+                {activeItem.guidelines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           <div className="relative flex-1 flex flex-col">{children}</div>
         </div>
       </main>

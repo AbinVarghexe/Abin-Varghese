@@ -193,9 +193,9 @@ function Actions({ email, resumeUrl }: Pick<AboutMeProps, "email" | "resumeUrl">
   return (
     <div className={`${ROW} border-b border-r border-black/10 bg-white px-5 py-6 md:px-6 md:py-8`}>
       <span className={`${CAPTION} lg:pt-3`}>Next</span>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-6">
         {email ? (
-          <a href={`mailto:${email}`} className={`btn-liquid-primary group inline-flex min-h-11 items-center gap-2.5 rounded-full border-2 border-[#929292] py-1 pl-5 pr-1 text-sm font-medium text-white ${FOCUS}`}>
+          <a href={`mailto:${email}`} className={`btn-liquid-primary group inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-[#929292] py-1 pl-4 pr-1 text-sm font-medium text-white sm:pl-5 ${FOCUS}`}>
             Email me
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform group-hover:rotate-45">
               <ArrowUpRight aria-hidden className="h-4 w-4 text-[var(--story-act-blue)]" />
@@ -204,7 +204,7 @@ function Actions({ email, resumeUrl }: Pick<AboutMeProps, "email" | "resumeUrl">
         ) : null}
         {resumeUrl ? (
           <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className={`${TEXT_LINK} group`}>
-            Open my résumé <ArrowUpRight aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            My résumé <ArrowUpRight aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </a>
         ) : null}
       </div>

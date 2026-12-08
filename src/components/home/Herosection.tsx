@@ -9,7 +9,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { HeroContent } from '@/lib/hero-content-defaults';
 import { usePreview } from '@/lib/contexts/PreviewContext';
 import type { HomeContent } from '@/lib/home-content-defaults';
-import { ResumeDropdown } from '@/components/common/ResumeDropdown';
+import { RESUME_URL } from '@/lib/resume-link';
 import type { SiteCopyContent } from '@/types/site-copy';
 import { useJarvisStore } from '@/store/useJarvisStore';
 import { SelectionFrame } from '@/components/story/HeroDesignLayer';
@@ -74,8 +74,8 @@ function HeroBackground() {
 function HeroIslands() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-10 overflow-clip">
-      <FloatingIsland className="left-[4%] top-[24%] w-[66px] sm:w-[78px] md:left-[7%] md:top-[30%] md:w-[120px] lg:w-[150px]" parallax={-0.08} delay={0.5} duration={6.5} tilt={-4} />
-      <FloatingIsland className="right-[4%] top-[21%] w-[58px] sm:w-[68px] md:right-[8%] md:top-[22%] md:w-[104px] lg:w-[130px]" parallax={0.06} flip delay={0.8} duration={7.5} amplitude={12} tilt={5} />
+      <FloatingIsland className="left-[4%] top-[7%] w-[66px] sm:w-[78px] md:left-[7%] md:top-[30%] md:w-[120px] lg:w-[150px]" parallax={-0.08} delay={0.5} duration={6.5} tilt={-4} />
+      <FloatingIsland className="right-[4%] top-[5%] w-[58px] sm:w-[68px] md:right-[8%] md:top-[22%] md:w-[104px] lg:w-[130px]" parallax={0.06} flip delay={0.8} duration={7.5} amplitude={12} tilt={5} />
       <FloatingIsland className="bottom-[7%] right-[10%] hidden w-[110px] md:block lg:w-[140px]" parallax={-0.05} delay={1.1} duration={7} tilt={3} />
     </div>
   );
@@ -115,7 +115,7 @@ function WavingHand() {
 }
 
 /* ─────────── Inline character head set into the headline (no box) ─────────── */
-function InlineCharacter({ onClick }: { onClick: () => void }) {
+function InlineCharacter({ onClick, className }: { onClick: () => void; className: string }) {
   const reduceMotion = useReducedMotion();
   return (
     <motion.button
@@ -124,7 +124,7 @@ function InlineCharacter({ onClick }: { onClick: () => void }) {
       aria-label="Ask Abin's AI agent"
       whileHover={reduceMotion ? undefined : { scale: 1.08, rotate: -6 }}
       whileTap={{ scale: 0.95 }}
-      className="relative z-10 -my-[0.26em] inline-block h-[1.35em] w-[1.35em] shrink-0 align-middle focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0020d7]"
+      className={`relative z-10 shrink-0 align-middle focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0020d7] ${className}`}
     >
       <motion.span
         className="block h-full w-full"
@@ -136,7 +136,7 @@ function InlineCharacter({ onClick }: { onClick: () => void }) {
           alt=""
           width={320}
           height={319}
-          sizes="(max-width: 768px) 72px, 160px"
+          sizes="(max-width: 768px) 130px, 160px"
           priority
           draggable={false}
           className="h-full w-full select-none object-contain"
@@ -166,7 +166,7 @@ const Herosection = ({
   statusLine?: string;
   siteCopy: Pick<
     SiteCopyContent,
-    'heroMobileCtaLabel' | 'heroMobileResumeLabel' | 'designerResumeLabel' | 'designerResumeDesc' | 'developerResumeLabel' | 'developerResumeDesc' | 'resumeDropdownTitle'
+    'heroMobileCtaLabel' | 'heroMobileResumeLabel'
   >;
 }) => {
   const { previewData, isPreviewing } = usePreview();
@@ -190,27 +190,31 @@ const Herosection = ({
   };
 
   return (
-    <section className="relative flex w-full flex-col bg-transparent text-black md:min-h-[100svh]">
+    <section className="relative flex w-full flex-col bg-transparent text-black min-h-[100svh]">
       <HeroBackground />
       <HeroIslands />
 
       {/* ── Headline block ─────────────────────────────────────── */}
-      <div className="relative z-20 flex flex-1 flex-col items-center justify-center px-4 pt-[33svh] pb-12 sm:px-6 md:px-8 md:pt-32 md:pb-10">
-        <h1 className="text-center text-[42px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[52px] md:text-[clamp(2.25rem,6.2vw,5.75rem)] md:leading-[0.82] md:tracking-[-0.05em]">
-          <RevealLine delay={0.05} className="text-[0.68em] font-medium text-black/80 md:text-[1em] md:font-semibold md:text-black">
+      <div className="relative z-20 flex flex-1 flex-col items-center justify-center px-2 pt-[19svh] pb-20 sm:px-6 md:px-8 md:pt-32 md:pb-10">
+        <h1 className="text-center text-[clamp(2.5rem,13vw,4.75rem)] font-semibold leading-[1.05] tracking-[-0.045em] md:text-[clamp(2.25rem,6.2vw,5.75rem)] md:leading-[0.82] md:tracking-[-0.05em]">
+          <RevealLine delay={0.05} className="text-[0.56em] font-medium text-black/80 md:text-[1em] md:font-semibold md:text-black">
             <span>Hi,</span>
             <WavingHand />
             <span>I&apos;m</span>
           </RevealLine>
-          <RevealLine delay={0.15} className="relative z-20 mt-[0.14em] text-[0.88em] whitespace-nowrap text-[#0020d7] md:mt-0 md:text-[1em]">
+          {/* phones: the head sits on its own line, above the name */}
+          <RevealLine delay={0.1} className="mt-[0.1em] md:hidden">
+            <InlineCharacter onClick={() => openJarvis()} className="mb-[0.16em] inline-block h-[1.9em] w-[1.9em]" />
+          </RevealLine>
+          <RevealLine delay={0.15} className="relative z-20 whitespace-nowrap text-[#0020d7]">
             <span>{firstName}</span>
-            <InlineCharacter onClick={() => openJarvis()} />
+            <InlineCharacter onClick={() => openJarvis()} className="-my-[0.26em] hidden h-[1.35em] w-[1.35em] md:inline-block" />
             {lastName ? <span>{lastName}</span> : null}
           </RevealLine>
-          <span className="mt-[0.34em] block md:mt-[0.28em]">
+          <span className="mt-[0.12em] block md:mt-[0.28em]">
             <SelectionFrame>
               <RevealLine delay={0.25}>
-                <span data-frame-target className="whitespace-nowrap text-[0.76em] font-semibold text-black/90 md:text-[1em] md:text-black">designer &amp; developer</span>
+                <span data-frame-target className="whitespace-nowrap text-[0.72em] font-semibold leading-[1.1] text-black/90 md:text-[1em] md:leading-[inherit] md:text-black">designer &amp; developer</span>
               </RevealLine>
             </SelectionFrame>
           </span>
@@ -220,10 +224,10 @@ const Herosection = ({
           initial={reduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
-          className="mt-6 flex flex-col items-center gap-2.5 text-center text-[15px] leading-[1.55] md:mt-10 md:gap-1.5 md:text-[17px] md:leading-snug"
+          className="mt-7 flex flex-col items-center gap-2.5 text-center text-[16px] leading-[1.55] md:mt-10 md:gap-1.5 md:text-[17px] md:leading-snug"
         >
-          <p className="max-w-[32ch] text-black/75 sm:max-w-none">I design interfaces and build them in React and Next.js, from Kerala, India.</p>
-          <p className="text-[14px] text-black/75 md:text-[16px]">
+          <p className="max-w-[30ch] text-black/80 sm:max-w-none">I design interfaces and build them in React and Next.js, from Kerala, India.</p>
+          <p className="text-[15px] text-black/80 md:text-[16px]">
             <button
               type="button"
               onClick={() => openJarvis()}
@@ -234,28 +238,19 @@ const Herosection = ({
             anything about my work.
           </p>
 
-          <div className="mt-4 flex flex-col items-center gap-2.5 md:mt-8 md:flex-row md:justify-center md:gap-4">
-            <Link href="/#projects" onClick={handleProjectsScroll} className={`${PILL_BASE} ${PILL_PRIMARY} w-[196px] justify-between py-1 pl-4 pr-1 text-[13.5px] md:w-auto md:py-2 md:pl-8 md:pr-2 md:text-[15px]`} style={PILL_PRIMARY_STYLE}>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 md:mt-8 md:gap-4">
+            <Link href="/#projects" onClick={handleProjectsScroll} className={`${PILL_BASE} ${PILL_PRIMARY} justify-between py-1 pl-4 pr-1 text-[14.5px] md:py-2 md:pl-8 md:pr-2 md:text-[15px]`} style={PILL_PRIMARY_STYLE}>
               <span className="flex-1 whitespace-nowrap text-center md:min-w-[88px] md:flex-none">{data.heroCtaPrimaryLabel}</span>
               <span className={`${PILL_ICON} shrink-0 bg-white`}>
                 <ArrowUpRight className="h-[15px] w-[15px] text-[#0020d7] md:h-[18px] md:w-[18px]" strokeWidth={2.4} />
               </span>
             </Link>
-            <ResumeDropdown
-              align="center"
-              designerResumeLabel={siteCopy.designerResumeLabel}
-              designerResumeDesc={siteCopy.designerResumeDesc}
-              developerResumeLabel={siteCopy.developerResumeLabel}
-              developerResumeDesc={siteCopy.developerResumeDesc}
-              dropdownTitle={siteCopy.resumeDropdownTitle}
-            >
-              <button type="button" className={`${PILL_BASE} ${PILL_SECONDARY} w-[196px] justify-between py-1 pl-4 pr-1 text-[13.5px] md:w-auto md:py-2 md:pl-8 md:pr-2 md:text-[15px]`}>
-                <span className="flex-1 whitespace-nowrap text-center md:min-w-[80px] md:flex-none">{siteCopy.heroMobileResumeLabel}</span>
-                <span className={`${PILL_ICON} shrink-0 bg-slate-100`}>
-                  <ArrowUpRight className="h-[15px] w-[15px] text-slate-800 md:h-[18px] md:w-[18px]" strokeWidth={2.2} />
-                </span>
-              </button>
-            </ResumeDropdown>
+            <a href={RESUME_URL} className={`${PILL_BASE} ${PILL_SECONDARY} justify-between py-1 pl-4 pr-1 text-[14.5px] md:py-2 md:pl-8 md:pr-2 md:text-[15px]`}>
+              <span className="flex-1 whitespace-nowrap text-center md:min-w-[80px] md:flex-none">{siteCopy.heroMobileResumeLabel}</span>
+              <span className={`${PILL_ICON} shrink-0 bg-slate-100`}>
+                <ArrowUpRight className="h-[15px] w-[15px] text-slate-800 md:h-[18px] md:w-[18px]" strokeWidth={2.2} />
+              </span>
+            </a>
           </div>
         </motion.div>
       </div>

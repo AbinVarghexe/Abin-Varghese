@@ -1,5 +1,6 @@
 "use client";
 
+import { RESUME_URL } from "@/lib/resume-link";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -78,8 +79,7 @@ function buildColumns({ siteCopy }: PublicSiteShellContent, email: string): Foot
     {
       title: "Hire me",
       links: [
-        { label: siteCopy.developerResumeLabel, href: siteCopy.aboutResumeUrl },
-        { label: siteCopy.designerResumeLabel, href: siteCopy.aboutDesignResumeUrl },
+        { label: "Resume", href: RESUME_URL },
         { label: "Email me", href: `mailto:${email}` },
       ],
     },
@@ -172,7 +172,7 @@ export default function Footer() {
   const wordmark = (siteCopy.footerLargeText.trim().split(/\s+/)[0] || "abin").toLowerCase();
 
   return (
-    <footer className="relative z-20 w-full overflow-hidden bg-white pb-20 md:pb-0">
+    <footer className="relative z-20 w-full overflow-hidden bg-white">
       {/* Sky, fading up into the white of the page */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[78%]">
         <Image src="/Home/hero-bg-sky.webp" alt="" fill sizes="100vw" className="object-cover object-bottom" />

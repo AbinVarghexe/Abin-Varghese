@@ -1,4 +1,5 @@
 // Home Page
+import { RESUME_URL } from "@/lib/resume-link";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Herosection from "@/components/home/Herosection";
@@ -206,7 +207,7 @@ export default async function Home() {
               paragraphs={aboutParagraphs}
               timeline={siteCopy.aboutTimelineEntries}
               email={siteCopy.footerEmail || contactSettings.contactEmail}
-              resumeUrl={siteCopy.aboutResumeUrl}
+              resumeUrl={RESUME_URL}
             />
           </div>
 

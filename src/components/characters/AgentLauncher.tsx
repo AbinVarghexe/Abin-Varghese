@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useJarvisStore } from "@/store/useJarvisStore";
@@ -11,6 +12,24 @@ const LAUNCHER_CHARACTER_SRC = "/characters/abin-portrait-256.webp";
 /** Greet once shortly after load, then only on hover/focus. */
 const GREET_DELAY_MS = 2500;
 const GREET_DURATION_MS = 3500;
+/** Share of the screen to scroll before the launcher appears on the phone home page. */
+const HERO_CLEAR_RATIO = 0.4;
+
+/** True while the home hero is on screen; its buttons need the space on phones. */
+function useIsOverHero(): boolean {
+  const isHome = usePathname() === "/";
+  const [isAtTop, setIsAtTop] = useState(true);
+
+  useEffect(() => {
+    if (!isHome) return;
+    const update = () => setIsAtTop(window.scrollY < window.innerHeight * HERO_CLEAR_RATIO);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [isHome]);
+
+  return isHome && isAtTop;
+}
 
 /**
  * The personal agent's entry point: just Abin's character, no pill or label.
@@ -21,6 +40,7 @@ export default function AgentLauncher() {
   const isOpen = useJarvisStore((state) => state.isOpen);
   const openJarvis = useJarvisStore((state) => state.openJarvis);
   const reduceMotion = useReducedMotion();
+  const isOverHero = useIsOverHero();
   const [isActive, setIsActive] = useState(false);
   const [isGreeting, setIsGreeting] = useState(false);
 
@@ -38,7 +58,7 @@ export default function AgentLauncher() {
   const showBubble = isActive || isGreeting;
 
   return (
-    <div className="fixed bottom-24 right-3 z-[60] md:bottom-6 md:right-6">
+    <div className={`fixed bottom-24 right-3 z-[60] transition-[opacity,visibility] duration-300 md:bottom-6 md:right-6 ${isOverHero ? "max-md:invisible max-md:opacity-0" : ""}`}>
       {/* Speech bubble */}
       <AnimatePresence>
         {showBubble ? (

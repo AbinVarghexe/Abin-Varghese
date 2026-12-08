@@ -16,6 +16,7 @@ import AgentNotice from "@/components/agent/AgentNotice";
 import AgentIntentPanel, { type AssistantIntent, type ProjectPreview } from "@/components/agent/AgentIntentPanel";
 import { useVoiceInput } from "@/components/agent/useVoiceInput";
 import { useAgentDock } from "@/components/agent/useAgentDock";
+import { useScrollLock } from "@/components/agent/useScrollLock";
 import { followUpQuestions, starterQuestions } from "@/components/agent/suggestions";
 import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro-tts";
 import type { SpeechChunk } from "@/lib/agent/speech-chunks";
@@ -234,6 +235,7 @@ export default function JarvisAssistant() {
   }, [isOpen, handleClose]);
 
   useAgentDock(isOpen, handleClose);
+  useScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen || !pendingQuestion || isThinking) return;
@@ -291,7 +293,7 @@ export default function JarvisAssistant() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={handleClose}
-          className="pointer-events-auto fixed inset-0 bg-black/25 backdrop-blur-[2px] sm:hidden"
+          className="pointer-events-auto fixed inset-0 bg-black/25 backdrop-blur-[2px] touch-none sm:hidden"
           aria-hidden
         />
 
@@ -382,7 +384,7 @@ export default function JarvisAssistant() {
               {/* Stage */}
               <section aria-label="Conversation" className="relative z-10 flex min-h-0 w-full flex-1 flex-col px-4">
                 {!hasConversation ? (
-                  <div className="scrollbar-hide flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto py-4 text-center">
+                  <div className="scrollbar-hide flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain py-4 text-center">
                     <motion.div
                       initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -423,7 +425,7 @@ export default function JarvisAssistant() {
                     </div>
                   </div>
                 ) : (
-                  <div ref={threadRef} className="scrollbar-hide min-h-0 flex-1 space-y-5 overflow-y-auto py-4">
+                  <div ref={threadRef} className="scrollbar-hide min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain py-4">
                     {messages.map((m, i) =>
                       m.role === "user" ? (
                         <motion.div

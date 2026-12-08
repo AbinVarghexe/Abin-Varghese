@@ -31,10 +31,17 @@ function useFrameBox(): [RefObject<HTMLSpanElement | null>, FrameBox | null] {
 
   useEffect(() => {
     const wrapper = ref.current;
-    const target = wrapper?.querySelector<HTMLElement>("[data-frame-target]");
-    if (!wrapper || !target) return;
+    if (!wrapper) return;
+    const findTargets = () => Array.from(wrapper.querySelectorAll<HTMLElement>("[data-frame-target]"));
 
     const measure = () => {
+      // Looked up on every run: a re-render can replace the node, and a stale or
+      // hidden one would collapse the frame to a dot.
+      const target = findTargets().find((element) => element.offsetWidth > 0);
+      if (!target) {
+        setBox(null);
+        return;
+      }
       let top = 0;
       let left = 0;
       let node: HTMLElement | null = target;
@@ -54,8 +61,13 @@ function useFrameBox(): [RefObject<HTMLSpanElement | null>, FrameBox | null] {
 
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(target);
-    return () => observer.disconnect();
+    [wrapper, ...findTargets()].forEach((element) => observer.observe(element));
+    // A viewport change can move the line without resizing it.
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   return [ref, box];

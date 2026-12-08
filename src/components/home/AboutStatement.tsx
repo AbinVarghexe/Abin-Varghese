@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { Fragment, useRef, type ReactNode } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import FloatingIsland from './FloatingIsland';
 
@@ -57,10 +57,10 @@ function Sticker({ text, rotate }: { text: string; rotate: number }) {
     <motion.span
       initial={reduceMotion ? false : { scale: 0.4, opacity: 0, rotate: 0 }}
       whileInView={{ scale: 1, opacity: 1, rotate }}
-      viewport={{ once: true, margin: '-25% 0px' }}
+      viewport={{ once: true, margin: '-10% 0px' }}
       whileHover={reduceMotion ? undefined : { rotate: rotate * -1, scale: 1.05 }}
       transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-      className="relative z-10 mx-[0.12em] inline-block whitespace-nowrap rounded-full bg-[#0020d7] px-[0.9em] py-[0.45em] align-middle text-[clamp(0.75rem,1.25vw,1.125rem)] font-medium leading-none tracking-normal text-white shadow-[0_8px_24px_rgba(0,32,215,0.35)] md:mx-[-0.35em]"
+      className="relative z-10 mx-[0.12em] inline-block whitespace-nowrap rounded-full bg-[#0020d7] px-[0.9em] py-[0.45em] align-middle text-[0.875rem] md:text-[clamp(0.75rem,1.25vw,1.125rem)] font-medium leading-none tracking-normal text-white shadow-[0_8px_24px_rgba(0,32,215,0.35)] md:mx-[-0.35em]"
     >
       {text}
     </motion.span>
@@ -69,13 +69,16 @@ function Sticker({ text, rotate }: { text: string; rotate: number }) {
 
 function Statement({ progress }: { progress: MotionValue<number> }): ReactNode {
   let wordIndex = 0;
-  return STATEMENT.map((token, i) => {
-    if (token.kind === 'sticker') {
-      return <Sticker key={`s-${i}`} text={token.text} rotate={token.rotate} />;
-    }
-    const index = wordIndex++;
-    return <RevealWord key={`w-${i}`} text={token.text} accent={token.accent} progress={progress} index={index} />;
-  });
+  // The spaces let phones justify the words as running text; the desktop flex row ignores them.
+  return STATEMENT.map((token, i) => (
+    <Fragment key={i}>
+      {token.kind === 'sticker' ? (
+        <Sticker text={token.text} rotate={token.rotate} />
+      ) : (
+        <RevealWord text={token.text} accent={token.accent} progress={progress} index={wordIndex++} />
+      )}{' '}
+    </Fragment>
+  ));
 }
 
 const MOBILE_DOTS = [
@@ -161,7 +164,7 @@ export default function AboutStatement() {
             about me
           </span>
         </p>
-        <p className="relative z-10 mx-auto flex max-w-[1180px] flex-wrap items-center justify-center gap-x-[0.22em] gap-y-[0.16em] text-center text-[clamp(1.625rem,4.8vw,4.5rem)] font-semibold leading-[1.15] tracking-[-0.04em] md:gap-x-[0.24em] md:gap-y-[0.08em] md:leading-[1.04] md:tracking-[-0.045em]">
+        <p className="relative z-10 mx-auto max-w-[1180px] text-justify [text-align-last:center] text-[clamp(1.75rem,8.4vw,2.5rem)] font-semibold leading-[1.22] tracking-[-0.04em] md:flex md:flex-wrap md:items-center md:justify-center md:text-center md:gap-x-[0.24em] md:gap-y-[0.08em] md:text-[clamp(1.625rem,4.8vw,4.5rem)] md:leading-[1.04] md:tracking-[-0.045em]">
           <Statement progress={reduceMotion ? fullyShown : scrollYProgress} />
         </p>
       </div>

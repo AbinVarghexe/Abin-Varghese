@@ -52,7 +52,7 @@ uv tool install "graphifyy[sql]==0.9.127"
 graphify hook install
 graphify update .
 ```
-`graphify hook install` also writes a `.gitattributes` merge-driver line; delete it, since the graph is not committed.
+`graphify hook install` also keeps a one-line merge driver entry in `.gitattributes`; leave it.
 
 ### Lookup ladder (stop at the first step that answers)
 

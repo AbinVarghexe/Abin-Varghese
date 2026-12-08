@@ -11,7 +11,6 @@ import {
   RiHomeLine,
   RiMailLine,
   RiSparklingLine,
-  RiStackLine,
   RiUserSmileLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
@@ -23,6 +22,8 @@ export interface AdminNavItem {
   href: string;
   icon: RemixiconComponentType;
   description: string;
+  /** Shown above the editor: what it changes and how to fill it in. */
+  guidelines?: readonly string[];
 }
 
 interface AdminNavGroup {
@@ -39,14 +40,48 @@ export const ADMIN_OVERVIEW: AdminNavItem = {
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   {
-    title: "Pages",
+    title: "Your page",
     items: [
-      { label: "Home", href: "/admin/home", icon: RiHomeLine, description: "Hero, toolbox, projects and brand logos." },
-      { label: "About", href: "/admin/about", icon: RiUserSmileLine, description: "Biography, experience and the scrapbook." },
-      { label: "Projects", href: "/admin/projects", icon: RiFolderLine, description: "Development and design work." },
-      { label: "Services", href: "/admin/services", icon: RiStackLine, description: "What you offer, with showcases." },
-      { label: "Contact", href: "/admin/contact", icon: RiMailLine, description: "Contact details and social links." },
-      { label: "Site copy", href: "/admin/content", icon: RiFileTextLine, description: "SEO text, FAQ and shared wording." },
+      {
+        label: "Home", href: "/admin/home", icon: RiHomeLine, description: "Hero, roles, brand logos and featured work.",
+        guidelines: [
+          "This is the top of your page and what visitors see first.",
+          "Keep your name, roles and button labels short so they fit a phone screen.",
+          "Use logos with a transparent background.",
+        ],
+      },
+      {
+        label: "Projects", href: "/admin/projects", icon: RiFolderLine, description: "The coding list and Design & Creative.",
+        guidelines: [
+          "Give every project a title. Untitled design work is hidden.",
+          "Say what the project does in the first sentence of its summary.",
+          "Use a wide (16:9) cover image.",
+        ],
+      },
+      {
+        label: "About", href: "/admin/about", icon: RiUserSmileLine, description: "Introduction, timeline and certificates.",
+        guidelines: [
+          "The timeline and certificates appear on the home page.",
+          "List the newest role first, one or two sentences each.",
+          "The last paragraph of the introduction is the second paragraph of About Me on the home page.",
+          "Résumé buttons open resume.abinvarghese.app, so edit the résumé there.",
+        ],
+      },
+      {
+        label: "Contact", href: "/admin/contact", icon: RiMailLine, description: "Contact form, links and messages.",
+        guidelines: [
+          "Turn the form on or off and read what visitors sent.",
+          "The footer email in Site copy takes priority over the email here.",
+        ],
+      },
+      {
+        label: "Site copy", href: "/admin/content", icon: RiFileTextLine, description: "Headings, wording and search text.",
+        guidelines: [
+          "Put one word in [brackets] in a heading to colour it blue.",
+          "Write plainly and in the first person; avoid claims you can't back up.",
+          "The assistant answers from this text, so keep facts current.",
+        ],
+      },
     ],
   },
   {

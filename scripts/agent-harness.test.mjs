@@ -279,5 +279,10 @@ describe("splitForSpeech", () => {
     const chunks = splitForSpeech("**Abin** designs. He codes too. He lives in Kerala.");
     assert.deepEqual(chunks, ["Abin designs.", "He codes too. He lives in Kerala."]);
   });
+  test("does not spell out addresses or dashes", () => {
+    const [first, rest] = splitForSpeech("Email me_at@gmail.com — or book at https://cal.com/abinvarghese. UI/UX is his thing.");
+    assert.equal(first, "Email the email in the chat, or book at the link in the chat.");
+    assert.equal(rest, "UI and UX is his thing.");
+  });
   test("returns nothing for empty text", () => assert.deepEqual(splitForSpeech("  "), []));
 });

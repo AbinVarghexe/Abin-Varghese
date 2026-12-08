@@ -3,25 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type React from "react";
 import {
-  Instagram,
-  Image as ImageIcon,
-  Link2,
   Sparkles,
-  AlertCircle,
-  Save,
   BookOpen,
-  FileText,
   User,
   History,
   Trophy,
-  Upload,
-  ExternalLink,
-  Plus,
-  ArrowUp,
-  ArrowDown,
-  Trash2,
-  Loader2,
-  FileDown,
   AlignLeft,
 } from "lucide-react";
 import AdminSectionWorkspace, {
@@ -29,28 +15,12 @@ import AdminSectionWorkspace, {
   Field,
   TextareaField,
   SectionPanel,
-  TinyButton,
   ListEditor,
-  ActionButton,
 } from "@/components/admin/AdminSectionWorkspace";
 import { toast } from "sonner";
-import { motion, AnimatePresence } from "framer-motion";
 import { useAdmin } from "@/components/admin/AdminContext";
 import { aboutContentDefaults, type AboutContent } from "@/lib/about-content-defaults";
-import { type SiteCopyContent, siteCopyDefaults, type SiteCopyTimelineEntry, type SiteCopyReviewItem } from "@/types/site-copy";
-
-type AboutAdminTab = "identity" | "chronicles" | "archives";
-
-const aboutAdminTabs: Array<{
-  id: AboutAdminTab;
-  label: string;
-  description: string;
-  icon: React.ElementType;
-}> = [
-  { id: "identity", label: "Identity & Social", description: "Hero image & Instagram highlights", icon: User },
-  { id: "chronicles", label: "Chronicles", description: "Intro, Timeline & Certifications", icon: BookOpen },
-  { id: "archives", label: "Archives", description: "Resume & Document management", icon: FileText },
-];
+import { type SiteCopyContent, siteCopyDefaults } from "@/types/site-copy";
 
 function uid(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
@@ -61,7 +31,6 @@ export default function AdminAboutPage() {
   const [siteCopy, setSiteCopy] = useState<SiteCopyContent>(siteCopyDefaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<AboutAdminTab>("identity");
 
   const { setSaveAction, setIsSaving, setStatusText } = useAdmin();
 
@@ -137,27 +106,6 @@ export default function AdminAboutPage() {
     setSiteCopy((current) => ({ ...current, [field]: value }));
   }
 
-  async function uploadAsset(file: File, type: "about" | "resume", onUrl: (url: string) => void) {
-    const formData = new FormData();
-    formData.append("file", file);
-    const toastId = toast.loading(`Uploading ${type === "resume" ? "document" : "asset"}...`);
-    
-    const endpoint = type === "resume" ? "/api/admin/upload/resume" : "/api/admin/upload/about-image";
-    
-    try {
-      const response = await fetch(endpoint, { method: "POST", body: formData });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error || "Upload failed");
-      }
-      const data = await response.json();
-      onUrl(data.url);
-      toast.success(`${type === "resume" ? "Document" : "Asset"} synchronized.`, { id: toastId });
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Upload failed.", { id: toastId });
-    }
-  }
-
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 bg-background-secondary-default/50 rounded-3xl border-[5px] border-border-default">
@@ -178,248 +126,21 @@ export default function AdminAboutPage() {
       icon={BookOpen}
       iconColor="#0020d7"
     >
-      <AboutAdminTabs activeTab={activeTab} onChange={setActiveTab} />
-
       <main className="max-w-[1400px] mx-auto space-y-10 pb-40">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {activeTab === "identity" && (
               <div className="space-y-10">
                 <SectionPanel className="p-10 bg-white/50 backdrop-blur-sm">
                   <SectionTitle 
-                    title="Main Hero Scrapbook" 
-                    copy="The primary large visual asset and meta descriptions for the About section." 
-                    icon={ImageIcon} 
-                  />
-                  <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-                    <div className="space-y-8">
-                      <div className="space-y-4">
-                        <Field
-                          label="Primary Hero Image URL"
-                          value={about.aboutImage}
-                          onChange={(value) => setAbout({ ...about, aboutImage: value })}
-                          icon={ImageIcon}
-                        />
-                        <div className="flex items-center gap-3">
-                          <input 
-                            type="file" 
-                            className="hidden" 
-                            id="hero-upload" 
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) uploadAsset(f, "about", (url) => setAbout({ ...about, aboutImage: url }));
-                            }} 
-                          />
-                          <button 
-                            onClick={() => document.getElementById("hero-upload")?.click()}
-                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
-                          >
-                            <Upload size={12} strokeWidth={2.5} />
-                            Upload Hero Asset
-                          </button>
-                        </div>
-                      </div>
-
-                      <Field
-                        label="Scrapbook Sticky Note"
-                        value={siteCopy.aboutStickyNote}
-                        onChange={(v) => updateSiteCopy("aboutStickyNote", v)}
-                        icon={Sparkles}
-                      />
-                      
-                      <TextareaField
-                        label="Hero Narrative (Lower Right Note)"
-                        value={siteCopy.aboutLowerRightNote}
-                        onChange={(v) => updateSiteCopy("aboutLowerRightNote", v)}
-                        rows={3}
-                        icon={BookOpen}
-                      />
-
-                      <Field
-                        label="Archive Footer Tag"
-                        value={siteCopy.aboutFooterTag}
-                        onChange={(v) => updateSiteCopy("aboutFooterTag", v)}
-                        icon={History}
-                      />
-                    </div>
-                    
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-border-default shadow-2xl group bg-background-secondary-default">
-                      {about.aboutImage ? (
-                        <img 
-                          src={about.aboutImage} 
-                          alt="About Hero" 
-                          className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
-                          onError={(e) => { (e.target as HTMLImageElement).src = "https://placehold.co/800x600?text=Hero+Image+Preview"; }}
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center h-full">
-                           <ImageIcon size={64} className="text-text-secondary opacity-20" />
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                         <Sparkles className="text-white animate-pulse" size={40} />
-                      </div>
-                    </div>
-                  </div>
-                </SectionPanel>
-
-                <SectionPanel className="p-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle 
-                    title="Instagram Highlights" 
-                    copy="Four interactive cards that link directly to your social highlights." 
-                    icon={Instagram} 
-                  />
-                  <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                    {[1, 2, 3, 4].map((idx) => {
-                      const imageKey = `aboutInstagramImage${idx}` as keyof AboutContent;
-                      const linkKey = `aboutInstagramLink${idx}` as keyof AboutContent;
-
-                      return (
-                        <div key={idx} className="group p-10 rounded-3xl border-2 border-border-default bg-white transition-all hover:border-accent-500/30 hover:shadow-3xl relative overflow-hidden">
-                          <div className="flex items-center justify-between mb-8">
-                            <div className="flex items-center gap-3">
-                              <div className="h-4 w-4 rounded-full bg-accent-500 shadow-[0_0_10px_rgba(0,32,215,0.3)]" />
-                              <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-text-secondary">Asset Node {idx}</span>
-                            </div>
-                            <div className="h-12 w-12 rounded-2xl bg-background-secondary-default border border-border-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white group-hover:scale-110 transition-all duration-500 shadow-sm">
-                              <Instagram size={22} strokeWidth={2} />
-                            </div>
-                          </div>
-                          
-                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                            <div className="lg:col-span-8 space-y-6">
-                              <div className="space-y-4">
-                                <Field
-                                  label="Visual Asset URL"
-                                  value={about[imageKey] as string}
-                                  onChange={(value) => setAbout({ ...about, [imageKey]: value })}
-                                  icon={ImageIcon}
-                                />
-                                <div className="flex items-center gap-3">
-                                  <input 
-                                    type="file" 
-                                    className="hidden" 
-                                    id={`ig-upload-${idx}`} 
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0];
-                                      if (f) uploadAsset(f, "about", (url) => setAbout({ ...about, [imageKey]: url }));
-                                    }} 
-                                  />
-                                  <button 
-                                    onClick={() => document.getElementById(`ig-upload-${idx}`)?.click()}
-                                    className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
-                                  >
-                                    <Upload size={12} strokeWidth={2.5} />
-                                    Upload Asset
-                                  </button>
-                                </div>
-                              </div>
-                              <Field
-                                label="Instagram Reference Link"
-                                value={about[linkKey] as string}
-                                onChange={(value) => setAbout({ ...about, [linkKey]: value })}
-                                icon={Link2}
-                              />
-                            </div>
-
-                            <div className="lg:col-span-4 flex justify-center">
-                              {about[imageKey] ? (
-                                <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-3xl border-4 border-border-default bg-background-secondary-default shadow-2xl transition-all group-hover:border-accent-500/20 group-hover:rotate-3">
-                                  <img 
-                                    src={about[imageKey] as string} 
-                                    alt={`Instagram Card ${idx}`} 
-                                    className="h-full w-full object-cover"
-                                    onError={(e) => { (e.target as HTMLImageElement).src = "https://placehold.co/200x200?text=IG"; }}
-                                  />
-                                </div>
-                              ) : (
-                                <div className="aspect-square w-full max-w-[160px] rounded-3xl border-4 border-dashed border-border-default bg-background-secondary-default/50 flex items-center justify-center">
-                                  <ImageIcon size={32} className="text-text-secondary opacity-20" />
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </SectionPanel>
-              </div>
-            )}
-
-            {activeTab === "chronicles" && (
-              <div className="space-y-10">
-                <SectionPanel className="p-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle 
-                    title="Prologue & Introduction" 
-                    copy="The opening narrative of your DeskBook." 
+                    title="Introduction" 
+                    copy="Shown in the About Me section." 
                     icon={BookOpen} 
                   />
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-                    <div className="lg:col-span-7 space-y-8">
-                      <Field
-                        label="Introduction Title"
-                        value={siteCopy.aboutIntroTitle}
-                        onChange={(v) => updateSiteCopy("aboutIntroTitle", v)}
-                        icon={Sparkles}
-                      />
-                      <TextareaField
-                        label="Introduction Narrative (DeskBook Body)"
-                        value={siteCopy.aboutIntroBody}
-                        onChange={(v) => updateSiteCopy("aboutIntroBody", v)}
-                        rows={12}
-                        icon={AlignLeft}
-                      />
-                    </div>
-                    <div className="lg:col-span-5 space-y-8">
-                      <div className="space-y-4">
-                        <Field
-                          label="Introduction Visual Asset"
-                          value={siteCopy.aboutBookImage}
-                          onChange={(v) => updateSiteCopy("aboutBookImage", v)}
-                          icon={ImageIcon}
-                        />
-                        <div className="flex items-center gap-3">
-                          <input 
-                            type="file" 
-                            className="hidden" 
-                            id="book-img-upload" 
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) uploadAsset(f, "about", (url) => updateSiteCopy("aboutBookImage", url));
-                            }} 
-                          />
-                          <button 
-                            onClick={() => document.getElementById("book-img-upload")?.click()}
-                            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-border-default text-[11px] font-semibold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-all active:scale-95 shadow-sm"
-                          >
-                            <Upload size={12} strokeWidth={2.5} />
-                            Upload Asset
-                          </button>
-                        </div>
-                      </div>
-                      <div className="aspect-[3/4] w-full max-w-[300px] mx-auto overflow-hidden rounded-2xl border-4 border-white shadow-xl bg-white p-2">
-                        <div className="w-full h-full bg-background-secondary-default rounded-2xl flex items-center justify-center overflow-hidden">
-                          {siteCopy.aboutBookImage ? (
-                            <img 
-                              src={siteCopy.aboutBookImage} 
-                              className="w-full h-full object-cover" 
-                              alt="Book Preview"
-                              onError={(e) => { (e.target as HTMLImageElement).src = "https://placehold.co/400x500?text=Book+Preview"; }}
-                            />
-                          ) : (
-                            <ImageIcon size={48} className="text-text-secondary opacity-20" />
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <TextareaField
+                    label="About text"
+                    value={siteCopy.aboutIntroBody}
+                    onChange={(v) => updateSiteCopy("aboutIntroBody", v)}
+                    rows={10}
+                    icon={AlignLeft}
+                  />
                 </SectionPanel>
 
                 <ListEditor
@@ -554,192 +275,8 @@ export default function AdminAboutPage() {
                     </div>
                   )}
                 />
-
-                <SectionPanel className="p-10 bg-white/50 backdrop-blur-sm">
-                   <SectionTitle 
-                    title="Television Transmission" 
-                    copy="The quote displayed on the retro television section." 
-                    icon={Sparkles} 
-                  />
-                  <TextareaField
-                    label="Television Quote"
-                    value={siteCopy.aboutTypewriterQuote}
-                    onChange={(v) => updateSiteCopy("aboutTypewriterQuote", v)}
-                    rows={2}
-                    icon={ExternalLink}
-                  />
-                </SectionPanel>
               </div>
-            )}
-
-            {activeTab === "archives" && (
-              <div className="space-y-10">
-                <SectionPanel className="p-10 bg-white/50 backdrop-blur-sm">
-                  <SectionTitle 
-                    title="Document Repository" 
-                    copy="Manage the public-facing resumes and professional documents." 
-                    icon={FileText} 
-                  />
-                  <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                    <div className="p-8 rounded-3xl bg-white border-2 border-border-default space-y-6 group hover:border-accent-500/20 transition-all">
-                      <div className="flex items-center justify-between">
-                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-500">Master Protocol</p>
-                         <FileDown size={20} className="text-accent-500 opacity-40" />
-                      </div>
-                      <h4 className="text-[18px] font-semibold tracking-tight text-text-primary">Standard Portfolio (PDF)</h4>
-                      <div className="space-y-4">
-                        <Field 
-                          label="Archive URI" 
-                          value={siteCopy.aboutResumeUrl} 
-                          onChange={(v) => updateSiteCopy("aboutResumeUrl", v)} 
-                          icon={Link2}
-                        />
-                        <div className="flex items-center gap-3">
-                           <input 
-                            type="file" 
-                            accept=".pdf"
-                            className="hidden" 
-                            id="resume-upload" 
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) uploadAsset(f, "resume", (url) => updateSiteCopy("aboutResumeUrl", url));
-                            }} 
-                          />
-                          <ActionButton 
-                            onClick={() => document.getElementById("resume-upload")?.click()}
-                            variant="secondary"
-                            className="w-full"
-                          >
-                            <Upload size={14} />
-                            Synchronize Master PDF
-                          </ActionButton>
-                        </div>
-                        {siteCopy.aboutResumeUrl && (
-                          <a 
-                            href={siteCopy.aboutResumeUrl} 
-                            target="_blank" 
-                            className="flex items-center justify-center gap-2 text-[11px] font-semibold text-accent-500 uppercase tracking-widest hover:underline"
-                          >
-                            <ExternalLink size={12} />
-                            Verify Master Sync
-                          </a>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-8 rounded-3xl bg-white border-2 border-border-default space-y-6 group hover:border-[#af52de]/20 transition-all">
-                      <div className="flex items-center justify-between">
-                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#af52de]">Visual Protocol</p>
-                         <ImageIcon size={20} className="text-[#af52de] opacity-40" />
-                      </div>
-                      <h4 className="text-[18px] font-semibold tracking-tight text-text-primary">Designer Portfolio (PDF)</h4>
-                      <div className="space-y-4">
-                        <Field 
-                          label="Archive URI" 
-                          value={siteCopy.aboutDesignResumeUrl} 
-                          onChange={(v) => updateSiteCopy("aboutDesignResumeUrl", v)} 
-                          icon={Link2}
-                        />
-                         <div className="flex items-center gap-3">
-                           <input 
-                            type="file" 
-                            accept=".pdf"
-                            className="hidden" 
-                            id="design-resume-upload" 
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) uploadAsset(f, "resume", (url) => updateSiteCopy("aboutDesignResumeUrl", url));
-                            }} 
-                          />
-                          <ActionButton 
-                            onClick={() => document.getElementById("design-resume-upload")?.click()}
-                            variant="secondary"
-                            className="w-full"
-                          >
-                            <Upload size={14} />
-                            Synchronize Designer PDF
-                          </ActionButton>
-                        </div>
-                        {siteCopy.aboutDesignResumeUrl && (
-                          <a 
-                            href={siteCopy.aboutDesignResumeUrl} 
-                            target="_blank" 
-                            className="flex items-center justify-center gap-2 text-[11px] font-semibold text-[#af52de] uppercase tracking-widest hover:underline"
-                          >
-                            <ExternalLink size={12} />
-                            Verify Designer Sync
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </SectionPanel>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-
       </main>
     </AdminSectionWorkspace>
-  );
-}
-
-function AboutAdminTabs({
-  activeTab,
-  onChange,
-}: {
-  activeTab: AboutAdminTab;
-  onChange: (tab: AboutAdminTab) => void;
-}) {
-  return (
-    <div className="rounded-3xl border border-black/5 bg-white p-1.5 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] sticky top-28 z-20 mx-auto max-w-[1400px] mb-12">
-      <div className="flex items-center overflow-x-auto scrollbar-hide no-scrollbar gap-1 p-1">
-        {aboutAdminTabs.map((tab) => {
-          const active = activeTab === tab.id;
-          const Icon = tab.icon as React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onChange(tab.id)}
-              className={`flex items-center gap-4 rounded-3xl px-6 py-4 text-left transition-all relative group whitespace-nowrap ${
-                active
-                  ? "bg-accent-500/[0.03] ring-1 ring-accent-500/20 shadow-sm"
-                  : "bg-transparent text-text-tertiary hover:bg-black/[0.02]"
-              }`}
-            >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all ${
-                active 
-                  ? "bg-accent-500 text-white shadow-lg shadow-accent-500/20" 
-                  : "bg-background-secondary-default text-text-tertiary group-hover:bg-background-secondary-hover"
-              }`}>
-                <Icon size={18} strokeWidth={active ? 2.5 : 2} />
-              </div>
-              <div className="flex flex-col">
-                <span className={`text-[13px] font-semibold tracking-tight transition-colors ${
-                  active ? "text-accent-500" : "text-text-primary"
-                }`}>
-                  {tab.label}
-                </span>
-                <span className={`text-[11px] font-medium transition-colors ${
-                  active ? "text-accent-500/60" : "text-text-tertiary"
-                }`}>
-                  {tab.description}
-                </span>
-              </div>
-              {active && (
-                <motion.div
-                  layoutId="activeTabPill"
-                  className="absolute inset-0 border-2 border-accent-500 rounded-3xl pointer-events-none"
-                  initial={false}
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
