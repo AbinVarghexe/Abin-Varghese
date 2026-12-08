@@ -114,10 +114,7 @@ export default async function Home() {
     return parseCommaPhrases(homeContentDefaults.scrollingBannerItems);
   })();
 
-  // Origin story, then the latest paragraph of the About page intro (where Abin is now)
-  const aboutParagraphs = [siteCopy.homeAboutBody, siteCopy.aboutIntroBody.split(/\n\s*\n/).at(-1) ?? ""]
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
+  const aboutParagraphs = siteCopy.aboutMeIntro.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
 
   return (
     <main className={homePageShellClass("relative")}>

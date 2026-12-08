@@ -836,6 +836,38 @@ main {
   }
 }
 
+/* 404 page: islands and the head drift, the words rise in */
+@keyframes lost-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+@keyframes lost-look {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  65% { transform: rotate(12deg); }
+}
+
+@keyframes lost-rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+.lost-float { animation: lost-float 6s ease-in-out infinite; }
+.lost-look { animation: lost-look 4s ease-in-out infinite; transform-origin: 50% 80%; }
+.lost-rise > * { animation: lost-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.lost-rise > :nth-child(2) { animation-delay: 0.08s; }
+.lost-rise > :nth-child(3) { animation-delay: 0.16s; }
+.lost-rise > :nth-child(4) { animation-delay: 0.24s; }
+.lost-rise > :nth-child(5) { animation-delay: 0.32s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lost-float,
+  .lost-look,
+  .lost-rise > * {
+    animation: none;
+  }
+}
+
 /* ================================
    Liquid-Flow Button States
    ================================ */

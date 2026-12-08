@@ -107,6 +107,8 @@ export interface SiteCopyContent {
   homeContactHeading: string;
   homeContactIntro: string;
   aboutHighlights: SiteCopyHighlight[];
+  /** Home "About Me" paragraphs, separated by blank lines. */
+  aboutMeIntro: string;
   testimonials: SiteCopyTestimonial[];
   aboutTypewriterQuote: string;
   servicesHeroTitle: string;
@@ -280,6 +282,7 @@ export const siteCopyDefaults: SiteCopyContent = {
   testimonialsIntro: "From the people I design and build with.",
   homeContactHeading: "Let's [work together]",
   homeContactIntro: "Have a project, role, or idea in mind? Send a quick note and I'll get back to you.",
+  aboutMeIntro: "I'm a final-year B.Tech computer science student at Amal Jyothi College of Engineering. I'm curious about everything around me: how things are built, how they work and what it takes to create them.\n\nAs a small child, I was fascinated by rockets and space technology. Later, my love of computer games led me to coding, and then to web development. Today, I enjoy video and photo editing, graphic design, UI design, coding and robotics. I have worked on many websites, and at Incial, a startup, I developed full-stack applications.\n\nI have also built a self-driving car and an autonomous rescue drone system, and I'm now learning AI, machine learning and agentic workflows. You've heard the saying \"jack of all trades, master of none\". I'd rather not stop at Jack. I'm aiming for King.",
   aboutHighlights: [
     { label: "Craft", title: "Design to Production", copy: "Interfaces designed in Figma and shipped directly in React & Next.js." },
     { label: "Systems", title: "UI Systems & Motion", copy: "Scalable components, sharp typography, and 60fps micro-interactions." },

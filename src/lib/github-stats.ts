@@ -103,8 +103,9 @@ async function fetchSource(): Promise<GithubSource> {
   if (token) {
     try {
       return await fetchTokenSource(token);
-    } catch {
-      // Fall back to public GitHub stats without triggering dev error overlays
+    } catch (error) {
+      // The public fallback allows only 60 requests an hour, so say why it is being used.
+      console.warn("[github-stats] token rejected, check GITHUB_PERSONAL_ACCESS_TOKEN:", error instanceof Error ? error.message : error);
     }
   }
   return fetchPublicSource(GITHUB_USERNAME);
@@ -127,7 +128,8 @@ export async function getGithubStats(): Promise<GithubStats | null> {
   try {
     return await fetchCachedStats();
   } catch (error) {
-    console.error("[github-stats] could not load contribution data", error);
+    // A warning, not an error: the page works without the stats, so the dev overlay stays closed.
+    console.warn("[github-stats] stats unavailable:", error instanceof Error ? error.message : error);
     return null;
   }
 }

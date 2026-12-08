@@ -98,6 +98,7 @@ const siteCopySchema = z.object({
   homeContactHeading: z.string(),
   homeContactIntro: z.string(),
   aboutHighlights: z.array(z.object({ label: z.string(), title: z.string(), copy: z.string() })),
+  aboutMeIntro: z.string(),
   testimonials: z.array(z.object({ quote: z.string(), name: z.string(), role: z.string(), company: z.string(), link: z.union([z.literal(""), z.string().url().startsWith("https://")]) })),
   aboutResumeUrl: z.string(),
   aboutDesignResumeUrl: z.string(),

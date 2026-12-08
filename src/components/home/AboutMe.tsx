@@ -107,8 +107,8 @@ function Intro({ paragraphs, highlights, reduced, ...props }: Pick<AboutMeProps,
       <GridCrosshair className="-bottom-1.5 -right-1.5" />
 
       <div className="border-l border-t border-black/10">
-        <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <div className="flex flex-col items-center justify-center gap-2.5 border-b border-r border-black/10 bg-white p-5 md:p-6 lg:items-start lg:justify-start">
+        <div className="grid grid-cols-1 sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center justify-center gap-2.5 border-b border-r border-black/10 bg-white p-5 md:p-6">
             <motion.div
               whileHover={reduced ? undefined : { scale: 1.06, rotate: -2 }}
               transition={{ type: "spring", stiffness: 320, damping: 20 }}
@@ -118,12 +118,14 @@ function Intro({ paragraphs, highlights, reduced, ...props }: Pick<AboutMeProps,
             </motion.div>
             <span className={CAPTION}>About me</span>
           </div>
-          <div className="flex flex-col gap-4 border-b border-r border-black/10 bg-white p-5 md:p-8">
-            <h2 id="about-me-title" className={`${SECTION_TITLE} text-center lg:text-left`}>
+          <div className="flex items-center justify-center border-b border-r border-black/10 bg-white p-5 sm:justify-start md:p-8">
+            <h2 id="about-me-title" className={`${SECTION_TITLE} text-center sm:text-left`}>
               {heading.before}
               <span className={TITLE_ACCENT}>{heading.accent}</span>
               {heading.after}
             </h2>
+          </div>
+          <div className="flex flex-col gap-4 border-b border-r border-black/10 bg-white p-5 sm:col-span-2 md:p-8">
             {paragraphs.map((paragraph, index) => (
               <motion.p
                 key={paragraph}
