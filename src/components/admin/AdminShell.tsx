@@ -15,7 +15,7 @@ import { useState } from "react";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { AdminProvider, useAdmin } from "./AdminContext";
 import AdminSearch from "./AdminSearch";
-import AdminSidebar, { ADMIN_NAV_ITEMS, ADMIN_OVERVIEW } from "./AdminSidebar";
+import AdminSidebar from "./AdminSidebar";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 
@@ -45,8 +45,7 @@ function AdminShellContent({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { saveAction, isSaving, statusText } = useAdmin();
 
-  const activeItem =
-    ADMIN_NAV_ITEMS.find((item) => item !== ADMIN_OVERVIEW && pathname.startsWith(item.href)) ?? ADMIN_OVERVIEW;
+  const activeTab = pathname.split("/")[2] ?? "home";
 
   const handleSignOut = async () => {
     try {
@@ -81,7 +80,7 @@ function AdminShellContent({
           className="lg:hidden"
           onClick={() => setMobileMenuOpen(true)}
         />
-        <Link href="/admin" aria-label="Admin dashboard" className="hidden size-9 shrink-0 items-center justify-center rounded-2lg bg-background-primary-default shadow-xs sm:flex">
+        <Link href="/admin" aria-label="Admin home" className="hidden size-9 shrink-0 items-center justify-center rounded-2lg bg-background-primary-default shadow-xs sm:flex">
           <Image src="/Logo.svg" alt="" width={22} height={20} className="h-5 w-auto" />
         </Link>
         <AdminSearch />
@@ -117,14 +116,14 @@ function AdminShellContent({
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/40" aria-hidden onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 h-full">
-            <AdminSidebar activeHref={activeItem.href} onClose={() => setMobileMenuOpen(false)} />
+            <AdminSidebar activeTab={activeTab} onClose={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
 
       <div className="flex min-h-0 flex-1">
         <div className="hidden shrink-0 ps-3 lg:flex">
-          <AdminSidebar activeHref={activeItem.href} />
+          <AdminSidebar activeTab={activeTab} />
         </div>
 
         <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-t-3xl border border-border-default bg-background-primary-default lg:rounded-tr-none">

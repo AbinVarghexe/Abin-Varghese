@@ -92,7 +92,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = [
     fields: [
       { source: "copy", key: "homeCreativeCategories", label: "Creative categories", kind: "list", addLabel: "Add category", columns: [{ key: "title", label: "Title" }, { key: "description", label: "Description" }, { key: "image", label: "Image", kind: "image" }] },
     ],
-    note: "Case studies are written in the code. Behance embeds are under Manage → Projects → Designing.",
+    note: "Case studies are written in the code. Behance embeds are under Projects → All projects → Designing.",
   },
   {
     id: "about-me", label: "About me", description: "Your story, experience and education.", icon: RiUserSmileLine, art: FcContacts,
@@ -127,7 +127,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = [
       { source: "copy", key: "footerCopyright", label: "Copyright line" },
       { source: "copy", key: "footerCredit", label: "Credit line" },
     ],
-    note: "Messages and the form switch are under Manage → Messages.",
+    note: "Messages and the form switch are under Contact → Messages.",
   },
   {
     id: "search", label: "Search & AI", description: "What search engines and the assistant read.", icon: RiSearchEyeLine, art: FcSearch,
