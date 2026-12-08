@@ -11,6 +11,8 @@ export interface Column {
   key: string;
   label: string;
   kind?: "text" | "textarea" | "image" | "select";
+  /** Offers the skillicons.dev picker beside an image. */
+  skillIcons?: boolean;
 }
 
 interface BaseField {
@@ -76,7 +78,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = [
       { source: "copy", key: "skillsHeading", label: "Heading", hint: "Put one word in [brackets] to colour it blue." },
       { source: "copy", key: "homeToolboxIntro", label: "Introduction", kind: "textarea" },
       { source: "copy", key: "homeToolCategories", label: "Groups", kind: "list", addLabel: "Add group", columns: [{ key: "name", label: "Name" }, { key: "description", label: "Description" }] },
-      { source: "copy", key: "homeTools", label: "Tools", kind: "list", hint: "A group shows six tools. Common ones fill any spaces you leave.", addLabel: "Add tool", columns: [{ key: "name", label: "Name" }, { key: "category", label: "Group", kind: "select" }, { key: "description", label: "Description" }, { key: "url", label: "Link" }, { key: "icon", label: "Icon", kind: "image" }] },
+      { source: "copy", key: "homeTools", label: "Tools", kind: "list", hint: "A group shows six tools. Common ones fill any spaces you leave.", addLabel: "Add tool", columns: [{ key: "name", label: "Name" }, { key: "category", label: "Group", kind: "select" }, { key: "description", label: "Description" }, { key: "url", label: "Link" }, { key: "icon", label: "Icon", kind: "image", skillIcons: true }] },
     ],
   },
   {

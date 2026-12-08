@@ -27,26 +27,28 @@ export default function AdminTabPage() {
   if (!tab || !page) notFound();
 
   return (
-    <div className="flex flex-col gap-6">
-      {tab.pages.length > 1 ? (
-        <nav aria-label={`${tab.label} pages`} className="flex flex-wrap gap-1">
-          {tab.pages.map((item) => (
-            <Link
-              key={item.slug}
-              href={pageHref(tab, item)}
-              aria-current={item === page ? "page" : undefined}
-              className={cx(
-                "rounded-full px-3 py-1.5 text-body-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                item === page ? "bg-admin-rail text-text-primary" : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
-      {/* The key gives each page its own state. */}
-      <PageView key={`${tab.id}/${page.slug}`} page={page} />
+    <div className="flex flex-col">
+      <p className="text-title-2-medium text-text-primary">{tab.label}</p>
+      <nav aria-label={`${tab.label} pages`} className="mt-3 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-separator-border">
+        {tab.pages.map((item) => (
+          <Link
+            key={item.slug}
+            href={pageHref(tab, item)}
+            aria-current={item === page ? "page" : undefined}
+            className={cx(
+              "-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-body-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+              item === page ? "border-accent-500 text-accent-500" : "border-transparent text-text-secondary hover:text-text-primary"
+            )}
+          >
+            <item.icon className="size-4" aria-hidden />
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mx-auto w-full max-w-[44rem] pt-6">
+        {/* The key gives each page its own state. */}
+        <PageView key={`${tab.id}/${page.slug}`} page={page} />
+      </div>
     </div>
   );
 }

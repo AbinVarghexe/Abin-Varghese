@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import AdminSectionWorkspace, { SectionPanel, SectionTitle, TextareaField, ActionButton } from "@/components/admin/AdminSectionWorkspace";
+import AdminSectionWorkspace, { SettingsGroup, SettingsRow, TextareaField } from "@/components/admin/AdminSectionWorkspace";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
-import { FcBriefcase, FcCommandLine, FcDatabase, FcDocument } from "react-icons/fc";
+import { Button } from "@/components/base/buttons/button";
 
 interface KnowledgeStats {
   total: number;
@@ -25,7 +25,7 @@ const initialOp: OperationState = { status: "idle", message: "" };
 function LocalStatusBadge({ op }: { op: OperationState }) {
   if (op.status === "idle") return null;
   const color = op.status === "error" ? "text-red-700" : op.status === "success" ? "text-green-700" : "text-text-secondary";
-  return <p role="status" className={`mt-3 text-body-medium ${color}`}>{op.message}</p>;
+  return <p role="status" className={`py-3 text-body-medium ${color}`}>{op.message}</p>;
 }
 
 // ── MAIN PAGE ────────────────────────────────────────────────────────────────
@@ -146,79 +146,67 @@ export default function AdminJarvisPage() {
       sectionTitle="AI assistant"
       sectionDescription="What your assistant knows when visitors ask it questions."
     >
-      <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <SettingsGroup title="What it knows">
         {[
-          { label: "All knowledge", value: stats?.total, icon: FcDatabase },
-          { label: "From GitHub", value: stats?.bySource.github ?? 0, icon: FcCommandLine },
-          { label: "Work record", value: stats?.bySource.linkedin_pdf ?? 0, icon: FcBriefcase },
-          { label: "Written facts", value: (stats?.bySource.manual ?? 0) + (stats?.bySource.resume ?? 0), icon: FcDocument },
-        ].map(({ label, value, icon: Icon }) => (
-          <li key={label} className="rounded-2xl border border-border-default p-[18px]">
-            <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
-              <Icon className="size-8" aria-hidden />
-            </span>
-            <span className="mt-4 block text-2xl font-semibold tabular-nums text-text-primary">{statsLoading ? "…" : (value ?? 0)}</span>
-            <span className="text-body-regular text-text-secondary">{label}</span>
-          </li>
+          { label: "All knowledge", value: stats?.total },
+          { label: "From GitHub", value: stats?.bySource.github },
+          { label: "Work record", value: stats?.bySource.linkedin_pdf },
+          { label: "Written facts", value: (stats?.bySource.manual ?? 0) + (stats?.bySource.resume ?? 0) },
+        ].map(({ label, value }) => (
+          <SettingsRow key={label} label={label}>
+            <span className="text-body-semibold tabular-nums text-text-primary">{statsLoading ? "…" : (value ?? 0)}</span>
+          </SettingsRow>
         ))}
-      </ul>
+      </SettingsGroup>
 
-      <SectionPanel>
-        <SectionTitle title="GitHub" copy="Read your public repositories and their READMEs." />
-        <div className="flex flex-wrap items-center gap-3">
-          <ActionButton onClick={handleGithubSync} disabled={githubOp.status === "loading"}>
+      <SettingsGroup title="GitHub" description="Reads your public repositories and their READMEs.">
+        <SettingsRow label="Sync repositories" hint={`Last updated: ${stats?.lastUpdated ? new Date(stats.lastUpdated).toLocaleString() : "never"}`}>
+          <Button variant="secondary" size="small" onClick={() => void fetchStats()} disabled={statsLoading}>Refresh counts</Button>
+          <Button size="small" onClick={handleGithubSync} disabled={githubOp.status === "loading"}>
             {githubOp.status === "loading" ? "Syncing…" : "Sync GitHub"}
-          </ActionButton>
-          <ActionButton variant="secondary" onClick={() => void fetchStats()} disabled={statsLoading}>
-            Refresh counts
-          </ActionButton>
-          <span className="text-caption-1-regular text-text-tertiary">
-            Last updated: {stats?.lastUpdated ? new Date(stats.lastUpdated).toLocaleString() : "never"}
-          </span>
-        </div>
+          </Button>
+        </SettingsRow>
         <LocalStatusBadge op={githubOp} />
-      </SectionPanel>
+      </SettingsGroup>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <SectionPanel className="flex flex-col gap-4">
-          <SectionTitle title="Add knowledge" copy="Facts about you, or text from your résumé." />
-          <PillTabList aria-label="Kind of text" className="flex gap-2">
+      <SettingsGroup
+        title="Add knowledge"
+        description="Facts about you, or text from your résumé."
+        action={
+          <PillTabList aria-label="Kind of text" className="flex gap-1">
             {(["manual", "resume"] as const).map((source) => (
-              <PillTab key={source} variant="gray" isSelected={manualSource === source} onSelect={() => setManualSource(source)} className="border border-border-default px-3.5 py-2">
+              <PillTab key={source} variant="gray" isSelected={manualSource === source} onSelect={() => setManualSource(source)}>
                 {source === "manual" ? "Facts" : "Résumé"}
               </PillTab>
             ))}
           </PillTabList>
+        }
+      >
+        <div className="flex flex-col items-start gap-3 py-3">
           <TextareaField
+            className="w-full"
             label={manualSource === "resume" ? "Résumé text" : "Facts"}
             value={manualText}
             onChange={setManualText}
             placeholder={manualSource === "resume" ? "Paste your résumé text" : "Write facts about yourself"}
-            rows={8}
+            rows={6}
           />
-          <div>
-            <ActionButton onClick={handleManualIngest} disabled={manualText.trim().length < 10 || manualOp.status === "loading"}>
-              Add to assistant
-            </ActionButton>
-          </div>
-          <LocalStatusBadge op={manualOp} />
-        </SectionPanel>
+          <Button size="small" onClick={handleManualIngest} disabled={manualText.trim().length < 10 || manualOp.status === "loading"}>Add to assistant</Button>
+        </div>
+        <LocalStatusBadge op={manualOp} />
+      </SettingsGroup>
 
-        <SectionPanel className="flex flex-col gap-4">
-          <SectionTitle title="Work record" copy="Paste the text of your LinkedIn export, or upload it as a .txt file." />
-          <div>
-            <ActionButton variant="secondary" onClick={() => fileInputRef.current?.click()}>Upload .txt</ActionButton>
-            <input ref={fileInputRef} type="file" accept=".txt" onChange={handleFileRead} className="hidden" />
-          </div>
-          <TextareaField label="Work record text" value={pdfText} onChange={setPdfText} placeholder="Paste here" rows={8} />
-          <div>
-            <ActionButton onClick={handlePdfIngest} disabled={pdfText.trim().length < 10 || pdfOp.status === "loading"}>
-              Add to assistant
-            </ActionButton>
-          </div>
-          <LocalStatusBadge op={pdfOp} />
-        </SectionPanel>
-      </div>
+      <SettingsGroup title="Work record" description="The text of your LinkedIn export.">
+        <SettingsRow label="Text file" hint="Upload it as .txt, or paste it below.">
+          <Button variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>Upload .txt</Button>
+          <input ref={fileInputRef} type="file" accept=".txt" onChange={handleFileRead} className="hidden" />
+        </SettingsRow>
+        <div className="flex flex-col items-start gap-3 py-3">
+          <TextareaField className="w-full" label="Work record text" value={pdfText} onChange={setPdfText} placeholder="Paste here" rows={6} />
+          <Button size="small" onClick={handlePdfIngest} disabled={pdfText.trim().length < 10 || pdfOp.status === "loading"}>Add to assistant</Button>
+        </div>
+        <LocalStatusBadge op={pdfOp} />
+      </SettingsGroup>
     </AdminSectionWorkspace>
   );
 }
