@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -36,6 +37,7 @@ export async function PUT(request: NextRequest) {
     const data = settingsSchema.parse(body);
 
     await upsertContactSectionSettings(data);
+    revalidatePath("/", "layout");
     return NextResponse.json({ settings: data });
   } catch (error) {
     if (error instanceof z.ZodError) {

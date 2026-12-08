@@ -1,14 +1,17 @@
 "use client";
 
 import { MotionConfig, motion } from "framer-motion";
-import type { Testimonial } from "@/lib/testimonials";
+import type { SiteCopyTestimonial } from "@/types/site-copy";
 import { SECTION_TITLE, TITLE_ACCENT } from "@/lib/typography";
+import { splitAccentHeading } from "@/lib/accent-heading";
 import TestimonialCarousel, { type CarouselSlide } from "@/components/home/testimonials/TestimonialCarousel";
 import { OpenSlotCard, QuoteCard } from "@/components/home/testimonials/TestimonialCard";
 
 interface TestimonialsSectionProps {
-  items: readonly Testimonial[];
+  items: readonly SiteCopyTestimonial[];
   email: string;
+  heading: string;
+  intro: string;
 }
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -20,10 +23,10 @@ const OPEN_SLOTS = [
   { id: "open-build", prompt: "Did I build something for you? Share what shipped, in your own words." },
 ] as const;
 
-function toSlides(items: readonly Testimonial[], email: string): readonly CarouselSlide[] {
+function toSlides(items: readonly SiteCopyTestimonial[], email: string): readonly CarouselSlide[] {
   if (items.length > 0) {
-    return items.map((item) => ({
-      id: item.id,
+    return items.map((item, index) => ({
+      id: `testimonial-${index}`,
       label: `Show testimonial by ${item.name}`,
       render: (isActive) => <QuoteCard item={item} isActive={isActive} />,
     }));
@@ -37,7 +40,7 @@ function toSlides(items: readonly Testimonial[], email: string): readonly Carous
 }
 
 /** Testimonials: the last section before contact. */
-export default function TestimonialsSection({ items, email }: TestimonialsSectionProps) {
+export default function TestimonialsSection({ items, email, heading, intro }: TestimonialsSectionProps) {
   return (
     <MotionConfig reducedMotion="user">
       <section aria-labelledby="testimonials-title" className="relative w-full overflow-x-clip bg-white px-5 py-16 md:px-8 md:py-24">
@@ -50,9 +53,9 @@ export default function TestimonialsSection({ items, email }: TestimonialsSectio
         >
           <div className="flex flex-col items-center gap-3 text-center">
             <h2 id="testimonials-title" className={SECTION_TITLE}>
-              Kind <span className={TITLE_ACCENT}>words</span>
+              {splitAccentHeading(heading).before}<span className={TITLE_ACCENT}>{splitAccentHeading(heading).accent}</span>{splitAccentHeading(heading).after}
             </h2>
-            <p className="max-w-[36rem] text-pretty text-sm leading-relaxed text-black/75 md:text-[15px]">From the people I design and build with.</p>
+            <p className="max-w-[36rem] text-pretty text-sm leading-relaxed text-black/75 md:text-[15px]">{intro}</p>
           </div>
           <TestimonialCarousel slides={toSlides(items, email)} />
         </motion.div>

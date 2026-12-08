@@ -9,20 +9,19 @@ type Token =
   | { kind: 'sticker'; text: string; rotate: number };
 
 /**
- * The statement, as words plus inline stickers. Accent words finish in royal
- * blue. Edit the copy here; stickers sit between words so they stay in place
- * at every screen width.
+ * Turns the saved sentence into words and inline stickers: {text} is a sticker,
+ * *text* finishes in royal blue.
  */
-const STATEMENT: Token[] = [
-  ...'I'.split(' ').map((text) => ({ kind: 'word' as const, text })),
-  { kind: 'sticker', text: 'Professional pixel-pusher', rotate: -5 },
-  ...'design and build my own work, so nothing gets lost between Figma and production. Now I’m'.split(' ').map((text) => ({ kind: 'word' as const, text })),
-  { kind: 'sticker', text: 'Nerding out on AI', rotate: 4 },
-  ...'building AI tools too,'.split(' ').map((text) => ({ kind: 'word' as const, text })),
-  ...'from first sketch to the last line of code.'.split(' ').map((text) => ({ kind: 'word' as const, text, accent: true })),
-];
-
-const WORD_COUNT = STATEMENT.filter((token) => token.kind === 'word').length;
+function parseStatement(source: string): Token[] {
+  let stickers = 0;
+  return (source.match(/\{[^}]*\}|\*[^*]*\*|[^\s{}*]+/g) ?? []).flatMap((part): Token[] => {
+    if (part.startsWith('{')) return [{ kind: 'sticker', text: part.slice(1, -1), rotate: stickers++ % 2 === 0 ? -5 : 4 }];
+    if (part.startsWith('*') && part.length > 1) {
+      return part.slice(1, -1).split(/\s+/).filter(Boolean).map((text) => ({ kind: 'word', text, accent: true }));
+    }
+    return [{ kind: 'word', text: part }];
+  });
+}
 
 /* Reveal tuning: the statement is pinned while the visitor scrolls through a
    taller section; this slice of that scroll drives the sweep. */
@@ -30,7 +29,6 @@ const REVEAL_START = 0.04;
 const REVEAL_END = 0.78; // leaves the last ~20% of the pin to hold the finished statement before release
 /** How many words are mid-transition at once (the visible colour "wave"). */
 const WAVE_WORDS = 5;
-const WAVE = (REVEAL_END - REVEAL_START) * (WAVE_WORDS / WORD_COUNT);
 
 // Same colour format everywhere so framer can interpolate between them.
 const COLOR_UNREAD = 'rgba(0, 32, 215, 0.2)';
@@ -39,9 +37,10 @@ const COLOR_WAVE_ACCENT = 'rgba(91, 116, 255, 1)';
 const COLOR_READ = 'rgba(10, 10, 10, 1)';
 const COLOR_READ_ACCENT = 'rgba(0, 32, 215, 1)';
 
-function RevealWord({ text, accent, progress, index }: { text: string; accent?: boolean; progress: MotionValue<number>; index: number }) {
+function RevealWord({ text, accent, progress, index, count }: { text: string; accent?: boolean; progress: MotionValue<number>; index: number; count: number }) {
   // Each word starts pale, passes through royal blue, then settles: black, or blue for the closing phrase.
-  const start = REVEAL_START + (REVEAL_END - REVEAL_START - WAVE) * (index / Math.max(WORD_COUNT - 1, 1));
+  const WAVE = (REVEAL_END - REVEAL_START) * (WAVE_WORDS / Math.max(count, WAVE_WORDS + 1));
+  const start = REVEAL_START + (REVEAL_END - REVEAL_START - WAVE) * (index / Math.max(count - 1, 1));
   const color = useTransform(
     progress,
     [start, start + WAVE / 2, start + WAVE],
@@ -67,15 +66,16 @@ function Sticker({ text, rotate }: { text: string; rotate: number }) {
   );
 }
 
-function Statement({ progress }: { progress: MotionValue<number> }): ReactNode {
+function Statement({ tokens, progress }: { tokens: Token[]; progress: MotionValue<number> }): ReactNode {
+  const count = tokens.filter((token) => token.kind === 'word').length;
   let wordIndex = 0;
   // The spaces let phones justify the words as running text; the desktop flex row ignores them.
-  return STATEMENT.map((token, i) => (
+  return tokens.map((token, i) => (
     <Fragment key={i}>
       {token.kind === 'sticker' ? (
         <Sticker text={token.text} rotate={token.rotate} />
       ) : (
-        <RevealWord text={token.text} accent={token.accent} progress={progress} index={wordIndex++} />
+        <RevealWord text={token.text} accent={token.accent} progress={progress} index={wordIndex++} count={count} />
       )}{' '}
     </Fragment>
   ));
@@ -136,7 +136,7 @@ function MobileDecorations() {
  * scrolls through a taller section, and a colour wave sweeps through it word
  * by word. With reduced motion it is a normal one-screen section, fully shown.
  */
-export default function AboutStatement() {
+export default function AboutStatement({ text }: { text: string }) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
@@ -165,7 +165,7 @@ export default function AboutStatement() {
           </span>
         </p>
         <p className="relative z-10 mx-auto max-w-[1180px] text-justify [text-align-last:center] text-[clamp(1.75rem,8.4vw,2.5rem)] font-semibold leading-[1.22] tracking-[-0.04em] md:flex md:flex-wrap md:items-center md:justify-center md:text-center md:gap-x-[0.24em] md:gap-y-[0.08em] md:text-[clamp(1.625rem,4.8vw,4.5rem)] md:leading-[1.04] md:tracking-[-0.045em]">
-          <Statement progress={reduceMotion ? fullyShown : scrollYProgress} />
+          <Statement tokens={parseStatement(text)} progress={reduceMotion ? fullyShown : scrollYProgress} />
         </p>
       </div>
     </section>

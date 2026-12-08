@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import type { SiteCopyContent } from "@/types/site-copy";
 import { BODY, SECTION_TITLE, TITLE_ACCENT } from "@/lib/typography";
+import { splitAccentHeading } from "@/lib/accent-heading";
 
 type RadialToolboxProps = {
   heading: string;
@@ -129,6 +130,7 @@ function GridCrosshair({ className }: { className: string }) {
 }
 
 export default function RadialToolbox({
+  heading,
   intro,
   categories,
   tools,
@@ -202,8 +204,9 @@ export default function RadialToolbox({
         {/* Section Header */}
         <div className="mx-auto max-w-2xl text-center">
           <h2 className={SECTION_TITLE}>
-            Tools behind{" "}
-            <span className={TITLE_ACCENT}>the craft</span>
+            {splitAccentHeading(heading).before}
+            <span className={TITLE_ACCENT}>{splitAccentHeading(heading).accent}</span>
+            {splitAccentHeading(heading).after}
           </h2>
 
           <p className={`${BODY} mt-3`}>

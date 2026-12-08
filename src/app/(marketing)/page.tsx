@@ -10,7 +10,6 @@ import ScrollingBanner from "@/components/ui/ScrollingBanner";
 import dynamic from "next/dynamic";
 import SketchbookIntro from "@/components/story/SketchbookIntro";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
-import { TESTIMONIALS } from "@/lib/testimonials";
 import GithubStats from "@/components/home/GithubStats";
 import { getGithubStats } from "@/lib/github-stats";
 
@@ -165,7 +164,7 @@ export default async function Home() {
       </div>
 
       <div id="about" className={ACT_ANCHOR_CLASS}>
-        <AboutStatement />
+        <AboutStatement text={siteCopy.statementText} />
       </div>
       </div>
 
@@ -173,10 +172,10 @@ export default async function Home() {
       <div className="relative w-full overflow-x-clip pointer-events-auto bg-white">
         {/* All content below the hero section (Content Layer z-20) */}
         <div className={homePageContentClass("z-20")}>
-          <TrustedByStrip logos={homeData.scrollingLogos} />
+          <TrustedByStrip heading={siteCopy.companiesHeading} logos={homeData.scrollingLogos} />
           <div id="act-02" data-act="02" className={ACT_ANCHOR_CLASS}>
             <RadialToolbox
-              heading={siteCopy.homeToolboxHeading}
+              heading={siteCopy.skillsHeading}
               intro={siteCopy.homeToolboxIntro}
               categories={siteCopy.homeToolCategories}
               tools={siteCopy.homeTools}
@@ -186,7 +185,7 @@ export default async function Home() {
           {/* Projects Showcase */}
           <div id="projects" className={ACT_ANCHOR_CLASS}>
             <div id="act-04" data-act="04" className={ACT_ANCHOR_CLASS}>
-              <ShippedProjectsShowcase projects={webProjects} maxProjects={14} />
+              <ShippedProjectsShowcase heading={siteCopy.projectsHeading} intro={siteCopy.projectsIntro} projects={webProjects} maxProjects={14} />
             </div>
           </div>
 
@@ -196,8 +195,8 @@ export default async function Home() {
           {/* Design / Creative Section: after the development work */}
           <div id="design" className={ACT_ANCHOR_CLASS}>
             <DesignShowcaseSection
-              heading="Design & [Creative]"
-              intro="Case studies in branding, logo and interface design."
+              heading={siteCopy.designHeading}
+              intro={siteCopy.designIntro}
               projects={behanceProjects}
               behanceEmbeds={behanceEmbeds}
               creativeCategories={siteCopy.homeCreativeCategories}
@@ -207,6 +206,8 @@ export default async function Home() {
           {/* About Me: bio and experience, once the coding and design work has been shown */}
           <div id="about-me" className={ACT_ANCHOR_CLASS}>
             <AboutMe
+              heading={siteCopy.aboutHeading}
+              highlights={siteCopy.aboutHighlights}
               paragraphs={aboutParagraphs}
               timeline={siteCopy.aboutTimelineEntries}
               email={siteCopy.footerEmail || contactSettings.contactEmail}
@@ -227,13 +228,15 @@ export default async function Home() {
 
           {/* Testimonials: last, just above contact */}
           <div id="testimonials" className={ACT_ANCHOR_CLASS}>
-            <TestimonialsSection items={TESTIMONIALS} email={siteCopy.footerEmail || contactSettings.contactEmail} />
+            <TestimonialsSection heading={siteCopy.testimonialsHeading} intro={siteCopy.testimonialsIntro} items={siteCopy.testimonials} email={siteCopy.footerEmail || contactSettings.contactEmail} />
           </div>
         </div>
       </div>
 
       <div id="contact" className={ACT_ANCHOR_CLASS}>
         <HomeContactSection
+          heading={siteCopy.homeContactHeading}
+          intro={siteCopy.homeContactIntro}
           isEnabled={contactSettings.formEnabled}
           email={siteCopy.footerEmail || contactSettings.contactEmail}
           instagramUrl={homeData.socialLinks.instagram}

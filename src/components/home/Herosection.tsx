@@ -166,7 +166,7 @@ const Herosection = ({
   statusLine?: string;
   siteCopy: Pick<
     SiteCopyContent,
-    'heroMobileCtaLabel' | 'heroMobileResumeLabel'
+    'heroMobileResumeLabel' | 'heroTagline' | 'heroIntro'
   >;
 }) => {
   const { previewData, isPreviewing } = usePreview();
@@ -214,7 +214,7 @@ const Herosection = ({
           <span className="mt-[0.12em] block md:mt-[0.28em]">
             <SelectionFrame>
               <RevealLine delay={0.25}>
-                <span data-frame-target className="whitespace-nowrap text-[0.72em] font-semibold leading-[1.1] text-black/90 md:text-[1em] md:leading-[inherit] md:text-black">designer &amp; developer</span>
+                <span data-frame-target className="whitespace-nowrap text-[0.72em] font-semibold leading-[1.1] text-black/90 md:text-[1em] md:leading-[inherit] md:text-black">{siteCopy.heroTagline}</span>
               </RevealLine>
             </SelectionFrame>
           </span>
@@ -226,7 +226,7 @@ const Herosection = ({
           transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
           className="mt-7 flex flex-col items-center gap-2.5 text-center text-[16px] leading-[1.55] md:mt-10 md:gap-1.5 md:text-[17px] md:leading-snug"
         >
-          <p className="max-w-[30ch] text-black/80 sm:max-w-none">I design interfaces and build them in React and Next.js, from Kerala, India.</p>
+          <p className="max-w-[30ch] text-black/80 sm:max-w-none">{siteCopy.heroIntro}</p>
           <p className="text-[15px] text-black/80 md:text-[16px]">
             <button
               type="button"

@@ -3,7 +3,6 @@ import { getAllProjects } from "@/lib/github-projects";
 import { CREDENTIALS, EDUCATION, EXPERIENCE, OPEN_SOURCE, PROFILE_FAQ, PROFILE_URLS, repositoryUrl } from "@/lib/profile";
 import { getServicesContent } from "@/lib/services-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
-import { TESTIMONIALS } from "@/lib/testimonials";
 import { getAbsoluteUrl, siteConfig, siteUrl } from "@/seo/config";
 
 export const revalidate = 3600;
@@ -61,8 +60,8 @@ export async function GET(): Promise<Response> {
           )
           .join("\n")}`
       : "",
-    TESTIMONIALS.length > 0
-      ? `## Testimonials\n\n${TESTIMONIALS.map(
+    copy.testimonials.length > 0
+      ? `## Testimonials\n\n${copy.testimonials.map(
           (item) => `> "${oneLine(item.quote)}"\n> — ${oneLine(item.name)}, ${oneLine(item.role)}`
         ).join("\n\n")}`
       : "",

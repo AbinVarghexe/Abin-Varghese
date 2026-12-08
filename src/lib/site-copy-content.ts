@@ -31,6 +31,13 @@ function normalizeNumber(value: unknown, fallback: number) {
   return typeof value === "number" ? value : fallback;
 }
 
+/** Keeps rows whose required text is filled in; every listed key comes back as a string. */
+function normalizeRows<Row extends object>(value: unknown, keys: readonly (keyof Row & string)[], required: keyof Row & string, fallback: Row[]): Row[] {
+  if (!Array.isArray(value)) return fallback;
+  return value.filter(isRecord).map((item) => Object.fromEntries(keys.map((key) => [key, normalizeString(item[key], "")])) as Row)
+    .filter((row) => String(row[required]).trim() !== "");
+}
+
 function normalizeReviewItems(value: unknown): SiteCopyReviewItem[] {
   if (!Array.isArray(value)) {
     return siteCopyDefaults.homeReviewsItems;
@@ -201,33 +208,14 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
 
   return {
     heroStatusLine: normalizeString(target.heroStatusLine, siteCopyDefaults.heroStatusLine),
-    homeAboutHeading: normalizeString(target.homeAboutHeading, siteCopyDefaults.homeAboutHeading),
     homeAboutBody: normalizeString(target.homeAboutBody, siteCopyDefaults.homeAboutBody),
-    homeAboutCtaLabel: normalizeString(target.homeAboutCtaLabel, siteCopyDefaults.homeAboutCtaLabel),
-    homeAboutCtaUrl: normalizeString(target.homeAboutCtaUrl, siteCopyDefaults.homeAboutCtaUrl),
-    homeToolboxHeading: normalizeString(target.homeToolboxHeading, siteCopyDefaults.homeToolboxHeading),
+    skillsHeading: normalizeString(target.skillsHeading, siteCopyDefaults.skillsHeading),
     homeToolboxIntro: normalizeString(target.homeToolboxIntro, siteCopyDefaults.homeToolboxIntro),
     homeToolCategories: normalizeToolCategories(target.homeToolCategories),
     homeTools: normalizeTools(target.homeTools),
-    homeRecentHeading: normalizeString(target.homeRecentHeading, siteCopyDefaults.homeRecentHeading),
-    homeRecentIntro: normalizeString(target.homeRecentIntro, siteCopyDefaults.homeRecentIntro),
-    homeRecentWebTitle: normalizeString(target.homeRecentWebTitle, siteCopyDefaults.homeRecentWebTitle),
-    homeRecentWebCopy: normalizeString(target.homeRecentWebCopy, siteCopyDefaults.homeRecentWebCopy),
-    homeRecentWebCtaLabel: normalizeString(
-      target.homeRecentWebCtaLabel,
-      siteCopyDefaults.homeRecentWebCtaLabel
-    ),
     homeRecentWebProjectIds: Array.isArray(target.homeRecentWebProjectIds) ? target.homeRecentWebProjectIds : siteCopyDefaults.homeRecentWebProjectIds,
     homeSlidingRoles: normalizeString(target.homeSlidingRoles, siteCopyDefaults.homeSlidingRoles),
-    homeCreativeTitle: normalizeString(target.homeCreativeTitle, siteCopyDefaults.homeCreativeTitle),
-    homeCreativeCopy: normalizeString(target.homeCreativeCopy, siteCopyDefaults.homeCreativeCopy),
-    homeCreativeCtaLabel: normalizeString(
-      target.homeCreativeCtaLabel,
-      siteCopyDefaults.homeCreativeCtaLabel
-    ),
     homeCreativeCategories: normalizeCreativeCategories(target.homeCreativeCategories),
-    homeServicesHeading: normalizeString(target.homeServicesHeading, siteCopyDefaults.homeServicesHeading),
-    homeServicesIntro: normalizeString(target.homeServicesIntro, siteCopyDefaults.homeServicesIntro),
     homeReviewsHeading: normalizeString(target.homeReviewsHeading, siteCopyDefaults.homeReviewsHeading),
     homeReviewsIntro: normalizeString(target.homeReviewsIntro, siteCopyDefaults.homeReviewsIntro),
     homeReviewsItems: normalizeReviewItems(target.homeReviewsItems),
@@ -242,6 +230,21 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     aboutBookImage: normalizeString(target.aboutBookImage, siteCopyDefaults.aboutBookImage),
     aboutTimelineTitle: normalizeString(target.aboutTimelineTitle, siteCopyDefaults.aboutTimelineTitle),
     aboutTimelineEntries: normalizeTimelineEntries(target.aboutTimelineEntries),
+    heroTagline: normalizeString(target.heroTagline, siteCopyDefaults.heroTagline),
+    heroIntro: normalizeString(target.heroIntro, siteCopyDefaults.heroIntro),
+    statementText: normalizeString(target.statementText, siteCopyDefaults.statementText),
+    companiesHeading: normalizeString(target.companiesHeading, siteCopyDefaults.companiesHeading),
+    projectsHeading: normalizeString(target.projectsHeading, siteCopyDefaults.projectsHeading),
+    projectsIntro: normalizeString(target.projectsIntro, siteCopyDefaults.projectsIntro),
+    designHeading: normalizeString(target.designHeading, siteCopyDefaults.designHeading),
+    designIntro: normalizeString(target.designIntro, siteCopyDefaults.designIntro),
+    aboutHeading: normalizeString(target.aboutHeading, siteCopyDefaults.aboutHeading),
+    testimonialsHeading: normalizeString(target.testimonialsHeading, siteCopyDefaults.testimonialsHeading),
+    testimonialsIntro: normalizeString(target.testimonialsIntro, siteCopyDefaults.testimonialsIntro),
+    homeContactHeading: normalizeString(target.homeContactHeading, siteCopyDefaults.homeContactHeading),
+    homeContactIntro: normalizeString(target.homeContactIntro, siteCopyDefaults.homeContactIntro),
+    aboutHighlights: normalizeRows(target.aboutHighlights, ["label", "title", "copy"], "title", siteCopyDefaults.aboutHighlights),
+    testimonials: normalizeRows(target.testimonials, ["quote", "name", "role", "company", "link"], "quote", siteCopyDefaults.testimonials),
     aboutTypewriterQuote: normalizeString(
       target.aboutTypewriterQuote,
       siteCopyDefaults.aboutTypewriterQuote
@@ -269,14 +272,8 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
       siteCopyDefaults.contactSupportLine
     ),
     contactGiantText: normalizeString(target.contactGiantText, siteCopyDefaults.contactGiantText),
-    footerBrandEyebrow: normalizeString(
-      target.footerBrandEyebrow,
-      siteCopyDefaults.footerBrandEyebrow
-    ),
     footerSupportCopy: normalizeString(target.footerSupportCopy, siteCopyDefaults.footerSupportCopy),
     footerEmail: normalizeString(target.footerEmail, siteCopyDefaults.footerEmail),
-    footerCtaHeading: normalizeString(target.footerCtaHeading, siteCopyDefaults.footerCtaHeading),
-    footerCtaCopy: normalizeString(target.footerCtaCopy, siteCopyDefaults.footerCtaCopy),
     footerCopyright: normalizeString(target.footerCopyright, siteCopyDefaults.footerCopyright),
     footerCredit: normalizeString(target.footerCredit, siteCopyDefaults.footerCredit),
     footerLocation: normalizeString(target.footerLocation, siteCopyDefaults.footerLocation),
@@ -293,16 +290,10 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
         }).filter((item) => item.name && item.path)
       : siteCopyDefaults.navLinks,
     preloaderText: normalizeString(target.preloaderText, siteCopyDefaults.preloaderText),
-    homeBackgroundImage: normalizeString(target.homeBackgroundImage, siteCopyDefaults.homeBackgroundImage),
     contactBackgroundImage: normalizeString(target.contactBackgroundImage, siteCopyDefaults.contactBackgroundImage),
     contactInstagramLabel: normalizeString(target.contactInstagramLabel, siteCopyDefaults.contactInstagramLabel),
     contactLinkedinLabel: normalizeString(target.contactLinkedinLabel, siteCopyDefaults.contactLinkedinLabel),
     contactEmailLabel: normalizeString(target.contactEmailLabel, siteCopyDefaults.contactEmailLabel),
-    designerResumeLabel: normalizeString(target.designerResumeLabel, siteCopyDefaults.designerResumeLabel),
-    designerResumeDesc: normalizeString(target.designerResumeDesc, siteCopyDefaults.designerResumeDesc),
-    developerResumeLabel: normalizeString(target.developerResumeLabel, siteCopyDefaults.developerResumeLabel),
-    developerResumeDesc: normalizeString(target.developerResumeDesc, siteCopyDefaults.developerResumeDesc),
-    resumeDropdownTitle: normalizeString(target.resumeDropdownTitle, siteCopyDefaults.resumeDropdownTitle),
     resumeButtonLabel: normalizeString(target.resumeButtonLabel, siteCopyDefaults.resumeButtonLabel),
     heroMobileCtaLabel: normalizeString(target.heroMobileCtaLabel, siteCopyDefaults.heroMobileCtaLabel),
     heroMobileResumeLabel: normalizeString(target.heroMobileResumeLabel, siteCopyDefaults.heroMobileResumeLabel),

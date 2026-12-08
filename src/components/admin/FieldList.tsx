@@ -17,7 +17,8 @@ function ImageInput({ label, value, onChange }: { label: string; value: string; 
     const toastId = toast.loading("Uploading…");
     const response = await fetch("/api/admin/upload/logo", { method: "POST", body }).catch(() => null);
     if (!response?.ok) {
-      toast.error("Upload failed.", { id: toastId });
+      const failure: { error?: string } = await response?.json().catch(() => ({})) ?? {};
+      toast.error(failure.error ? `Upload failed: ${failure.error}` : "Upload failed.", { id: toastId });
       return;
     }
     const data: { url: string } = await response.json();
@@ -43,6 +44,7 @@ function ImageInput({ label, value, onChange }: { label: string; value: string; 
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void upload(file);
+            event.target.value = ""; // lets the same file be picked again
           }}
         />
         Upload
