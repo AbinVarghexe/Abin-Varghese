@@ -84,7 +84,7 @@ function AdminShellContent({
   );
 
   return (
-    <div className="admin-theme flex h-screen w-full overflow-hidden !bg-background-primary-default font-sans text-text-primary">
+    <div className="admin-theme relative flex h-dvh w-full overflow-hidden !bg-background-primary-default font-sans text-text-primary">
       {collapsed ? null : (
         <div className="hidden shrink-0 p-2 pe-0 lg:flex">
           <AdminSidebar activeTab={activeTab} footer={account} onCollapse={() => setCollapsed(true)} />
@@ -139,7 +139,7 @@ function AdminShellContent({
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <main className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
           <div className="w-full px-4 py-2 sm:px-6">{children}</div>
         </main>
       </div>

@@ -70,6 +70,7 @@ const siteCopySchema = z.object({
     })
   ).default([]),
   homeRecentWebProjectIds: z.array(z.string()).default([]),
+  homeDesignIds: z.array(z.string()).default([]),
   homeSlidingRoles: z.string(),
   homeCreativeCategories: z.array(creativeCategorySchema),
   homeReviewsHeading: z.string(),

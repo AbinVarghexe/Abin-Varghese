@@ -78,6 +78,8 @@ export interface SiteCopyContent {
   }>;
   homeTools: SiteCopyTool[];
   homeRecentWebProjectIds: string[];
+  /** Design rows shown first, in order. */
+  homeDesignIds: string[];
   homeSlidingRoles: string;
   homeCreativeCategories: SiteCopyCreativeCategory[];
   homeReviewsHeading: string;
@@ -182,6 +184,7 @@ export const siteCopyDefaults: SiteCopyContent = {
     { id: "js", name: "JavaScript", description: "Programming Language", icon: "https://skillicons.dev/icons?i=js", category: "development", url: "" },
   ],
   homeRecentWebProjectIds: [],
+  homeDesignIds: [],
   homeSlidingRoles:
     "Creative Director, UI Designer, Motion Graphics artist, Frontend Engineer, UX Researcher",
   homeCreativeCategories: [

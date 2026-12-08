@@ -27,25 +27,31 @@ export default function AdminTabPage() {
   if (!tab || !page) notFound();
 
   return (
-    <div className="flex flex-col">
+    // The title, tabs and content share one column, so their edges line up.
+    <div className="mx-auto flex w-full max-w-[44rem] flex-col">
       <p className="text-title-2-medium text-text-primary">{tab.label}</p>
-      <nav aria-label={`${tab.label} pages`} className="mt-3 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-separator-border">
-        {tab.pages.map((item) => (
-          <Link
-            key={item.slug}
-            href={pageHref(tab, item)}
-            aria-current={item === page ? "page" : undefined}
-            className={cx(
-              "-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-body-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
-              item === page ? "border-accent-500 text-accent-500" : "border-transparent text-text-secondary hover:text-text-primary"
-            )}
-          >
-            <item.icon className="size-4" aria-hidden />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="mx-auto w-full max-w-[44rem] pt-6">
+      {tab.pages.length > 1 ? (
+        <nav aria-label={`${tab.label} pages`} className="mt-3 max-w-full self-start overflow-x-auto rounded-xl bg-background-full p-1 [scrollbar-width:none]">
+          <ul className="flex gap-0.5">
+            {tab.pages.map((item) => (
+              <li key={item.slug} className="shrink-0">
+                <Link
+                  href={pageHref(tab, item)}
+                  aria-current={item === page ? "page" : undefined}
+                  className={cx(
+                    "flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-body-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+                    item === page ? "bg-background-primary-default text-accent-500 shadow-xs" : "text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary"
+                  )}
+                >
+                  <item.icon className="size-4 shrink-0" aria-hidden />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+      <div className="pt-7">
         {/* The key gives each page its own state. */}
         <PageView key={`${tab.id}/${page.slug}`} page={page} />
       </div>

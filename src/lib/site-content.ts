@@ -1,3 +1,4 @@
+import { toBehanceEmbedUrl } from "@/lib/behance";
 import { createStaticClient } from "@/utils/supabase/static";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -284,7 +285,7 @@ export async function getBehanceShowcaseEmbeds(): Promise<BehanceShowcaseEmbed[]
         )
         .map((item) => ({
           id: item.id,
-          src: item.src,
+          src: toBehanceEmbedUrl(item.src),
           title: item.title,
         }));
     } catch {
@@ -302,7 +303,7 @@ export async function upsertBehanceShowcaseEmbeds(embeds: BehanceShowcaseEmbed[]
   const { error } = await supabase
     .from("site_content")
     .upsert(
-      { key: BEHANCE_SHOWCASE_KEY, value: JSON.stringify(embeds) },
+      { key: BEHANCE_SHOWCASE_KEY, value: JSON.stringify(embeds.map((embed) => ({ ...embed, src: toBehanceEmbedUrl(embed.src) }))) },
       { onConflict: "key" }
     );
 
