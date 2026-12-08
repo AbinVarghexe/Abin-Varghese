@@ -4,17 +4,18 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { splitAccentHeading } from "@/lib/accent-heading";
-import type { SiteCopyTimelineCategory, SiteCopyTimelineEntry } from "@/types/site-copy";
+import type { SiteCopyHighlight, SiteCopyTimelineCategory, SiteCopyTimelineEntry } from "@/types/site-copy";
 import { CASE_TITLE, SECTION_TITLE, TITLE_ACCENT, ITEM_TITLE } from "@/lib/typography";
 
 interface AboutMeProps {
   paragraphs: readonly string[];
   timeline: readonly SiteCopyTimelineEntry[];
   email: string;
+  heading: string;
+  highlights: readonly SiteCopyHighlight[];
   resumeUrl: string;
 }
 
-const HEADING = "How I [got here]";
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
 const EDUCATION_PATTERN = /\b(b\.?tech|m\.?tech|b\.?e|bachelor|master|degree|diploma|college|university|school)\b/i;
 const CAPTION = "font-mono text-[11px] uppercase tracking-[0.14em] text-black/55";
@@ -52,26 +53,8 @@ function GridCrosshair({ className }: { className: string }) {
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, amount: 0.15 } as const;
 
-const KEY_BENEFITS = [
-  {
-    label: "01 · Craft",
-    title: "Design to Production",
-    copy: "Interfaces designed in Figma and shipped directly in React & Next.js.",
-  },
-  {
-    label: "02 · Systems",
-    title: "UI Systems & Motion",
-    copy: "Scalable components, sharp typography, and 60fps micro-interactions.",
-  },
-  {
-    label: "03 · Future",
-    title: "AI-Native Products",
-    copy: "Practical AI workflows, portfolio assistants, and full-stack builds.",
-  },
-] as const;
-
-function Intro({ paragraphs, reduced }: Pick<AboutMeProps, "paragraphs"> & { reduced: boolean }) {
-  const heading = splitAccentHeading(HEADING);
+function Intro({ paragraphs, highlights, reduced, ...props }: Pick<AboutMeProps, "paragraphs" | "heading" | "highlights"> & { reduced: boolean }) {
+  const heading = splitAccentHeading(props.heading);
   return (
     <motion.div
       initial={reduced ? false : { opacity: 0, y: 20 }}
@@ -119,12 +102,12 @@ function Intro({ paragraphs, reduced }: Pick<AboutMeProps, "paragraphs"> & { red
         </div>
 
         <ul className="grid grid-cols-1 sm:grid-cols-3">
-          {KEY_BENEFITS.map((benefit) => (
+          {highlights.map((benefit, index) => (
             <li
               key={benefit.title}
               className="flex flex-col gap-1.5 border-b border-r border-black/10 bg-white p-4 transition-colors duration-200 hover:bg-neutral-50/70 md:p-5"
             >
-              <span className={CAPTION}>{benefit.label}</span>
+              <span className={CAPTION}>{`${String(index + 1).padStart(2, "0")} · ${benefit.label}`}</span>
               <h3 className="text-sm font-semibold text-black md:text-base">{benefit.title}</h3>
               <p className="text-pretty text-xs leading-relaxed text-black/70 md:text-[13px]">{benefit.copy}</p>
             </li>
@@ -213,14 +196,14 @@ function Actions({ email, resumeUrl }: Pick<AboutMeProps, "email" | "resumeUrl">
 }
 
 /** Home "About Me": short bio, separate experience and education timelines, and ways to follow up. Copy comes from admin site content. */
-export default function AboutMe({ paragraphs, timeline, email, resumeUrl }: AboutMeProps) {
+export default function AboutMe({ paragraphs, timeline, email, resumeUrl, heading, highlights }: AboutMeProps) {
   const reduced = useReducedMotion() ?? false;
   const experience = timeline.filter((entry) => resolveCategory(entry) === "experience");
   const education = timeline.filter((entry) => resolveCategory(entry) === "education");
 
   return (
     <section aria-labelledby="about-me-title" className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-5 pt-12 pb-8 md:gap-12 md:px-8 md:py-24 lg:px-20">
-      <Intro paragraphs={paragraphs} reduced={reduced} />
+      <Intro paragraphs={paragraphs} heading={heading} highlights={highlights} reduced={reduced} />
       <div className="relative">
         <GridCrosshair className="-left-1.5 -top-1.5" />
         <GridCrosshair className="-right-1.5 -top-1.5" />

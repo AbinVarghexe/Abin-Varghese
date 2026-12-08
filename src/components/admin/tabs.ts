@@ -7,7 +7,7 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react";
 import type { IconType } from "react-icons";
-import { FcBriefcase, FcContacts, FcHome, FcServices } from "react-icons/fc";
+import { FcAbout, FcBriefcase, FcContacts, FcHome, FcServices } from "react-icons/fc";
 import { PAGE_SECTIONS } from "./sections";
 
 export type AdminView = "section" | "messages" | "projects" | "bookings" | "assistant" | "backup";
@@ -35,7 +35,7 @@ function section(sectionId: string, slug = sectionId, label?: string): AdminPage
   return { slug, sectionId, view: "section", label: label ?? found.label, description: found.description, icon: found.icon };
 }
 
-/** The whole admin: four tabs, each holding the pages that belong to it. */
+/** The whole admin: five tabs, in the order of the public menu,, each holding the pages that belong to it. */
 export const ADMIN_TABS: readonly AdminTab[] = [
   {
     id: "home",
@@ -44,11 +44,7 @@ export const ADMIN_TABS: readonly AdminTab[] = [
     pages: [
       section("hero"),
       section("banner"),
-      section("statement"),
       section("companies"),
-      section("about-me"),
-      section("achievements"),
-      section("testimonials"),
       section("search"),
       { slug: "assistant", label: "AI assistant", description: "What the assistant knows.", icon: RiSparklingLine, view: "assistant" },
       { slug: "backup", label: "Backup", description: "Back up and restore content.", icon: RiDatabase2Line, view: "backup" },
@@ -65,6 +61,12 @@ export const ADMIN_TABS: readonly AdminTab[] = [
       section("github"),
       section("design"),
     ],
+  },
+  {
+    id: "about",
+    label: "About",
+    icon: FcAbout,
+    pages: [section("about-me"), section("statement"), section("achievements"), section("testimonials")],
   },
   {
     id: "contact",

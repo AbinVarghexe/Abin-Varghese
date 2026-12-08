@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/admin-auth";
@@ -112,6 +113,8 @@ export async function PUT(request: NextRequest) {
     // Legacy support: if type is missing, we assume it's about
     const type = body.type || 'about';
     const data = body.data || body; // Legacy body had data at root
+    // Applied when the request finishes, so the public pages rebuild with the saved values.
+    revalidatePath("/", "layout");
 
     if (type === 'about') {
       const about = aboutContentSchema.parse(data);

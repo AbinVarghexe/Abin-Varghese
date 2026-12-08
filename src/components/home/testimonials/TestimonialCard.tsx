@@ -1,5 +1,5 @@
 import { ArrowUpRight, Plus, Star } from "lucide-react";
-import type { Testimonial } from "@/lib/testimonials";
+import type { SiteCopyTestimonial as Testimonial } from "@/types/site-copy";
 import { CAPTION, LABEL } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 

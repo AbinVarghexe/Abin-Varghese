@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/admin-auth";
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
       orderIndex: data.orderIndex,
     });
 
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {

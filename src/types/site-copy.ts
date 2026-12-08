@@ -25,6 +25,21 @@ export interface SiteCopyTool {
   url?: string;
 }
 
+export interface SiteCopyHighlight {
+  label: string;
+  title: string;
+  copy: string;
+}
+
+export interface SiteCopyTestimonial {
+  quote: string;
+  name: string;
+  role: string;
+  company: string;
+  link: string;
+  rating?: number;
+}
+
 export type SiteCopyTimelineCategory = "experience" | "education";
 
 export interface SiteCopyTimelineEntry {
@@ -53,11 +68,8 @@ export interface SiteCopyNavLink {
 
 export interface SiteCopyContent {
   heroStatusLine: string;
-  homeAboutHeading: string;
   homeAboutBody: string;
-  homeAboutCtaLabel: string;
-  homeAboutCtaUrl: string;
-  homeToolboxHeading: string;
+  skillsHeading: string;
   homeToolboxIntro: string;
   homeToolCategories: Array<{
     id: string;
@@ -65,19 +77,9 @@ export interface SiteCopyContent {
     description: string;
   }>;
   homeTools: SiteCopyTool[];
-  homeRecentHeading: string;
-  homeRecentIntro: string;
-  homeRecentWebTitle: string;
-  homeRecentWebCopy: string;
-  homeRecentWebCtaLabel: string;
   homeRecentWebProjectIds: string[];
   homeSlidingRoles: string;
-  homeCreativeTitle: string;
-  homeCreativeCopy: string;
-  homeCreativeCtaLabel: string;
   homeCreativeCategories: SiteCopyCreativeCategory[];
-  homeServicesHeading: string;
-  homeServicesIntro: string;
   homeReviewsHeading: string;
   homeReviewsIntro: string;
   homeReviewsItems: SiteCopyReviewItem[];
@@ -89,6 +91,21 @@ export interface SiteCopyContent {
   aboutBookImage: string;
   aboutTimelineTitle: string;
   aboutTimelineEntries: SiteCopyTimelineEntry[];
+  heroTagline: string;
+  heroIntro: string;
+  statementText: string;
+  companiesHeading: string;
+  projectsHeading: string;
+  projectsIntro: string;
+  designHeading: string;
+  designIntro: string;
+  aboutHeading: string;
+  testimonialsHeading: string;
+  testimonialsIntro: string;
+  homeContactHeading: string;
+  homeContactIntro: string;
+  aboutHighlights: SiteCopyHighlight[];
+  testimonials: SiteCopyTestimonial[];
   aboutTypewriterQuote: string;
   servicesHeroTitle: string;
   servicesWhyEyebrow: string;
@@ -107,11 +124,8 @@ export interface SiteCopyContent {
   contactHeading: string;
   contactSupportLine: string;
   contactGiantText: string;
-  footerBrandEyebrow: string;
   footerSupportCopy: string;
   footerEmail: string;
-  footerCtaHeading: string;
-  footerCtaCopy: string;
   footerCopyright: string;
   footerCredit: string;
   footerLocation: string;
@@ -120,16 +134,10 @@ export interface SiteCopyContent {
   aboutDesignResumeUrl: string;
   navLinks: SiteCopyNavLink[];
   preloaderText: string;
-  homeBackgroundImage: string;
   contactBackgroundImage: string;
   contactInstagramLabel: string;
   contactLinkedinLabel: string;
   contactEmailLabel: string;
-  designerResumeLabel: string;
-  designerResumeDesc: string;
-  developerResumeLabel: string;
-  developerResumeDesc: string;
-  resumeDropdownTitle: string;
   resumeButtonLabel: string;
   heroMobileCtaLabel: string;
   heroMobileResumeLabel: string;
@@ -150,12 +158,9 @@ export interface SiteCopyContent {
 
 export const siteCopyDefaults: SiteCopyContent = {
   heroStatusLine: "Available for freelance projects, collaborations.",
-  homeAboutHeading: "About [Me]",
   homeAboutBody:
     "I started out being drawn to visuals, layout systems, and design tools. Over time that pulled me deeper into frontend development and product building, and now I enjoy working on projects where I can shape both the interface and the implementation.",
-  homeAboutCtaLabel: "More about",
-  homeAboutCtaUrl: "/about",
-  homeToolboxHeading: "My Creative [Toolbox]",
+  skillsHeading: "Tools behind [the craft]",
   homeToolboxIntro:
     "The tools I use reflect how I work. Some help me design, some help me build, and some help me present ideas more clearly from rough concept to finished product.",
   homeToolCategories: [
@@ -176,20 +181,9 @@ export const siteCopyDefaults: SiteCopyContent = {
     { id: "tailwind", name: "Tailwind CSS", description: "Utility-first CSS Framework", icon: "https://skillicons.dev/icons?i=tailwind", category: "development", url: "" },
     { id: "js", name: "JavaScript", description: "Programming Language", icon: "https://skillicons.dev/icons?i=js", category: "development", url: "" },
   ],
-  homeRecentHeading: "My Recent [Project's]",
-  homeRecentIntro:
-    "Frontend engineering, UI design, and motion work across web apps and brand sites.",
-  homeRecentWebTitle: "Web Development",
-  homeRecentWebCopy:
-    "Fast, responsive web applications built with React, Next.js, TypeScript, and Tailwind CSS.",
-  homeRecentWebCtaLabel: "View Projects",
   homeRecentWebProjectIds: [],
   homeSlidingRoles:
     "Creative Director, UI Designer, Motion Graphics artist, Frontend Engineer, UX Researcher",
-  homeCreativeTitle: "Creative [Stuff]",
-  homeCreativeCopy:
-    "Outside of frontend code, I work on motion graphics, video edits, 3D scenes, and brand visuals.",
-  homeCreativeCtaLabel: "Contact me",
   homeCreativeCategories: [
     {
       title: "Motion Graphics",
@@ -234,9 +228,6 @@ export const siteCopyDefaults: SiteCopyContent = {
       lottieUrl: "https://v1.pinimg.com/videos/iht/expMp4/68/3f/7b/683f7bd1a42b8ac5dd38110fe29ac0e9_720w.mp4"
     }
   ],
-  homeServicesHeading: "My [Services]",
-  homeServicesIntro:
-    "I work with founders, teams, and growing brands on websites, interfaces, brand visuals, and creative assets that need both good design and careful execution.",
   homeReviewsHeading: "Highlights and [Achievements]",
   homeReviewsIntro:
     "Hackathon wins, national event leadership, and recognitions across design and engineering.",
@@ -273,6 +264,25 @@ export const siteCopyDefaults: SiteCopyContent = {
     "I am Abin Varghese, a full-stack developer, UI/UX designer, motion graphics designer, and 3D animator dedicated to building clear, useful products with refined interfaces. My path began with a fascination for typography, layouts, and brand identity, which naturally evolved from pure design into frontend engineering and comprehensive product development.\n\nCurrently, I'm a B.Tech Computer Science and Engineering student (Minor in VLSI) at Amal Jyothi College of Engineering (2023–Present). Alongside my studies, I serve as CTO & Full-Stack Developer at INCIAL, Chief Creative Officer (CCO) at MakerHub IEDC AJCE, Web Team Lead at GDG on Campus AJCE, and a Designer at TEDxAJCE.",
   aboutBookImage: "/about/abin-varghese.png",
   aboutTimelineTitle: "Chronicles of Work",
+  heroTagline: "designer & developer",
+  heroIntro: "I design interfaces and build them in React and Next.js, from Kerala, India.",
+  statementText: "I {Professional pixel-pusher} design and build my own work, so nothing gets lost between Figma and production. Now I’m {Nerding out on AI} building AI tools too, *from first sketch to the last line of code.*",
+  companiesHeading: "Companies and startups I have worked with:",
+  projectsHeading: "Selected [deployments]",
+  projectsIntro: "Use the arrow keys, click a preview to bring it forward, or select any project below.",
+  designHeading: "Design & [Creative]",
+  designIntro: "Case studies in branding, logo and interface design.",
+  aboutHeading: "How I [got here]",
+  testimonialsHeading: "Kind [words]",
+  testimonialsIntro: "From the people I design and build with.",
+  homeContactHeading: "Let's [work together]",
+  homeContactIntro: "Have a project, role, or idea in mind? Send a quick note and I'll get back to you.",
+  aboutHighlights: [
+    { label: "Craft", title: "Design to Production", copy: "Interfaces designed in Figma and shipped directly in React & Next.js." },
+    { label: "Systems", title: "UI Systems & Motion", copy: "Scalable components, sharp typography, and 60fps micro-interactions." },
+    { label: "Future", title: "AI-Native Products", copy: "Practical AI workflows, portfolio assistants, and full-stack builds." },
+  ],
+  testimonials: [],
   aboutTimelineEntries: [
     {
       role: "B.Tech Computer Science and Engineering (Minor in VLSI)",
@@ -413,12 +423,9 @@ export const siteCopyDefaults: SiteCopyContent = {
   contactSupportLine:
     "The easiest way to start is with a simple message about what you are working on and where you need help.",
   contactGiantText: "Contact Me",
-  footerBrandEyebrow: "Design-led digital work by Abin Varghese.",
   footerSupportCopy:
     "Full-stack development, UI/UX design, branding, and creative visual work from Idukki, Kerala.",
   footerEmail: "toabinvarghese@gmail.com",
-  footerCtaHeading: "Have something in mind?",
-  footerCtaCopy: "Let's talk.",
   footerCopyright: "ABIN VARGHESE 2026 ©",
   footerCredit: "",
   footerLocation: "Idukki, Kerala, India",
@@ -433,16 +440,10 @@ export const siteCopyDefaults: SiteCopyContent = {
     { name: "Contact", path: "/#contact" },
   ],
   preloaderText: "Abin Varghese",
-  homeBackgroundImage: "/Home/cloud.jpg",
   contactBackgroundImage: "https://static.vecteezy.com/system/resources/thumbnails/013/396/404/small/crumpled-paper-texture-realisric-crease-sheet-free-vector.jpg",
   contactInstagramLabel: "Instagram",
   contactLinkedinLabel: "LinkedIn",
   contactEmailLabel: "Gmail",
-  designerResumeLabel: "Designer Portfolio",
-  designerResumeDesc: "UI/UX & visual design work",
-  developerResumeLabel: "Developer Portfolio",
-  developerResumeDesc: "Engineering & code projects",
-  resumeDropdownTitle: "Download as",
   resumeButtonLabel: "Resume",
   heroMobileCtaLabel: "Projects",
   heroMobileResumeLabel: "Resume",

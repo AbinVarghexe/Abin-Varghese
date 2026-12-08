@@ -6,7 +6,6 @@ import { getAllProjects } from "@/lib/github-projects";
 import { getServicesContent } from "@/lib/services-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
 import { getHomeContent } from "@/lib/site-content";
-import { TESTIMONIALS } from "@/lib/testimonials";
 import { siteConfig } from "@/seo/config";
 import "./agents.css";
 
@@ -259,11 +258,11 @@ export default async function AgentsPage() {
           </>
         ) : null}
 
-        {TESTIMONIALS.length > 0 ? (
+        {copy.testimonials.length > 0 ? (
           <>
             <h2>Testimonials</h2>
-            {TESTIMONIALS.map((item) => (
-              <blockquote key={item.id} className="agents-quote">
+            {copy.testimonials.map((item) => (
+              <blockquote key={item.quote} className="agents-quote">
                 &gt; {item.quote}
                 <footer>
                   — {item.name}, {item.role}

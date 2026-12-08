@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { canOptimizeImage } from '@/lib/image-source';
 import { motion, useReducedMotion } from 'framer-motion';
 
 const DEMO_CELL_COUNT = 4;
@@ -57,10 +58,10 @@ function deriveLabel(src: string, index: number): string {
   return cleaned ? `${cleaned} logo` : `Company logo ${index + 1}`;
 }
 
-export default function TrustedByStrip({ logos = [] }: { logos?: string[] }) {
+export default function TrustedByStrip({ logos = [], heading }: { logos?: string[]; heading: string }) {
   const reduceMotion = useReducedMotion();
 
-  const validLogos = logos.filter((logo) => Boolean(logo) && !logo.includes('company-'));
+  const validLogos = logos.filter((logo) => Boolean(logo.trim()));
   const hasCustomLogos = validLogos.length > 0;
 
   return (
@@ -73,8 +74,7 @@ export default function TrustedByStrip({ logos = [] }: { logos?: string[] }) {
       className="relative z-20 mx-auto w-full max-w-[1140px] px-5 pt-10 pb-12 md:px-8 md:pt-16 md:pb-12"
     >
       <p className="text-center text-[clamp(1.375rem,6.6vw,1.75rem)] font-semibold leading-tight tracking-tight text-zinc-900 md:text-xl md:leading-snug">
-        <span className="block whitespace-nowrap md:inline">Companies and startups</span>{" "}
-        <span className="block whitespace-nowrap md:inline">I have worked with:</span>
+        {heading}
       </p>
 
       {/* Shell-dev style architectural grid with hairline cell dividers and corner crosshairs */}
@@ -94,6 +94,7 @@ export default function TrustedByStrip({ logos = [] }: { logos?: string[] }) {
                   <div className="relative h-12 w-full max-w-[160px] md:h-16 md:max-w-[200px]">
                     <Image
                       src={logo}
+                      unoptimized={!canOptimizeImage(logo)}
                       alt={deriveLabel(logo, index)}
                       fill
                       sizes="200px"

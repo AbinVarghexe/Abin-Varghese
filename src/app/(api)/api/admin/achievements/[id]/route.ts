@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/admin-auth";
@@ -43,6 +44,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       orderIndex: data.orderIndex,
     });
 
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -61,6 +63,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   try {
     await deleteAchievement(id);
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error deleting achievement:", error);

@@ -8,10 +8,13 @@ import type { WorkspaceProject } from "@/lib/github-projects";
 import { useDealIn } from "@/components/effects/useDealIn";
 import { cn } from "@/lib/design-utils";
 import { BODY, SECTION_TITLE, TITLE_ACCENT } from "@/lib/typography";
+import { splitAccentHeading } from "@/lib/accent-heading";
 
 interface ShippedProjectsShowcaseProps {
   projects: WorkspaceProject[];
   maxProjects?: number;
+  heading: string;
+  intro: string;
 }
 
 const SPRING_CONFIG = {
@@ -150,6 +153,8 @@ function CoverCardMedia({
 export default function ShippedProjectsShowcase({
   projects,
   maxProjects = 14,
+  heading,
+  intro,
 }: ShippedProjectsShowcaseProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -299,14 +304,13 @@ export default function ShippedProjectsShowcase({
         {/* Centered Editorial Heading */}
         <div className="mx-auto max-w-2xl text-center">
           <h2 className={SECTION_TITLE}>
-            Selected{" "}
-            <span className={TITLE_ACCENT}>
-              deployments
-            </span>
+            {splitAccentHeading(heading).before}
+            <span className={TITLE_ACCENT}>{splitAccentHeading(heading).accent}</span>
+            {splitAccentHeading(heading).after}
           </h2>
 
           <p className={cn(BODY, "mt-3")}>
-            Use the arrow keys, click a preview to bring it forward, or select any project below.
+            {intro}
           </p>
         </div>
 

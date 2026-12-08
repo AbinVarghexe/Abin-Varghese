@@ -6,10 +6,13 @@ import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Calendar, Instagram, Linkedin, Mail, Send, User } from 'lucide-react';
 import { BODY, SECTION_TITLE, TITLE_ACCENT } from "@/lib/typography";
+import { splitAccentHeading } from "@/lib/accent-heading";
 import { cn } from "@/lib/utils";
 
 interface HomeContactSectionProps {
   isEnabled: boolean;
+  heading: string;
+  intro: string;
   email: string;
   instagramUrl: string;
   linkedinUrl: string;
@@ -17,6 +20,8 @@ interface HomeContactSectionProps {
 
 export default function HomeContactSection({
   isEnabled,
+  heading,
+  intro,
   email,
   instagramUrl,
   linkedinUrl,
@@ -119,10 +124,10 @@ export default function HomeContactSection({
         </motion.div>
 
         <h2 id="home-contact-heading" className={cn(SECTION_TITLE, "text-center")}>
-          Let&apos;s <span className={TITLE_ACCENT}>work together</span>
+          {splitAccentHeading(heading).before}<span className={TITLE_ACCENT}>{splitAccentHeading(heading).accent}</span>{splitAccentHeading(heading).after}
         </h2>
         <p className={cn(BODY, "mx-auto mt-3 max-w-[28rem] text-center")}>
-          Have a project, role, or idea in mind? Send a quick note and I&apos;ll get back to you.
+          {intro}
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-3">

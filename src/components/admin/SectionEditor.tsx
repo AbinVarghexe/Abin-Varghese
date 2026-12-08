@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect } from "react";
 import { useAdmin } from "./AdminContext";
 import AdminSectionWorkspace, { SectionPanel } from "./AdminSectionWorkspace";
@@ -52,7 +53,9 @@ function FieldEditor({ field, documents, update }: FieldEditorProps) {
   if (field.kind === "list") {
     const isTools = field.key === "homeTools";
     const groups = (documents.copy.homeToolCategories as Array<{ id: string; name: string }>) ?? [];
-    const options = isTools ? groups.map((group) => ({ label: group.name, value: group.id })) : TIMELINE_TYPES;
+    // The page always has an AI group, whether or not it is saved.
+    const allGroups = groups.some((group) => group.id === "ai") ? groups : [{ id: "ai", name: "AI Tools" }, ...groups];
+    const options = isTools ? allGroups.map((group) => ({ label: group.name, value: group.id })) : TIMELINE_TYPES;
     const needsId = isTools || field.key === "homeToolCategories";
     return (
       <FieldList title={field.label} hint={field.hint} addLabel={field.addLabel} columns={field.columns}
@@ -96,6 +99,12 @@ export default function SectionEditor({ id }: { id: string }) {
 
   return (
     <AdminSectionWorkspace sectionTitle={section.label} sectionDescription={section.description}>
+      {section.preview !== false ? (
+        <figure className="flex flex-col gap-2">
+          <Image src={`/section-previews/${section.id}.jpg`} alt={`How the ${section.label} section looks on your site`} width={800} height={499} className="h-auto w-full max-w-xl rounded-2xl border border-border-default" />
+          <figcaption className="text-caption-1-regular text-text-secondary">How this section looks on your site.</figcaption>
+        </figure>
+      ) : null}
       {section.note ? <p className="rounded-2xl bg-background-full p-4 text-body-regular text-text-secondary">{section.note}</p> : null}
       {editable && failed ? <p role="alert" className="rounded-2xl border border-border-default p-4 text-body-medium text-text-primary">Your saved content could not be loaded. Reload the page before editing.</p> : null}
       {editable && !documents && !failed ? <p className="text-body-regular text-text-secondary">Loading…</p> : null}

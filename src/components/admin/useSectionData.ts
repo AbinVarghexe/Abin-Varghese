@@ -20,7 +20,29 @@ async function send(url: string, method: string, body?: unknown) {
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`Save failed with ${response.status}`);
+  if (!response.ok) {
+    const failure: { error?: string; details?: Array<{ path?: unknown[]; message?: string }> } = await response.json().catch(() => ({}));
+    const detail = failure.details?.[0];
+    throw new Error(detail ? `${detail.path?.join(" ")}: ${detail.message}` : failure.error ?? `Save failed with ${response.status}`);
+  }
+}
+
+/** The column a row cannot be saved without; the server drops rows that leave it empty. */
+const REQUIRED_COLUMNS: Record<string, string> = {
+  navLinks: "name",
+  homeToolCategories: "name",
+  homeTools: "name",
+  homeCreativeCategories: "title",
+  aboutHighlights: "title",
+  aboutTimelineEntries: "role",
+  testimonials: "quote",
+  servicesFaqItems: "question",
+};
+
+function findIncompleteList(copy: SiteDocument): string | undefined {
+  return Object.entries(REQUIRED_COLUMNS).find(([list, column]) =>
+    ((copy[list] as SiteDocument[] | undefined) ?? []).some((row) => !String(row[column] ?? "").trim())
+  )?.[1];
 }
 
 /** Loads the three content documents and saves only the ones that were edited. */
@@ -44,6 +66,11 @@ export function useSiteDocuments() {
 
   const save = useCallback(async () => {
     if (!documents || dirty.size === 0) return;
+    const missing = dirty.has("copy") ? findIncompleteList(documents.copy) : undefined;
+    if (missing) {
+      toast.error(`Fill in "${missing}" on every row, or remove the empty row.`);
+      return;
+    }
     setSaving(true);
     const toastId = toast.loading("Saving…");
     try {
@@ -53,8 +80,9 @@ export function useSiteDocuments() {
       }
       setDirty(new Set());
       toast.success("Saved.", { id: toastId });
-    } catch {
-      toast.error("Could not save. Your changes are still here.", { id: toastId });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      toast.error(`Could not save. Your changes are still here. ${reason}`, { id: toastId });
     } finally {
       setSaving(false);
     }
