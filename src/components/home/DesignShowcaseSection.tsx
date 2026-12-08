@@ -154,11 +154,11 @@ export function buildRows(
   if (unique.size > 0) return [...unique.values()];
   return categories.slice(0, MAX_ROWS).map((category, index) => ({
     id: `creative-${index}`,
-    label: "Service",
+    label: "Design",
     title: category.title,
     description: category.description,
-    href: "/services/graphics-design",
-    linkLabel: "See the service",
+    href: "/projects",
+    linkLabel: "See my work",
     external: false,
     image: category.image ? { src: category.image, alt: "" } : undefined,
   }));

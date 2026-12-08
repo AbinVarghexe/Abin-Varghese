@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { getHeroContent } from "@/lib/site-content";
 import { getSiteCopyContent } from "@/lib/site-copy-content";
-import { getServicesContent } from "@/lib/services-content";
 import { getAchievements } from "@/lib/achievements";
 import { CASE_STUDIES } from "@/lib/case-studies";
 import { CREDENTIALS, EDUCATION, EXPERIENCE } from "@/lib/profile";
@@ -83,14 +82,13 @@ async function loadProjects(): Promise<KnowledgeInput["projects"]> {
 
 async function loadKnowledgeInput(): Promise<KnowledgeInput> {
   // Each loader already falls back to defaults instead of throwing.
-  const [hero, copy, services, achievements, projects] = await Promise.all([
+  const [hero, copy, achievements, projects] = await Promise.all([
     getHeroContent(),
     getSiteCopyContent(),
-    getServicesContent(),
     getAchievements().catch(() => []),
     loadProjects().catch(() => []),
   ]);
-  return { hero, copy, services, achievements, projects };
+  return { hero, copy, achievements, projects };
 }
 
 async function embedDocs(docs: readonly KnowledgeDoc[]): Promise<Map<string, number[]> | null> {

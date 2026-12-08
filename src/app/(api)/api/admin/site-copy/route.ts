@@ -202,7 +202,6 @@ export async function PUT(request: NextRequest) {
     revalidatePath("/");
     revalidatePath("/about");
     revalidatePath("/contact");
-    revalidatePath("/services");
     return NextResponse.json({ siteCopy });
   } catch (error) {
     if (error instanceof z.ZodError) {

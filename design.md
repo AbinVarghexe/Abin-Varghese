@@ -265,6 +265,6 @@ First person ("I design…"), short sentences, real names (Blaupunkt EV, Incial)
 - `.home-btn`, `.home-card`, `.home-page-title` classes are defined but not yet used by components; sections hard-code Tailwind equivalents. Converge on the classes.
 - Stray blues (`#3b82f6`, `#60a5fa`, `#2563eb`) and arbitrary sizes (`text-[10px]`) remain in `src/components/home/`.
 - Shared `SectionHeading` / `PillLink` components don't exist yet; create them before the next section rebuild.
-- Inner pages (Projects, About, Services) not yet on this scale.
+- Inner pages (Projects, About) not yet on this scale.
 
 **Project index rows** (`home/ShippedProjectsShowcase`): below `lg` each row is only the title (14px, wraps) and a one-line description (13px, ends in an ellipsis); slug, date and tags show from `lg`, where the description clamps to two lines.

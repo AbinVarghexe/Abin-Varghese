@@ -10,7 +10,7 @@ import { createPageMetadata } from '@/seo/page-metadata';
 export const revalidate = 60;
 
 export const metadata: Metadata = createPageMetadata({
-  title: "Projects | Abin Varghese",
+  title: "Web, Design & Robotics Projects | Abin Varghese",
   description:
     "Explore web apps, AI integrations, and UI/UX designs built by Abin Varghese using React, Next.js, and Figma. Browse open-source projects and live demos.",
   path: "/projects",
