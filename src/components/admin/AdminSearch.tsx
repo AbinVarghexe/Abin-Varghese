@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RiSearchLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
+import { Kbd } from "@/components/base/kbd/kbd";
 import { Modal, ModalBody, ModalHeader, ModalTrigger } from "@/components/base/modal/modal";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { ADMIN_NAV_ITEMS } from "./AdminSidebar";
@@ -11,13 +12,26 @@ import { ADMIN_NAV_ITEMS } from "./AdminSidebar";
 /** Jumps to an editor by its name or by what it changes. */
 export default function AdminSearch() {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const term = query.trim().toLowerCase();
   const matches = ADMIN_NAV_ITEMS.filter((item) => `${item.label} ${item.description}`.toLowerCase().includes(term));
 
   return (
-    <ModalTrigger onOpenChange={() => setQuery("")}>
-      <Button variant="secondary" leadingIcon={RiSearchLine} aria-label="Search the admin">
-        <span className="hidden sm:inline">Search</span>
+    <ModalTrigger isOpen={open} onOpenChange={(next) => { setOpen(next); setQuery(""); }}>
+      <Button variant="secondary" leadingIcon={RiSearchLine} aria-label="Search the admin" className="w-full shrink-0 justify-start">
+        <span className="flex-1 text-start">Quick search</span>
+        <Kbd>Ctrl K</Kbd>
       </Button>
       <Modal>
         {({ close }) => (

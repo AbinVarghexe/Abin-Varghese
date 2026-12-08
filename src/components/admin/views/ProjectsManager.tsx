@@ -1,34 +1,15 @@
 "use client";
 
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
-import type { LucideIcon } from "lucide-react";
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
-import AdminSectionWorkspace, { SectionPanel, SectionTitle, Field, TextareaField, SelectField, ActionButton, TinyButton, StatusBadge } from "@/components/admin/AdminSectionWorkspace";
-import { uploadToStorage } from "@/lib/supabase";
-import { Upload as UploadIcon, X as XIcon, Loader2, Sparkles, Pencil, AlertCircle, FolderKanban, Code, Palette, Github, Link2, ExternalLink, Trash2, Eye, EyeOff, Save, RefreshCw, Plus, FileText, Type, AlignLeft, Globe, Monitor, Box, PlayCircle } from "lucide-react";
-const IconBrandBehance = (({ size = 20, className = "", ...props }: { size?: number | string; className?: string } & React.SVGProps<SVGSVGElement>) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    {...props}
-  >
-    <path d="M3 18v-12h4.5a3 3 0 0 1 0 6a3 3 0 0 1 0 6h-4.5" />
-    <path d="M3 12h4.5" />
-    <path d="M14 13h7a3.5 3.5 0 0 0 -7 0v2a3.5 3.5 0 0 0 6.64 1.5" />
-    <path d="M16 6h3" />
-  </svg>
-)) as unknown as LucideIcon;
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { RiAddLine, RiDeleteBinLine, RiImageLine, RiUpload2Line } from "@remixicon/react";
 import { toast } from "sonner";
-import { motion, AnimatePresence } from "framer-motion";
+import AdminSectionWorkspace, { SettingsGroup, SettingsRow, Field, TextareaField, SelectField } from "@/components/admin/AdminSectionWorkspace";
+import FieldList from "@/components/admin/FieldList";
 import { useAdmin } from "@/components/admin/AdminContext";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/base/buttons/button";
+import { Switch } from "@/components/base/switch/switch";
+import { uploadToStorage } from "@/lib/supabase";
 
 type Project = {
   id: string;
@@ -111,21 +92,21 @@ type ProjectSubTab =
   | "live-website" | "git-integration" // Coding
   | "graphic" | "web" | "motion" | "vfx-3d"; // Designing
 
-const projectMainTabs: Array<{ id: ProjectMainTab; label: string; icon: LucideIcon }> = [
-  { id: "coding", label: "Coding", icon: Code },
-  { id: "designing", label: "Designing", icon: Palette },
+const projectMainTabs: Array<{ id: ProjectMainTab; label: string }> = [
+  { id: "coding", label: "Coding" },
+  { id: "designing", label: "Designing" },
 ];
 
-const codingSubTabs: Array<{ id: ProjectSubTab; label: string; icon: LucideIcon }> = [
-  { id: "live-website", label: "Live Website", icon: Globe },
-  { id: "git-integration", label: "GitHub", icon: Github },
+const codingSubTabs: Array<{ id: ProjectSubTab; label: string }> = [
+  { id: "live-website", label: "Live websites" },
+  { id: "git-integration", label: "GitHub" },
 ];
 
-const designingSubTabs: Array<{ id: ProjectSubTab; label: string; icon: LucideIcon; category: string }> = [
-  { id: "graphic", label: "Graphic Design", icon: Palette, category: "Graphic Design" },
-  { id: "web", label: "Web Design", icon: Monitor, category: "Web Design" },
-  { id: "motion", label: "Motion Graphics", icon: PlayCircle, category: "Motion Graphics" },
-  { id: "vfx-3d", label: "VFX & 3D Animation", icon: Box, category: "VFX & 3D" },
+const designingSubTabs: Array<{ id: ProjectSubTab; label: string; category: string }> = [
+  { id: "graphic", label: "Graphic", category: "Graphic Design" },
+  { id: "web", label: "Web", category: "Web Design" },
+  { id: "motion", label: "Motion", category: "Motion Graphics" },
+  { id: "vfx-3d", label: "VFX & 3D", category: "VFX & 3D" },
 ];
 
 export default function AdminProjectsPage() {
@@ -150,14 +131,7 @@ export default function AdminProjectsPage() {
   // Showcase states
   type ShowcaseEmbed = { id: string; src: string; title: string };
   const [behanceEmbeds, setBehanceEmbeds] = useState<ShowcaseEmbed[]>([]);
-  const [pinterestEmbeds, setPinterestEmbeds] = useState<ShowcaseEmbed[]>([]);
   const [isSavingBehance, setIsSavingBehance] = useState(false);
-  const [isSavingPinterest, setIsSavingPinterest] = useState(false);
-  const [isLoadingShowcases, setIsLoadingShowcases] = useState(true);
-
-  // Create a ref to store the latest save function to avoid the infinite loop
-  const saveActionRef = useRef<(() => Promise<void>) | null>(null);
-
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -208,18 +182,14 @@ export default function AdminProjectsPage() {
   }, []);
 
   const loadShowcases = useCallback(async () => {
-    setIsLoadingShowcases(true);
     try {
       const response = await fetch("/api/admin/site-content", { cache: "no-store" });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data.behanceShowcase)) setBehanceEmbeds(data.behanceShowcase);
-        if (Array.isArray(data.pinterestShowcase)) setPinterestEmbeds(data.pinterestShowcase);
       }
     } catch (error) {
       console.error("Failed to load showcases:", error);
-    } finally {
-      setIsLoadingShowcases(false);
     }
   }, []);
 
@@ -291,7 +261,7 @@ export default function AdminProjectsPage() {
     }
   }, [form, selectedId, activeMainTab, activeSubTab, loadProjects, resetForm]);
 
-  async function saveBehanceShowcase() {
+  const saveBehanceShowcase = useCallback(async () => {
     setIsSavingBehance(true);
     const toastId = toast.loading("Updating Behance showcase...");
     try {
@@ -307,55 +277,18 @@ export default function AdminProjectsPage() {
     } finally {
       setIsSavingBehance(false);
     }
-  }
+  }, [behanceEmbeds]);
 
-  async function savePinterestShowcase() {
-    setIsSavingPinterest(true);
-    const toastId = toast.loading("Updating Pinterest showcase...");
-    try {
-      const response = await fetch("/api/admin/site-content", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: 'pinterestShowcase', data: pinterestEmbeds }),
-      });
-      if (!response.ok) throw new Error();
-      toast.success("Pinterest updated.", { id: toastId });
-    } catch {
-      toast.error("Failed to update Pinterest.", { id: toastId });
-    } finally {
-      setIsSavingPinterest(false);
-    }
-  }
+  const isEditing = Boolean(selectedId) || isAdding;
+  const showsEmbeds = activeSubTab === "graphic" && activeGraphicCategory === "BEHANCE" && !isEditing;
 
-  // Update the ref whenever the save functions change
+  // The Save button in the header saves whatever is open, and hides when nothing is.
   useEffect(() => {
-    if (activeMainTab === "designing" && activeSubTab === "graphic") {
-      if (activeGraphicCategory === "BEHANCE") {
-        saveActionRef.current = saveBehanceShowcase;
-      } else {
-        saveActionRef.current = savePinterestShowcase;
-      }
-    } else {
-      saveActionRef.current = saveProject;
-    }
-  }, [activeMainTab, activeSubTab, activeGraphicCategory, saveProject, saveBehanceShowcase, savePinterestShowcase]);
-
-  // Synchronize with global admin controls using a stable bridge
-  useEffect(() => {
-    async function dispatchSaveFromRef() {
-      if (saveActionRef.current) {
-        await saveActionRef.current();
-      }
-    }
-
-    setSaveAction(dispatchSaveFromRef);
-    setStatusText(isSaving ? "Synchronizing..." : "Workspace Online");
-    setIsSaving(isSaving || isSavingBehance || isSavingPinterest);
-    
-    return () => {
-      setSaveAction(null);
-    };
-  }, [isSaving, isSavingBehance, isSavingPinterest, setSaveAction, setIsSaving, setStatusText]);
+    setSaveAction(isEditing ? saveProject : showsEmbeds ? saveBehanceShowcase : null);
+    setStatusText("Saving…");
+    setIsSaving(isSaving || isSavingBehance);
+    return () => setSaveAction(null);
+  }, [isEditing, showsEmbeds, saveProject, saveBehanceShowcase, isSaving, isSavingBehance, setSaveAction, setIsSaving, setStatusText]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -411,6 +344,7 @@ export default function AdminProjectsPage() {
   }, [projects, activeMainTab, activeSubTab, activeGraphicCategory]);
 
   async function deleteProject(id: string) {
+    if (!window.confirm("Delete this project permanently?")) return;
     const toastId = toast.loading("Deleting project...");
     const response = await fetch(`/api/admin/projects/${id}`, { method: "DELETE" });
     if (!response.ok) {
@@ -473,21 +407,42 @@ export default function AdminProjectsPage() {
     setGithubRepos(prev => prev.map(repo => repo.full_name === fullName ? updater(repo) : repo));
   }
 
+  async function saveRepoBanner(repo: GithubRepoAdminItem) {
+    const image_url = repo.draftImageUrl.trim() || null;
+    const response = await fetch("/api/admin/github-repos", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ updates: [{ full_name: repo.full_name, enabled: repo.enabled, image_url }] }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      toast.error("Could not save the banner.");
+      return;
+    }
+    updateGithubRepoState(repo.full_name, (c) => ({ ...c, image_url, draftImageUrl: image_url ?? "" }));
+    toast.success("Banner saved.");
+  }
+
+  const isPin = form.type === "PINTEREST";
+  const isShowcaseForm = isPin || form.type === "BEHANCE" || form.type === "FIGMA";
+  const subCategory = designingSubTabs.find((tab) => tab.id === activeSubTab)?.category;
+  const set = (patch: Partial<ProjectForm>) => setForm((prev) => ({ ...prev, ...patch }));
+
+  /** A labelled text setting of the project being edited. */
+  const textRow = (label: string, key: "title" | "externalUrl" | "iframeUrl" | "tags" | "dominantColor", hint?: string) => (
+    <SettingsRow label={label} hint={hint}>
+      <Field className="w-full" hideLabel label={label} value={form[key]} onChange={(v) => set({ [key]: v })} />
+    </SettingsRow>
+  );
+
   return (
-    <AdminSectionWorkspace
-      sectionTitle="Projects"
-      sectionDescription="Your coding and design work."
-      icon={FolderKanban}
-    >
-      {/* Main Tab Bar */}
-      <div className="flex flex-col gap-3 border-b border-separator-border pb-5">
-        <PillTabList aria-label="Kind of work" className="flex flex-wrap gap-2">
+    <AdminSectionWorkspace sectionTitle="All projects" sectionDescription="Your coding and design work.">
+      <div className="flex flex-col items-start gap-2">
+        <PillTabList aria-label="Kind of work" className="flex flex-wrap gap-1">
           {projectMainTabs.map((tab) => (
-            <PillTab key={tab.id} variant="gray" isSelected={activeMainTab === tab.id} className="border border-border-default px-3.5 py-2" onSelect={() => {
+            <PillTab key={tab.id} variant="gray" isSelected={activeMainTab === tab.id} onSelect={() => {
               setActiveMainTab(tab.id);
-                const firstSub = tab.id === "coding" ? "live-website" : "graphic";
-                setActiveSubTab(firstSub);
-                resetForm(tab.id, tab.id === "designing" ? designingSubTabs.find(t => t.id === firstSub)?.category : undefined);
+              setActiveSubTab(tab.id === "coding" ? "live-website" : "graphic");
+              resetForm(tab.id, tab.id === "designing" ? "Graphic Design" : undefined);
             }}>
               {tab.label}
             </PillTab>
@@ -497,13 +452,13 @@ export default function AdminProjectsPage() {
           {(activeMainTab === "coding" ? codingSubTabs : designingSubTabs).map((tab) => (
             <PillTab key={tab.id} variant="gray" isSelected={activeSubTab === tab.id} onSelect={() => {
               setActiveSubTab(tab.id);
-              resetForm(activeMainTab, "category" in tab && typeof tab.category === "string" ? tab.category : undefined);
+              resetForm(activeMainTab, designingSubTabs.find((t) => t.id === tab.id)?.category);
             }}>
               {tab.label}
             </PillTab>
           ))}
         </PillTabList>
-        {activeMainTab === "designing" && activeSubTab === "graphic" && (
+        {activeSubTab === "graphic" ? (
           <PillTabList aria-label="Graphic source" className="flex flex-wrap gap-1">
             {(["BEHANCE", "PINTEREST"] as const).map((category) => (
               <PillTab key={category} variant="gray" isSelected={activeGraphicCategory === category} onSelect={() => {
@@ -514,370 +469,168 @@ export default function AdminProjectsPage() {
               </PillTab>
             ))}
           </PillTabList>
-        )}
+        ) : null}
       </div>
 
-      <div className="w-full space-y-6 pb-16">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${activeMainTab}-${activeSubTab}-${activeGraphicCategory}`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {activeSubTab === "git-integration" ? (
-               <SectionPanel className="bg-white">
-                 <SectionTitle title="GitHub repositories" copy="Choose which repositories appear." icon={Github} />
-                 <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                   {isLoadingGithubRepos ? (
-                     Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 rounded-3xl bg-background-secondary-default animate-pulse" />)
-                   ) : githubRepos.map(repo => (
-                     <div key={repo.full_name} className={`p-8 rounded-3xl border transition-all ${repo.enabled ? "bg-white border-accent-500/10" : "bg-background-secondary-default/50 border-border-default"}`}>
-                        <div className="flex items-start justify-between mb-6">
-                           <div className="min-w-0">
-                              <h5 className="text-[15px] font-semibold text-text-primary truncate">{repo.name}</h5>
-                              <p className="text-[11px] font-semibold text-accent-500 opacity-60 truncate">{repo.full_name}</p>
-                           </div>
-                           <button onClick={() => handleGithubRepoEnabledToggle(repo)} className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all ${repo.enabled ? "bg-accent-500" : "bg-background-secondary-hover"}`}>
-                             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-all ${repo.enabled ? "translate-x-6" : "translate-x-1"}`} />
-                           </button>
-                        </div>
-                        <Field label="Banner image" value={repo.draftImageUrl} onChange={(v) => updateGithubRepoState(repo.full_name, c => ({ ...c, draftImageUrl: v }))} />
-                     </div>
-                   ))}
-                 </div>
-               </SectionPanel>
-            ) : activeMainTab === "designing" && activeSubTab === "graphic" && activeGraphicCategory === "BEHANCE" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-                  <SectionTitle title="Behance" copy="Embedded Behance projects." icon={IconBrandBehance} />
-                  <div className="flex flex-wrap items-center gap-3">
-                    <TinyButton onClick={() => resetForm("designing", "Graphic Design", "BEHANCE", { draft: true })}>
-                      <Plus size={12} strokeWidth={3} /> Portfolio row
-                    </TinyButton>
-                    <ActionButton onClick={saveBehanceShowcase} disabled={isSavingBehance}>
-                      {isSavingBehance ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      Sync Behance
-                    </ActionButton>
-                  </div>
-                </div>
-                
-                <AdminSectionWorkspace.ListEditor
-                  title="Embeds"
-                  addLabel="Add embed"
-                  items={behanceEmbeds}
-                  onAdd={() => setBehanceEmbeds([...behanceEmbeds, { id: crypto.randomUUID(), src: "", title: "" }])}
-                  onRemove={(idx) => setBehanceEmbeds(behanceEmbeds.filter((_, i) => i !== idx))}
-                  columns={2}
-                  renderItem={(embed, idx) => (
-                    <div className="flex flex-col gap-8">
-                      <div className="space-y-6">
-                        <Field label="Title" value={embed.title} onChange={(v) => {
-                          const next = [...behanceEmbeds];
-                          next[idx] = { ...next[idx], title: v };
-                          setBehanceEmbeds(next);
-                        }} />
-                        <Field label="Behance Iframe Link" value={embed.src} onChange={(v) => {
-                          const next = [...behanceEmbeds];
-                          next[idx] = { ...next[idx], src: v };
-                          setBehanceEmbeds(next);
-                        }} icon={Code} placeholder="https://www.behance.net/embed/project/..." />
-                      </div>
-                      <div className="aspect-video rounded-2xl bg-white border border-border-default overflow-hidden relative">
-                        {embed.src ? (
-                          <iframe 
-                            src={embed.src} 
-                            className="w-full h-full border-0" 
-                            title={embed.title || "Behance Preview"} 
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-4 opacity-20">
-                            <IconBrandBehance size={48} />
-                            <span className="text-[11px] font-semibold">Embed Preview Standby</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                />
-              </SectionPanel>
-            ) : activeMainTab === "designing" && activeSubTab === "web" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white">
-                <div className="flex items-center justify-between mb-10">
-                  <SectionTitle title="Web design" copy="UI and UX concepts." icon={Monitor} />
-                  <ActionButton onClick={() => resetForm("designing", "Web Design", "FIGMA", { draft: true })}>
-                    <Plus size={14} /> Add Web Design
-                  </ActionButton>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover: hover:border-accent-500/10 transition-all overflow-hidden">
-                      <div className="aspect-video bg-background-secondary-default relative overflow-hidden">
-                        {p.mediaUrl ? (
-                          <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center opacity-20">
-                            <Monitor size={48} />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                           <TinyButton onClick={() => selectProject(p)}>Edit Project</TinyButton>
-                           <TinyButton variant="danger" onClick={() => deleteProject(p.id)}>Delete</TinyButton>
-                        </div>
-                      </div>
-                      <div className="p-6 border-t-2 border-separator-border">
-                         <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title || "Untitled Project"}</h5>
-                         <p className="text-[11px] font-semibold text-accent-500 mt-1.5 truncate">
-                           {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
-                         </p>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Add Card */}
-                  <button 
-                    onClick={() => resetForm("designing", "Web Design", "FIGMA", { draft: true })}
-                    className="min-h-[250px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover: transition-all group flex flex-col items-center justify-center gap-4"
-                  >
-                     <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
-                        <Plus size={32} strokeWidth={3} />
-                     </div>
-                     <span className="text-[15px] font-semibold text-text-secondary group-hover:text-text-primary transition-colors">New Web Design</span>
-                  </button>
-                </div>
-              </SectionPanel>
-            ) : activeMainTab === "designing" && activeSubTab === "graphic" && activeGraphicCategory === "PINTEREST" && !selectedId && !isAdding ? (
-              <SectionPanel className="bg-white">
-                <div className="flex items-center justify-between mb-10">
-                  <SectionTitle title="Pinterest" copy="Pins shown with your design work." icon={Palette} />
-                  <ActionButton onClick={() => resetForm("designing", "Graphic Design", "PINTEREST", { draft: true })}>
-                    <Plus size={14} /> Add New Pin
-                  </ActionButton>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {filteredProjects.map(p => (
-                    <div key={p.id} className="flex flex-col rounded-3xl border-[3px] border-border-default bg-white shadow-sm group hover: hover:border-accent-500/10 transition-all overflow-hidden">
-                      <div className="aspect-[3/4] bg-background-secondary-default relative overflow-hidden">
-                        {p.mediaUrl ? (
-                          <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt={p.title} />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center opacity-20">
-                            <Palette size={48} />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                           <TinyButton onClick={() => selectProject(p)}>Edit Pin</TinyButton>
-                           <TinyButton variant="danger" onClick={() => deleteProject(p.id)}>Delete</TinyButton>
-                        </div>
-                      </div>
-                      <div className="p-6 border-t-2 border-separator-border">
-                         <h5 className="text-[14px] font-semibold text-text-primary truncate">{p.title}</h5>
-                         <p className="text-[11px] font-semibold text-accent-500 mt-1.5 truncate">
-                           {p.externalUrl ? p.externalUrl.replace(/https?:\/\/(www\.)?/, "") : "No Link Provided"}
-                         </p>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Add Card */}
-                  <button 
-                    onClick={() => resetForm("designing", "Graphic Design", "PINTEREST", { draft: true })}
-                    className="min-h-[400px] rounded-3xl border-[4px] border-dashed border-border-default bg-white/50 hover:bg-white hover:border-accent-500/30 hover: transition-all group flex flex-col items-center justify-center gap-4"
-                  >
-                     <div className="h-16 w-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-secondary group-hover:bg-accent-500 group-hover:text-white transition-all duration-300">
-                        <Plus size={32} strokeWidth={3} />
-                     </div>
-                     <span className="text-[15px] font-semibold text-text-secondary group-hover:text-text-primary transition-colors">Add Pinterest Pin</span>
-                  </button>
-                </div>
-              </SectionPanel>
-            ) : (
-              <div className="grid grid-cols-1 gap-12 xl:grid-cols-12">
-                {/* Editor */}
-                <SectionPanel className="xl:col-span-8 bg-white">
-                  <div className="flex items-center justify-between mb-10">
-                    <SectionTitle 
-                      title={form.type === "PINTEREST" ? (selectedId ? "Edit Pinterest Pin" : "Add New Pin") : (selectedId ? "Refine Entry" : "New project")} 
-                      copy={form.type === "PINTEREST" ? "Sync your inspiration directly with your board." : "Fill in the details, then save."} 
-                      icon={form.type === "PINTEREST" ? Palette : (selectedId ? Pencil : Sparkles)} 
-                    />
-                    <div className="flex items-center gap-3">
-                      {selectedId && (
-                        <TinyButton variant="danger" onClick={() => deleteProject(selectedId)}>
-                          <Trash2 size={12} strokeWidth={2.5} />
-                        </TinyButton>
-                      )}
-                      <TinyButton onClick={() => resetForm()}>Cancel</TinyButton>
-                    </div>
-                  </div>
-
-                  {form.type === "PINTEREST" || form.type === "BEHANCE" || form.type === "FIGMA" ? (
-                    <div className="space-y-12">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <Field 
-                          label={form.type === "PINTEREST" ? "Pin Title" : form.type === "BEHANCE" ? "Title" : "Project Name"} 
-                          value={form.title} 
-                          onChange={(v) => setForm({ ...form, title: v })} 
-                          icon={Type} 
-                          placeholder={form.type === "PINTEREST" ? "e.g. Minimalist Branding Inspiration" : form.type === "BEHANCE" ? "e.g. 2024 Motion Showreel" : "e.g. ECO HIVE - Sustainable App"} 
-                        />
-                        {form.type === "PINTEREST" ? (
-                          <Field label="Pinterest Link" value={form.externalUrl} onChange={(v) => setForm({ ...form, externalUrl: v })} icon={Link2} placeholder="https://pinterest.com/pin/..." />
-                        ) : form.type === "BEHANCE" ? (
-                          <Field label="Behance Iframe Link" value={form.iframeUrl} onChange={(v) => setForm({ ...form, iframeUrl: v })} icon={Code} placeholder="https://www.behance.net/embed/project/..." />
-                        ) : (
-                          <Field label="Project Link (Figma/Live)" value={form.externalUrl} onChange={(v) => setForm({ ...form, externalUrl: v })} icon={Globe} placeholder="https://www.figma.com/file/..." />
-                        )}
-                      </div>
-
-                      <div className="pt-8 border-t-2 border-separator-border">
-                        <SectionTitle 
-                          title={form.type === "PINTEREST" ? "Visual Preview" : "Mockup / Cover Asset"} 
-                          copy={form.type === "PINTEREST" ? "Live synchronization of the pin asset." : "High-fidelity thumbnail for the portfolio grid."} 
-                          icon={UploadIcon} 
-                        />
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                          <div className="space-y-6">
-                            <Field label="Media link" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
-                            <input type="file" className="hidden" id="asset-upload" onChange={handleUpload} />
-                            <ActionButton onClick={() => document.getElementById("asset-upload")?.click()} disabled={isUploading} variant="secondary" className="w-full">
-                               {isUploading ? <Loader2 size={14} className="animate-spin" /> : <UploadIcon size={14} />}
-                               Upload {form.type === "PINTEREST" ? "Pin Image" : "Mockup Asset"}
-                            </ActionButton>
-                          </div>
-                          <div className={cn(
-                            "rounded-3xl bg-background-secondary-default border-4 border-border-default overflow-hidden flex items-center justify-center relative shadow-inner mx-auto",
-                            form.type === "PINTEREST" ? "aspect-[3/4] max-w-[300px]" : "aspect-video w-full"
-                          )}>
-                            {form.mediaUrl ? (
-                              <img src={form.mediaUrl} className="w-full h-full object-cover" alt="Preview" />
-                            ) : form.type === "BEHANCE" && form.iframeUrl ? (
-                               <iframe src={form.iframeUrl} className="w-full h-full border-0" title="Behance Preview" />
-                            ) : (
-                              <div className="flex flex-col items-center gap-4 opacity-20">
-                                <UploadIcon size={48} />
-                                <span className="text-[11px] font-semibold text-center px-4">Awaiting Visual</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <Field label="Project Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} icon={Type} />
-                      <SelectField
-                        label="Category"
-                        value={form.category}
-                        onChange={(v) => setForm({ ...form, category: v })}
-                        options={[
-                          { label: "No category", value: "" },
-                          { label: "Graphic Design", value: "Graphic Design" },
-                          { label: "Web Design", value: "Web Design" },
-                          { label: "Motion Graphics", value: "Motion Graphics" },
-                          { label: "VFX & 3D Animation", value: "VFX & 3D" },
-                          { label: "Web App", value: "Web App" },
-                          { label: "Mobile", value: "Mobile" },
-                        ]}
-                      />
-                      <TextareaField label="Summary" value={form.description} onChange={(v) => setForm({ ...form, description: v })} className="md:col-span-2" rows={2} icon={AlignLeft} />
-                      <Field label="Project Link" value={form.externalUrl} onChange={(v) => setForm({ ...form, externalUrl: v })} icon={ExternalLink} placeholder="https://..." />
-                      <Field label="Embed link" value={form.iframeUrl} onChange={(v) => setForm({ ...form, iframeUrl: v })} icon={Code} />
-                      
-                      <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-8">
-                        <SectionTitle title="Preview" copy="How the media will look." icon={UploadIcon} />
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                            <div className="space-y-6">
-                              <Field label="Media link" value={form.mediaUrl} onChange={(v) => setForm({ ...form, mediaUrl: v })} icon={UploadIcon} />
-                              <input type="file" className="hidden" id="media-upload" onChange={handleUpload} />
-                              <ActionButton onClick={() => document.getElementById("media-upload")?.click()} disabled={isUploading} variant="secondary" className="w-full">
-                                {isUploading ? <Loader2 size={14} className="animate-spin" /> : <UploadIcon size={14} />}
-                                Upload
-                              </ActionButton>
-                              <div className="grid grid-cols-2 gap-4">
-                                <SelectField
-                                  label="Type"
-                                  value={form.mediaType}
-                                  onChange={(v) => setForm({ ...form, mediaType: v as ProjectForm["mediaType"] })}
-                                  options={[
-                                    { label: "Image", value: "IMAGE" },
-                                    { label: "Video", value: "VIDEO" },
-                                    { label: "GIF", value: "GIF" },
-                                    { label: "3D Model", value: "MODEL" },
-                                  ]}
-                                />
-                                <Field label="Accent colour" value={form.dominantColor} onChange={(v) => setForm({ ...form, dominantColor: v })} icon={Palette} />
-                              </div>
-                            </div>
-                            <div className="aspect-video rounded-3xl bg-background-secondary-default border border-border-default overflow-hidden flex items-center justify-center relative">
-                              {form.iframeUrl ? (
-                                <iframe src={form.iframeUrl} className="w-full h-full border-0" title="Iframe Preview" />
-                              ) : form.mediaUrl ? (
-                                form.mediaType === "VIDEO" ? (
-                                  <video src={form.mediaUrl} className="w-full h-full object-cover" autoPlay muted loop playsInline />
-                                ) : (
-                                  <img src={form.mediaUrl} className="w-full h-full object-cover" alt="Preview" />
-                                )
-                              ) : (
-                                <div className="flex flex-col items-center gap-4 opacity-20">
-                                  <UploadIcon size={48} />
-                                  <span className="text-[11px] font-semibold">No Asset Loaded</span>
-                                </div>
-                              )}
-                            </div>
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-2 pt-6 border-t-2 border-separator-border space-y-6">
-                        <Field label="Tags" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} icon={Code} />
-                        <TextareaField label="Details (Markdown)" value={form.content} onChange={(v) => setForm({ ...form, content: v })} rows={8} icon={FileText} />
-                        <div className="p-6 rounded-2xl bg-background-secondary-default/50 border border-border-default flex items-center gap-4">
-                            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-6 w-6 rounded-lg border border-border-default text-accent-500" />
-                            <span className="text-[13px] font-semibold text-text-primary">Feature in Highlights</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="mt-12 flex justify-end gap-4 border-t-2 border-separator-border pt-10">
-                    <ActionButton onClick={saveProject}><Save size={14} />{selectedId ? "Apply Modifications" : "Deploy Project"}</ActionButton>
-                  </div>
-                </SectionPanel>
-
-                {/* Quick Selector */}
-                <div className="xl:col-span-4 space-y-8">
-                  <SectionPanel className="sticky top-28">
-                    <SectionTitle title="All projects" copy="Pick one to edit." icon={FolderKanban} />
-                    <div className="pt-6 border-t-2 border-separator-border space-y-4">
-                      <div className="grid grid-cols-2 gap-3 max-h-[700px] overflow-y-auto no-scrollbar pr-1 pb-4">
-                        <button onClick={() => resetForm(undefined, undefined, undefined, { draft: true })} className={`flex flex-col items-center justify-center gap-3 p-4 rounded-2xl border border-dashed transition-all aspect-square ${!selectedId ? "bg-accent-500/5 border-accent-500 text-accent-500" : "bg-white/50 border-border-default text-text-secondary hover:border-accent-500/30"}`}>
-                          <div className={`h-10 w-10 rounded-full flex items-center justify-center ${!selectedId ? "bg-accent-500 text-white" : "bg-background-secondary-default"}`}><Plus size={20} strokeWidth={3} /></div>
-                          <span className="text-[11px] font-semibold">Add New</span>
-                        </button>
-                        {filteredProjects.map(p => (
-                          <button key={p.id} onClick={() => selectProject(p)} className={`flex flex-col text-left rounded-2xl border transition-all overflow-hidden aspect-square relative group ${selectedId === p.id ? "border-accent-500 ring-4 ring-accent-500/5" : "bg-white border-border-default hover:border-accent-500/20"}`}>
-                            <div className="flex-1 bg-background-secondary-default relative overflow-hidden">
-                              {p.mediaUrl ? <img src={p.mediaUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" /> : <div className="w-full h-full flex items-center justify-center opacity-20"><FolderKanban size={24} /></div>}
-                              {p.featured && <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-accent-500 text-white flex items-center justify-center"><Sparkles size={12} /></div>}
-                            </div>
-                            <div className={`p-3 border-t-2 ${selectedId === p.id ? "bg-accent-500 border-accent-500 text-white" : "bg-white border-separator-border text-text-primary"}`}>
-                              <span className="text-[11px] font-semibold truncate block">{p.title}</span>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </SectionPanel>
-                </div>
+      {activeSubTab === "git-integration" ? (
+        <SettingsGroup title="GitHub repositories" description="Choose which repositories appear on your site.">
+          {isLoadingGithubRepos ? <p className="py-6 text-center text-body-regular text-text-secondary">Loading…</p> : null}
+          {githubRepos.map((repo) => (
+            <div key={repo.full_name}>
+              <SettingsRow label={repo.name} hint={repo.full_name}>
+                <Switch aria-label={`Show ${repo.name}`} isSelected={repo.enabled} isDisabled={repo.isSaving} onChange={() => void handleGithubRepoEnabledToggle(repo)} />
+              </SettingsRow>
+              <div className="flex items-center gap-2 pb-3">
+                <Field className="min-w-0 flex-1" hideLabel label={`Banner image for ${repo.name}`} placeholder="Banner image link" value={repo.draftImageUrl} onChange={(v) => updateGithubRepoState(repo.full_name, (c) => ({ ...c, draftImageUrl: v }))} />
+                {repo.draftImageUrl !== (repo.image_url ?? "") ? <Button size="small" onClick={() => void saveRepoBanner(repo)}>Save</Button> : null}
               </div>
+            </div>
+          ))}
+        </SettingsGroup>
+      ) : isEditing ? (
+        <>
+          <SettingsGroup
+            title={selectedId ? "Edit project" : isPin ? "New pin" : "New project"}
+            description="Fill in the details, then save."
+            action={
+              <div className="flex gap-2">
+                {selectedId ? <Button size="small" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine} aria-label="Delete project" onClick={() => void deleteProject(selectedId)} /> : null}
+                <Button size="small" variant="secondary" onClick={() => resetForm()}>Cancel</Button>
+              </div>
+            }
+          >
+            {textRow("Title", "title")}
+            {isShowcaseForm ? (
+              form.type === "BEHANCE" ? textRow("Behance embed link", "iframeUrl") : textRow(isPin ? "Pinterest link" : "Project link", "externalUrl")
+            ) : (
+              <>
+                <SettingsRow label="Category">
+                  <SelectField
+                    className="w-full [&>span]:sr-only"
+                    label="Category"
+                    value={form.category}
+                    onChange={(v) => set({ category: v })}
+                    options={[
+                      { label: "No category", value: "" },
+                      { label: "Graphic Design", value: "Graphic Design" },
+                      { label: "Web Design", value: "Web Design" },
+                      { label: "Motion Graphics", value: "Motion Graphics" },
+                      { label: "VFX & 3D Animation", value: "VFX & 3D" },
+                      { label: "Web App", value: "Web App" },
+                      { label: "Mobile", value: "Mobile" },
+                    ]}
+                  />
+                </SettingsRow>
+                <SettingsRow label="Summary">
+                  <TextareaField className="w-full" hideLabel label="Summary" value={form.description} onChange={(v) => set({ description: v })} rows={3} />
+                </SettingsRow>
+                {textRow("Project link", "externalUrl")}
+                {textRow("Embed link", "iframeUrl")}
+                {textRow("Tags", "tags", "Separate with commas.")}
+                {textRow("Accent colour", "dominantColor")}
+                <SettingsRow label="Feature in highlights">
+                  <Switch aria-label="Feature in highlights" isSelected={form.featured} onChange={(featured) => set({ featured })} />
+                </SettingsRow>
+              </>
             )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+          </SettingsGroup>
+
+          <SettingsGroup title="Media" description="The picture or video shown for this project.">
+            <SettingsRow wide label="Media link">
+              <div className="flex items-center gap-2">
+                <Field className="min-w-0 flex-1" hideLabel label="Media link" value={form.mediaUrl} onChange={(v) => set({ mediaUrl: v })} />
+                <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-2lg border border-border-default bg-background-primary-default px-3 text-body-medium text-text-primary focus-within:ring-2 focus-within:ring-border-focus-ring">
+                  <input type="file" className="sr-only" onChange={handleUpload} disabled={isUploading} />
+                  <RiUpload2Line className="size-4" aria-hidden />
+                  {isUploading ? "Uploading…" : "Upload"}
+                </label>
+              </div>
+              {form.mediaUrl || form.iframeUrl ? (
+                <div className={`mt-3 overflow-hidden rounded-lg border border-border-default bg-background-primary-default ${isPin ? "aspect-[3/4] max-w-56" : "aspect-video"}`}>
+                  {form.mediaUrl && form.mediaType === "VIDEO" ? (
+                    <video src={form.mediaUrl} className="size-full object-cover" autoPlay muted loop playsInline />
+                  ) : form.mediaUrl ? (
+                    // Any host can be pasted here, so next/image cannot be used.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={form.mediaUrl} className="size-full object-cover" alt="Preview" />
+                  ) : (
+                    <iframe src={form.iframeUrl} className="size-full border-0" title="Embed preview" />
+                  )}
+                </div>
+              ) : null}
+            </SettingsRow>
+            {isShowcaseForm ? null : (
+              <SettingsRow label="Media type">
+                <SelectField
+                  className="w-full [&>span]:sr-only"
+                  label="Media type"
+                  value={form.mediaType}
+                  onChange={(v) => set({ mediaType: v as ProjectForm["mediaType"] })}
+                  options={[
+                    { label: "Image", value: "IMAGE" },
+                    { label: "Video", value: "VIDEO" },
+                    { label: "GIF", value: "GIF" },
+                    { label: "3D model", value: "MODEL" },
+                  ]}
+                />
+              </SettingsRow>
+            )}
+          </SettingsGroup>
+
+          {isShowcaseForm ? null : (
+            <SettingsGroup title="Details" description="The longer write-up, in Markdown.">
+              <div className="py-3">
+                <TextareaField hideLabel label="Details" value={form.content} onChange={(v) => set({ content: v })} rows={8} />
+              </div>
+            </SettingsGroup>
+          )}
+        </>
+      ) : (
+        <>
+          {showsEmbeds ? (
+            <FieldList
+              title="Behance embeds"
+              hint="Press Save at the top after changing these."
+              addLabel="Add embed"
+              columns={[{ key: "title", label: "Title" }, { key: "src", label: "Behance embed link" }]}
+              rows={behanceEmbeds}
+              onChange={(rows) => setBehanceEmbeds(rows as ShowcaseEmbed[])}
+              newRow={() => ({ id: crypto.randomUUID(), src: "", title: "" })}
+            />
+          ) : null}
+          <SettingsGroup
+            title="In this list"
+            description={`${filteredProjects.length} here`}
+            action={
+              <Button size="small" variant="secondary" leadingIcon={RiAddLine} onClick={() => resetForm(activeMainTab, subCategory, activeSubTab === "web" ? "FIGMA" : undefined, { draft: true })}>
+                Add project
+              </Button>
+            }
+          >
+            {filteredProjects.length === 0 ? <p className="py-8 text-center text-body-regular text-text-secondary">No projects here yet.</p> : null}
+            {filteredProjects.map((project) => (
+              <SettingsRow
+                key={project.id}
+                label={project.title || "Untitled project"}
+                hint={`${project.featured ? "Featured · " : ""}${project.externalUrl?.replace(/https?:\/\/(www\.)?/, "") || "No link"}`}
+                leading={
+                  <span className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-default bg-background-primary-default">
+                    {project.mediaUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={project.mediaUrl} alt="" className="size-full object-cover" />
+                    ) : (
+                      <RiImageLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+                    )}
+                  </span>
+                }
+              >
+                <Button size="small" variant="secondary" onClick={() => selectProject(project)}>Edit</Button>
+                <Button size="small" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${project.title}`} onClick={() => void deleteProject(project.id)} />
+              </SettingsRow>
+            ))}
+          </SettingsGroup>
+        </>
+      )}
     </AdminSectionWorkspace>
   );
 }

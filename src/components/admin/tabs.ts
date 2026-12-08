@@ -1,13 +1,14 @@
 import {
   RiCalendarLine,
   RiDatabase2Line,
+  RiHome5Line,
+  RiToolsLine,
+  RiUserSmileLine,
   RiFolderLine,
   RiMailLine,
   RiSparklingLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import type { IconType } from "react-icons";
-import { FcAbout, FcBriefcase, FcContacts, FcHome, FcServices } from "react-icons/fc";
 import { PAGE_SECTIONS } from "./sections";
 
 export type AdminView = "section" | "messages" | "projects" | "bookings" | "assistant" | "backup";
@@ -25,7 +26,7 @@ export interface AdminPage {
 export interface AdminTab {
   id: string;
   label: string;
-  icon: IconType;
+  icon: RemixiconComponentType;
   pages: readonly AdminPage[];
 }
 
@@ -40,7 +41,7 @@ export const ADMIN_TABS: readonly AdminTab[] = [
   {
     id: "home",
     label: "Home",
-    icon: FcHome,
+    icon: RiHome5Line,
     pages: [
       section("hero"),
       section("banner"),
@@ -50,11 +51,11 @@ export const ADMIN_TABS: readonly AdminTab[] = [
       { slug: "backup", label: "Backup", description: "Back up and restore content.", icon: RiDatabase2Line, view: "backup" },
     ],
   },
-  { id: "skills", label: "Skills", icon: FcServices, pages: [section("skills")] },
+  { id: "skills", label: "Skills", icon: RiToolsLine, pages: [section("skills")] },
   {
     id: "projects",
     label: "Projects",
-    icon: FcBriefcase,
+    icon: RiFolderLine,
     pages: [
       { slug: "all", label: "All projects", description: "Add and edit your coding and design work.", icon: RiFolderLine, view: "projects" },
       section("projects", "featured"),
@@ -65,13 +66,13 @@ export const ADMIN_TABS: readonly AdminTab[] = [
   {
     id: "about",
     label: "About",
-    icon: FcAbout,
+    icon: RiUserSmileLine,
     pages: [section("about-me"), section("statement"), section("achievements"), section("testimonials")],
   },
   {
     id: "contact",
     label: "Contact",
-    icon: FcContacts,
+    icon: RiMailLine,
     pages: [
       { slug: "messages", label: "Messages", description: "Contact form messages and settings.", icon: RiMailLine, view: "messages" },
       section("contact", "details"),

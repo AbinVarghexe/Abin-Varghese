@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RiMailLine, RiRefreshLine, RiTimeLine, RiVideoOnLine } from "@remixicon/react";
-import { FcCalendar } from "react-icons/fc";
-import AdminSectionWorkspace from "@/components/admin/AdminSectionWorkspace";
+import { RiCalendarLine, RiMailLine, RiRefreshLine, RiVideoOnLine } from "@remixicon/react";
+import AdminSectionWorkspace, { SettingsGroup, SettingsRow } from "@/components/admin/AdminSectionWorkspace";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 
 interface CalBooking {
@@ -41,50 +40,30 @@ export default function AdminBookingsPage() {
 
   return (
     <AdminSectionWorkspace sectionTitle="Bookings" sectionDescription="Calls booked with you through Cal.com.">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-body-medium text-text-secondary">{loading ? "Loading…" : error ? "" : `${bookings.length} upcoming`}</p>
-        <Button variant="secondary" leadingIcon={RiRefreshLine} disabled={loading} onClick={() => void load()}>
-          Refresh
-        </Button>
-      </div>
+      {error ? <p role="alert" className="rounded-xl bg-background-full p-4 text-body-medium text-text-primary">{error}</p> : null}
 
-      {error ? <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-body-medium text-red-700">{error}</p> : null}
-
-      {!loading && !error && bookings.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border-default py-16 text-center text-body-regular text-text-secondary">No upcoming calls.</p>
-      ) : null}
-
-      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <SettingsGroup
+        title="Upcoming calls"
+        description={loading ? "Loading…" : error ? undefined : `${bookings.length} booked`}
+        action={<Button variant="secondary" size="small" leadingIcon={RiRefreshLine} disabled={loading} onClick={() => void load()}>Refresh</Button>}
+      >
+        {!loading && bookings.length === 0 ? <p className="py-8 text-center text-body-regular text-text-secondary">No upcoming calls.</p> : null}
         {bookings.map((booking) => {
-          const start = new Date(booking.startTime);
           const guest = booking.attendees?.[0];
+          const when = new Date(booking.startTime).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
           return (
-            <li key={booking.uid ?? booking.id} className="flex flex-col rounded-2xl border border-border-default p-[18px]">
-              <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
-                <FcCalendar className="size-8" aria-hidden />
-              </span>
-              <h2 className="mt-4 text-body-semibold text-text-primary">{booking.title || "Meeting"}</h2>
-              <p className="mt-1 text-body-regular text-text-secondary">{guest?.name || "Guest"}</p>
-              <p className="mt-3 flex items-center gap-1.5 text-caption-1-regular text-text-tertiary">
-                <RiTimeLine className="size-3.5" aria-hidden />
-                {start.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-              </p>
-              <div className="mt-4 flex gap-2">
-                {guest?.email ? (
-                  <ButtonLink variant="secondary" size="small" leadingIcon={RiMailLine} href={`mailto:${guest.email}`}>
-                    Email
-                  </ButtonLink>
-                ) : null}
-                {booking.videoCallUrl ? (
-                  <ButtonLink size="small" leadingIcon={RiVideoOnLine} href={booking.videoCallUrl} target="_blank" rel="noopener noreferrer">
-                    Join
-                  </ButtonLink>
-                ) : null}
-              </div>
-            </li>
+            <SettingsRow
+              key={booking.uid ?? booking.id}
+              label={booking.title || "Meeting"}
+              hint={`${guest?.name || "Guest"} · ${when}`}
+              leading={<RiCalendarLine className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />}
+            >
+              {guest?.email ? <ButtonLink variant="secondary" size="small" leadingIcon={RiMailLine} href={`mailto:${guest.email}`}>Email</ButtonLink> : null}
+              {booking.videoCallUrl ? <ButtonLink size="small" leadingIcon={RiVideoOnLine} href={booking.videoCallUrl} target="_blank" rel="noopener noreferrer">Join</ButtonLink> : null}
+            </SettingsRow>
           );
         })}
-      </ul>
+      </SettingsGroup>
     </AdminSectionWorkspace>
   );
 }

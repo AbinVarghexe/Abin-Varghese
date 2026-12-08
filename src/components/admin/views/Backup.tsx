@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RiDownloadLine } from "@remixicon/react";
-import { FcDownload, FcUpload } from "react-icons/fc";
-import AdminSectionWorkspace, { SectionPanel, SectionTitle } from "@/components/admin/AdminSectionWorkspace";
+import AdminSectionWorkspace, { SettingsGroup, SettingsRow } from "@/components/admin/AdminSectionWorkspace";
 import { Button } from "@/components/base/buttons/button";
 
 export default function AdminImportPage() {
@@ -82,50 +81,37 @@ export default function AdminImportPage() {
       sectionTitle="Import / export"
       sectionDescription="Back up your content as a file, or restore it."
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <SectionPanel>
-          <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
-            <FcDownload className="size-8" aria-hidden />
-          </span>
-          <div className="mt-4">
-            <SectionTitle title="Export" copy="Download your hero, home, about, contact and project content as one file." />
-          </div>
-          <Button leadingIcon={RiDownloadLine} onClick={handleExport}>Download backup</Button>
-        </SectionPanel>
+      <SettingsGroup>
+        <SettingsRow label="Export" hint="Your hero, home, about, contact and project content as one file.">
+          <Button variant="secondary" size="small" leadingIcon={RiDownloadLine} onClick={handleExport}>Download backup</Button>
+        </SettingsRow>
+      </SettingsGroup>
 
-        <SectionPanel>
-          <span className="flex size-[52px] items-center justify-center rounded-full bg-background-full">
-            <FcUpload className="size-8" aria-hidden />
-          </span>
-          <div className="mt-4">
-            <SectionTitle title="Restore" copy="Choose a backup file or paste its contents. This replaces what is saved now." />
-          </div>
-
-          <label className="inline-flex h-9 cursor-pointer items-center rounded-2lg border border-border-default px-3 text-body-medium text-text-primary hover:bg-background-secondary-hover focus-within:outline-2 focus-within:outline-accent-500">
+      <SettingsGroup title="Restore" description="This replaces what is saved now.">
+        <SettingsRow label="Backup file" hint="A .json file downloaded from here.">
+          <label className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border-default bg-background-primary-default px-3 text-body-medium text-text-primary hover:bg-background-secondary-hover focus-within:outline-2 focus-within:outline-accent-500">
             <input type="file" accept="application/json" className="sr-only" onChange={onFileUpload} />
             Choose file
           </label>
-
+        </SettingsRow>
+        <SettingsRow wide label="Or paste its contents">
           <textarea
             aria-label="Backup contents"
             value={rawPayload}
             onChange={(event) => setRawPayload(event.target.value)}
-            className="mt-4 h-72 w-full rounded-xl border border-border-default bg-background-full p-3 font-mono text-xs text-text-primary"
+            className="h-56 w-full rounded-lg border border-border-default bg-background-primary-default p-3 font-mono text-xs text-text-primary"
             placeholder="Paste a backup here"
           />
-
           {parsedPreview ? (
-            <p className="mt-3 text-caption-1-regular text-text-secondary">Contains: {Object.keys(parsedPreview).join(", ") || "nothing"}</p>
+            <p className="mt-2 text-caption-1-regular text-text-secondary">Contains: {Object.keys(parsedPreview).join(", ") || "nothing"}</p>
           ) : rawPayload.trim() ? (
-            <p role="alert" className="mt-3 text-caption-1-regular text-red-700">This is not valid JSON.</p>
+            <p role="alert" className="mt-2 text-caption-1-regular text-red-700">This is not valid JSON.</p>
           ) : null}
-
-          <div className="mt-4 flex items-center gap-3">
-            <Button disabled={!parsedPreview} onClick={handleImport}>Restore</Button>
-            <p aria-live="polite" className="text-body-regular text-text-secondary">{status}</p>
-          </div>
-        </SectionPanel>
-      </div>
+        </SettingsRow>
+        <SettingsRow label={<span aria-live="polite">{status ?? "Ready when you are."}</span>}>
+          <Button size="small" disabled={!parsedPreview} onClick={handleImport}>Restore</Button>
+        </SettingsRow>
+      </SettingsGroup>
     </AdminSectionWorkspace>
   );
 }

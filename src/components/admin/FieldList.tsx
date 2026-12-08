@@ -3,14 +3,15 @@
 import { RiAddLine, RiArrowDownSLine, RiArrowUpSLine, RiDeleteBinLine } from "@remixicon/react";
 import { toast } from "sonner";
 import { Button } from "@/components/base/buttons/button";
-import { Field, SectionPanel, SectionTitle, SelectField, TextareaField } from "./AdminSectionWorkspace";
+import { Field, SelectField, SettingsGroup, TextareaField } from "./AdminSectionWorkspace";
 import type { Column } from "./sections";
+import SkillIconPicker from "./SkillIconPicker";
 
 export type Row = Record<string, unknown>;
 export type Options = Array<{ label: string; value: string }>;
 
 /** A link to a picture, with a preview and an upload button. */
-function ImageInput({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
+function ImageInput({ label, value, onChange, skillIcons, hideLabel }: { hideLabel?: boolean; label: string; value: string; onChange: (url: string) => void; skillIcons?: boolean }) {
   async function upload(file: File) {
     const body = new FormData();
     body.append("file", file);
@@ -34,8 +35,9 @@ function ImageInput({ label, value, onChange }: { label: string; value: string; 
         {value ? <img src={value} alt="" className="size-full object-contain" /> : null}
       </span>
       <div className="min-w-0 flex-1">
-        <Field label={label} value={value} onChange={onChange} />
+        <Field label={label} hideLabel={hideLabel} value={value} onChange={onChange} />
       </div>
+      {skillIcons ? <SkillIconPicker onPick={onChange} /> : null}
       <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-2lg border border-border-default px-3 text-body-medium text-text-primary focus-within:ring-2 focus-within:ring-border-focus-ring">
         <input
           type="file"
@@ -53,11 +55,11 @@ function ImageInput({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-export function FieldInput({ column, value, options, onChange }: { column: Column; value: string; options?: Options; onChange: (value: string) => void }) {
-  if (column.kind === "image") return <ImageInput label={column.label} value={value} onChange={onChange} />;
+export function FieldInput({ column, value, options, hideLabel, onChange }: { column: Column; value: string; options?: Options; hideLabel?: boolean; onChange: (value: string) => void }) {
+  if (column.kind === "image") return <ImageInput label={column.label} value={value} onChange={onChange} skillIcons={column.skillIcons} hideLabel={hideLabel} />;
   if (column.kind === "select") return <SelectField label={column.label} value={value} options={options ?? []} onChange={onChange} />;
-  if (column.kind === "textarea") return <TextareaField label={column.label} value={value} onChange={onChange} rows={3} />;
-  return <Field label={column.label} value={value} onChange={onChange} />;
+  if (column.kind === "textarea") return <TextareaField label={column.label} hideLabel={hideLabel} value={value} onChange={onChange} rows={3} />;
+  return <Field label={column.label} hideLabel={hideLabel} value={value} onChange={onChange} />;
 }
 
 interface FieldListProps {
@@ -80,15 +82,17 @@ export default function FieldList({ title, hint, addLabel, columns, rows, option
   };
 
   return (
-    <SectionPanel>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <SectionTitle title={title} copy={hint} />
+    <SettingsGroup
+      title={title}
+      description={hint}
+      action={
         <Button type="button" size="small" variant="secondary" leadingIcon={RiAddLine} onClick={() => onChange([...rows, newRow()])}>
           {addLabel}
         </Button>
-      </div>
+      }
+    >
       {rows.length === 0 ? <p className="py-6 text-center text-body-regular text-text-secondary">Nothing here yet.</p> : null}
-      <ol className="divide-y divide-separator-border">
+      <ol className="divide-y divide-separator-border empty:hidden">
         {rows.map((row, index) => (
           <li key={String(row.id ?? row.localId ?? index)} className="flex flex-col gap-3 py-4 sm:flex-row">
             <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-2">
@@ -111,6 +115,6 @@ export default function FieldList({ title, hint, addLabel, columns, rows, option
           </li>
         ))}
       </ol>
-    </SectionPanel>
+    </SettingsGroup>
   );
 }

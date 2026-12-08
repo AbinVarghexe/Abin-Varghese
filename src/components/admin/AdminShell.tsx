@@ -5,17 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import {
-  RiAddLine,
+  RiArrowRightSLine,
   RiExternalLinkLine,
   RiLogoutBoxRLine,
   RiMenuLine,
   RiSave3Line,
+  RiSideBarLine,
 } from "@remixicon/react";
 import { useState } from "react";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { AdminProvider, useAdmin } from "./AdminContext";
-import AdminSearch from "./AdminSearch";
 import AdminSidebar from "./AdminSidebar";
+import { ADMIN_TABS } from "./tabs";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Button } from "@/components/base/buttons/button";
 
@@ -42,6 +43,7 @@ function AdminShellContent({
 }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { saveAction, isSaving, statusText } = useAdmin();
 
@@ -69,67 +71,76 @@ function AdminShellContent({
     "Admin";
   const initials = displayName.slice(0, 2).toUpperCase();
 
-  return (
-    <div className="admin-theme flex h-screen w-full flex-col overflow-hidden bg-background-full font-sans text-text-primary">
-      <header className="flex h-[72px] shrink-0 items-center gap-2 px-3 sm:px-5">
-        <Button
-          variant="secondary"
-          iconOnly
-          leadingIcon={RiMenuLine}
-          aria-label="Open navigation menu"
-          className="lg:hidden"
-          onClick={() => setMobileMenuOpen(true)}
-        />
-        <Link href="/admin" aria-label="Admin home" className="hidden size-9 shrink-0 items-center justify-center rounded-2lg bg-background-primary-default shadow-xs sm:flex">
-          <Image src="/Logo.svg" alt="" width={22} height={20} className="h-5 w-auto" />
-        </Link>
-        <AdminSearch />
-        <Link
-          href="/admin/projects"
-          className="hidden h-9 items-center gap-1.5 rounded-2lg px-3 text-body-medium text-text-primary hover:bg-background-secondary-hover focus-visible:outline-2 focus-visible:outline-accent-500 md:flex"
-        >
-          <RiAddLine className="size-5" aria-hidden />
-          Add project
-        </Link>
+  const tab = ADMIN_TABS.find((item) => item.id === activeTab);
+  const slug = pathname.split("/").slice(3).join("/");
+  const page = tab?.pages.find((item) => item.slug === slug) ?? tab?.pages[0];
 
-        <div className="ms-auto flex items-center gap-2">
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden h-9 items-center gap-1.5 rounded-2lg px-3 text-body-medium text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary sm:flex"
-          >
-            View site
-            <RiExternalLinkLine className="size-4" aria-hidden />
-          </Link>
-          {saveAction && (
-            <Button variant="primary" leadingIcon={RiSave3Line} disabled={isSaving} onClick={() => void saveAction()}>
-              {isSaving ? statusText : "Save"}
-            </Button>
-          )}
-          <Avatar size="md" color="blue" src={user?.user_metadata?.avatar_url} alt={displayName} initials={initials} />
-          <Button variant="ghost" iconOnly leadingIcon={RiLogoutBoxRLine} aria-label="Sign out" title="Sign out" disabled={isLoggingOut} onClick={handleSignOut} />
+  const account = (
+    <div className="flex items-center gap-2 rounded-xl bg-background-primary-default p-2 shadow-xs">
+      <Avatar size="md" color="blue" src={user?.user_metadata?.avatar_url} alt={displayName} initials={initials} />
+      <span className="min-w-0 flex-1 truncate text-body-medium text-text-primary">{displayName}</span>
+      <Button variant="ghost" iconOnly leadingIcon={RiLogoutBoxRLine} aria-label="Sign out" title="Sign out" disabled={isLoggingOut} onClick={handleSignOut} />
+    </div>
+  );
+
+  return (
+    <div className="admin-theme flex h-screen w-full overflow-hidden !bg-background-primary-default font-sans text-text-primary">
+      {collapsed ? null : (
+        <div className="hidden shrink-0 p-2 pe-0 lg:flex">
+          <AdminSidebar activeTab={activeTab} footer={account} onCollapse={() => setCollapsed(true)} />
         </div>
-      </header>
+      )}
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/40" aria-hidden onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 h-full">
-            <AdminSidebar activeTab={activeTab} onClose={() => setMobileMenuOpen(false)} />
+            <AdminSidebar activeTab={activeTab} footer={account} onClose={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <div className="hidden shrink-0 ps-3 lg:flex">
-          <AdminSidebar activeTab={activeTab} />
-        </div>
-
-        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-t-3xl border border-border-default bg-background-primary-default lg:rounded-tr-none">
-          <div className="w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-            {children}
+      <div className="flex min-w-0 flex-1 flex-col bg-background-primary-default">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-3 sm:px-6">
+          <Button variant="secondary" iconOnly leadingIcon={RiMenuLine} aria-label="Open navigation menu" className="lg:hidden" onClick={() => setMobileMenuOpen(true)} />
+          {collapsed ? <Button variant="ghost" iconOnly leadingIcon={RiSideBarLine} aria-label="Show sidebar" className="hidden lg:inline-flex" onClick={() => setCollapsed(false)} /> : null}
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-caption-1-medium text-text-secondary">
+            <Link href="/admin/home" className="hidden items-center gap-1.5 hover:text-text-primary sm:flex">
+              <span className="flex size-4 items-center justify-center rounded-full bg-accent-500">
+                <Image src="/Logo.svg" alt="" width={10} height={9} className="h-2 w-auto brightness-0 invert" />
+              </span>
+              Abin Studio
+            </Link>
+            <RiArrowRightSLine className="hidden size-3.5 sm:block" aria-hidden />
+            {tab ? (
+              <Link href={`/admin/${tab.id}`} className="flex items-center gap-1.5 hover:text-text-primary">
+                <tab.icon className="size-3.5" aria-hidden />
+                {tab.label}
+              </Link>
+            ) : null}
+            <RiArrowRightSLine className="size-3.5" aria-hidden />
+            {page ? (
+              <span className="flex min-w-0 items-center gap-1.5 text-text-primary">
+                <page.icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{page.label}</span>
+              </span>
+            ) : null}
+          </nav>
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            <Link href="/" target="_blank" rel="noopener noreferrer" aria-label="View site" className="flex h-9 items-center gap-1.5 rounded-2lg px-3 text-body-medium text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary">
+              <span className="hidden sm:inline">View site</span>
+              <RiExternalLinkLine className="size-4" aria-hidden />
+            </Link>
+            {saveAction && (
+              <Button variant="primary" leadingIcon={RiSave3Line} disabled={isSaving} onClick={() => void saveAction()}>
+                {isSaving ? statusText : "Save"}
+              </Button>
+            )}
           </div>
+        </header>
+
+        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="w-full px-4 py-2 sm:px-6">{children}</div>
         </main>
       </div>
     </div>
