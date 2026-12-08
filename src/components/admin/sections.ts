@@ -100,7 +100,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = [
       { source: "copy", key: "designIntro", label: "Introduction", kind: "textarea" },
       { source: "copy", key: "homeCreativeCategories", label: "Creative categories", kind: "list", hint: "Shown only when there are no design projects. Add designs under Projects → All projects → Designing.", addLabel: "Add category", columns: [{ key: "title", label: "Title" }, { key: "description", label: "Description" }, { key: "image", label: "Image", kind: "image" }] },
     ],
-    note: "Case studies are written in the code. Behance embeds are under Projects → All projects → Designing.",
+    note: "Add Behance links and design projects under All projects → Designing. Choose what comes first below. Case studies are written in the code.",
   },
   {
     id: "about-me", label: "About me", description: "Your story, experience and education.", icon: RiUserSmileLine,

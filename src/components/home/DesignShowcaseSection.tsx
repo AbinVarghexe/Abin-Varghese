@@ -20,6 +20,8 @@ interface DesignShowcaseSectionProps {
   projects?: WorkspaceProject[];
   behanceEmbeds?: BehanceShowcaseEmbed[];
   creativeCategories?: typeof siteCopyDefaults.homeCreativeCategories;
+  /** Row ids to show first, in this order. */
+  shownFirst?: string[];
 }
 
 const MAX_ROWS = 4;
@@ -139,7 +141,7 @@ function extraFeatureRows(projects: WorkspaceProject[], embeds: BehanceShowcaseE
 }
 
 /** Database projects, Behance entries, then the other published work; creative categories only when all are empty. */
-function buildRows(
+export function buildRows(
   projects: WorkspaceProject[],
   embeds: BehanceShowcaseEmbed[],
   categories: typeof siteCopyDefaults.homeCreativeCategories,
@@ -240,10 +242,12 @@ export default function DesignShowcaseSection({
   projects = [],
   behanceEmbeds = [],
   creativeCategories = siteCopyDefaults.homeCreativeCategories,
+  shownFirst = [],
 }: DesignShowcaseSectionProps) {
   const reduced = useReducedMotion() ?? false;
   const title = splitAccentHeading(heading);
-  const rows = buildRows(projects, behanceEmbeds, creativeCategories);
+  const rank = (id: string) => (shownFirst.includes(id) ? shownFirst.indexOf(id) : shownFirst.length);
+  const rows = buildRows(projects, behanceEmbeds, creativeCategories).sort((a, b) => rank(a.id) - rank(b.id));
   const [showAllRows, setShowAllRows] = useState(false);
   const visibleRows = showAllRows ? rows : rows.slice(0, MAX_ROWS);
   const ease = [0.22, 1, 0.36, 1] as const;

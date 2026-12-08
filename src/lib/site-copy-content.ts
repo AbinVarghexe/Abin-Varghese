@@ -214,6 +214,7 @@ export function normalizeSiteCopyContent(value: unknown): SiteCopyContent {
     homeToolCategories: normalizeToolCategories(target.homeToolCategories),
     homeTools: normalizeTools(target.homeTools),
     homeRecentWebProjectIds: Array.isArray(target.homeRecentWebProjectIds) ? target.homeRecentWebProjectIds : siteCopyDefaults.homeRecentWebProjectIds,
+    homeDesignIds: Array.isArray(target.homeDesignIds) ? target.homeDesignIds : siteCopyDefaults.homeDesignIds,
     homeSlidingRoles: normalizeString(target.homeSlidingRoles, siteCopyDefaults.homeSlidingRoles),
     homeCreativeCategories: normalizeCreativeCategories(target.homeCreativeCategories),
     homeReviewsHeading: normalizeString(target.homeReviewsHeading, siteCopyDefaults.homeReviewsHeading),

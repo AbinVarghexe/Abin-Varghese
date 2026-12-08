@@ -74,7 +74,7 @@ export default async function Home() {
   // Populate the shipped projects fan with featured coding projects first, then remaining coding/live projects (up to 14)
   const codingProjects = allProjects.filter((p) => p.workspace === "coding" || Boolean(p.liveUrl));
   const behanceProjects = allProjects.filter(
-    (p) => p.type === "BEHANCE" || Boolean(p.liveUrl && /behance\.net/i.test(p.liveUrl))
+    (p) => p.type === "BEHANCE" || Boolean(p.liveUrl && /behance\.net/i.test(p.liveUrl)) || siteCopy.homeDesignIds.includes(p.id)
   );
   let webProjects = codingProjects.slice(0, 14);
   if (siteCopy.homeRecentWebProjectIds && siteCopy.homeRecentWebProjectIds.length > 0) {
@@ -200,6 +200,7 @@ export default async function Home() {
               projects={behanceProjects}
               behanceEmbeds={behanceEmbeds}
               creativeCategories={siteCopy.homeCreativeCategories}
+              shownFirst={siteCopy.homeDesignIds}
             />
           </div>
 

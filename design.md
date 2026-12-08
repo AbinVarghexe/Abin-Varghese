@@ -170,10 +170,10 @@ The skill sections are followed by `home/GithubStats`: a server-rendered year of
 
 ## 7c. Admin (`/admin`)
 
-Follows the layout of BoardUI's account settings template, built with the free components. Mono plus the blue accent, Poppins, BoardUI semantic tokens (`styles/admin.css`).
+Follows the layout of BoardUI's account settings template, built with the free components. White page, cool blue-grey surfaces (no warm tints), white fields with a hairline edge, the blue accent, Poppins, BoardUI semantic tokens (`styles/admin.css`).
 
 - Shell: a floating rounded sidebar (`bg-background-full`) with a Site / Inbox / Studio switch, quick search (Ctrl K), the five tabs and the account card; a white main area with a breadcrumb, View site and Save. The sidebar can be hidden, and is a drawer on small screens.
-- Page: tab name, underlined sub-tabs with icons, then a centred 44rem column.
+- Page: one centred 44rem column holding the tab name, the sub-tabs (a segmented control with icons, active item on a white pill, hidden when there is only one page) and the content.
 - Content: `SettingsGroup` (title and sentence above a soft card) holding `SettingsRow`s (label left, 18rem control right; stacked on phones). Every screen uses these two; do not add card grids or other panel styles.
 - Tool icons under Skills can be picked from skillicons.dev (`admin/SkillIconPicker`). Section screenshots live in `public/section-previews`.
 

@@ -138,6 +138,13 @@ export default function SectionEditor({ id }: { id: string }) {
               onChange={(ids) => update("copy", { ...documents.copy, homeRecentWebProjectIds: ids })}
             />
           ) : null}
+          {id === "design" ? (
+            <FeaturedProjects
+              kind="design"
+              selected={(documents.copy.homeDesignIds as string[]) ?? []}
+              onChange={(ids) => update("copy", { ...documents.copy, homeDesignIds: ids })}
+            />
+          ) : null}
           {achievements ? (
             <FieldList title="Achievements" addLabel="Add achievement" columns={ACHIEVEMENT_COLUMNS} rows={achievements} onChange={changeAchievements}
               newRow={() => ({ localId: crypto.randomUUID(), title: "", description: "", category: "Achievement", date: "", externalLink: "", imageUrl: "", featured: false })} />

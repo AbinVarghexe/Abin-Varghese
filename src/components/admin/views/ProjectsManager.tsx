@@ -90,7 +90,7 @@ function createDefaultForm(workspace: AdminWorkspace, category?: string): Projec
 type ProjectMainTab = "coding" | "designing";
 type ProjectSubTab = 
   | "live-website" | "git-integration" // Coding
-  | "graphic" | "web" | "motion" | "vfx-3d"; // Designing
+  | "graphic" | "web"; // Designing
 
 const projectMainTabs: Array<{ id: ProjectMainTab; label: string }> = [
   { id: "coding", label: "Coding" },
@@ -105,8 +105,6 @@ const codingSubTabs: Array<{ id: ProjectSubTab; label: string }> = [
 const designingSubTabs: Array<{ id: ProjectSubTab; label: string; category: string }> = [
   { id: "graphic", label: "Graphic", category: "Graphic Design" },
   { id: "web", label: "Web", category: "Web Design" },
-  { id: "motion", label: "Motion", category: "Motion Graphics" },
-  { id: "vfx-3d", label: "VFX & 3D", category: "VFX & 3D" },
 ];
 
 export default function AdminProjectsPage() {
@@ -115,7 +113,6 @@ export default function AdminProjectsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeMainTab, setActiveMainTab] = useState<ProjectMainTab>("coding");
   const [activeSubTab, setActiveSubTab] = useState<ProjectSubTab>("live-website");
-  const [activeGraphicCategory, setActiveGraphicCategory] = useState<"BEHANCE" | "PINTEREST">("BEHANCE");
   const [isAdding, setIsAdding] = useState(false);
   
   const [form, setForm] = useState<ProjectForm>(() => createDefaultForm("coding"));
@@ -212,10 +209,10 @@ export default function AdminProjectsPage() {
       );
       setForm({
         ...defaults,
-        type: type || (activeSubTab === "graphic" ? activeGraphicCategory : defaults.type),
+        type: type || defaults.type,
       });
     },
-    [activeMainTab, activeSubTab, activeGraphicCategory]
+    [activeMainTab, activeSubTab]
   );
 
   const saveProject = useCallback(async () => {
@@ -280,7 +277,7 @@ export default function AdminProjectsPage() {
   }, [behanceEmbeds]);
 
   const isEditing = Boolean(selectedId) || isAdding;
-  const showsEmbeds = activeSubTab === "graphic" && activeGraphicCategory === "BEHANCE" && !isEditing;
+  const showsEmbeds = activeSubTab === "graphic" && !isEditing;
 
   // The Save button in the header saves whatever is open, and hides when nothing is.
   useEffect(() => {
@@ -330,18 +327,13 @@ export default function AdminProjectsPage() {
       });
       
       if (activeSubTab === "graphic") {
-        if (activeGraphicCategory === "PINTEREST") {
-          // Include PINTEREST type and legacy GRAPHIC type (if it doesn't have an iframe)
-          filtered = filtered.filter(p => p.type === "PINTEREST" || (p.type === "GRAPHIC" && !p.iframeUrl));
-        } else {
-          // Include BEHANCE type and legacy GRAPHIC type (if it has an iframe)
-          filtered = filtered.filter(p => p.type === "BEHANCE" || (p.type === "GRAPHIC" && p.iframeUrl));
-        }
+        // Behance work, including legacy GRAPHIC rows that have an embed.
+        filtered = filtered.filter(p => p.type === "BEHANCE" || (p.type === "GRAPHIC" && p.iframeUrl));
       }
-      
+
       return filtered;
     }
-  }, [projects, activeMainTab, activeSubTab, activeGraphicCategory]);
+  }, [projects, activeMainTab, activeSubTab]);
 
   async function deleteProject(id: string) {
     if (!window.confirm("Delete this project permanently?")) return;
@@ -422,8 +414,7 @@ export default function AdminProjectsPage() {
     toast.success("Banner saved.");
   }
 
-  const isPin = form.type === "PINTEREST";
-  const isShowcaseForm = isPin || form.type === "BEHANCE" || form.type === "FIGMA";
+  const isShowcaseForm = form.type === "BEHANCE" || form.type === "FIGMA";
   const subCategory = designingSubTabs.find((tab) => tab.id === activeSubTab)?.category;
   const set = (patch: Partial<ProjectForm>) => setForm((prev) => ({ ...prev, ...patch }));
 
@@ -458,18 +449,6 @@ export default function AdminProjectsPage() {
             </PillTab>
           ))}
         </PillTabList>
-        {activeSubTab === "graphic" ? (
-          <PillTabList aria-label="Graphic source" className="flex flex-wrap gap-1">
-            {(["BEHANCE", "PINTEREST"] as const).map((category) => (
-              <PillTab key={category} variant="gray" isSelected={activeGraphicCategory === category} onSelect={() => {
-                setActiveGraphicCategory(category);
-                resetForm("designing", "Graphic Design", category);
-              }}>
-                {category === "BEHANCE" ? "Behance" : "Pinterest"}
-              </PillTab>
-            ))}
-          </PillTabList>
-        ) : null}
       </div>
 
       {activeSubTab === "git-integration" ? (
@@ -490,7 +469,7 @@ export default function AdminProjectsPage() {
       ) : isEditing ? (
         <>
           <SettingsGroup
-            title={selectedId ? "Edit project" : isPin ? "New pin" : "New project"}
+            title={selectedId ? "Edit project" : "New project"}
             description="Fill in the details, then save."
             action={
               <div className="flex gap-2">
@@ -501,7 +480,7 @@ export default function AdminProjectsPage() {
           >
             {textRow("Title", "title")}
             {isShowcaseForm ? (
-              form.type === "BEHANCE" ? textRow("Behance embed link", "iframeUrl") : textRow(isPin ? "Pinterest link" : "Project link", "externalUrl")
+              form.type === "BEHANCE" ? textRow("Behance embed link", "iframeUrl") : textRow("Project link", "externalUrl")
             ) : (
               <>
                 <SettingsRow label="Category">
@@ -514,8 +493,6 @@ export default function AdminProjectsPage() {
                       { label: "No category", value: "" },
                       { label: "Graphic Design", value: "Graphic Design" },
                       { label: "Web Design", value: "Web Design" },
-                      { label: "Motion Graphics", value: "Motion Graphics" },
-                      { label: "VFX & 3D Animation", value: "VFX & 3D" },
                       { label: "Web App", value: "Web App" },
                       { label: "Mobile", value: "Mobile" },
                     ]}
@@ -546,7 +523,7 @@ export default function AdminProjectsPage() {
                 </label>
               </div>
               {form.mediaUrl || form.iframeUrl ? (
-                <div className={`mt-3 overflow-hidden rounded-lg border border-border-default bg-background-primary-default ${isPin ? "aspect-[3/4] max-w-56" : "aspect-video"}`}>
+                <div className="mt-3 aspect-video overflow-hidden rounded-lg border border-border-default bg-background-primary-default">
                   {form.mediaUrl && form.mediaType === "VIDEO" ? (
                     <video src={form.mediaUrl} className="size-full object-cover" autoPlay muted loop playsInline />
                   ) : form.mediaUrl ? (
@@ -590,9 +567,9 @@ export default function AdminProjectsPage() {
           {showsEmbeds ? (
             <FieldList
               title="Behance embeds"
-              hint="Press Save at the top after changing these."
+              hint="Paste a Behance page link or embed code, then press Save at the top."
               addLabel="Add embed"
-              columns={[{ key: "title", label: "Title" }, { key: "src", label: "Behance embed link" }]}
+              columns={[{ key: "title", label: "Title" }, { key: "src", label: "Behance link" }]}
               rows={behanceEmbeds}
               onChange={(rows) => setBehanceEmbeds(rows as ShowcaseEmbed[])}
               newRow={() => ({ id: crypto.randomUUID(), src: "", title: "" })}
