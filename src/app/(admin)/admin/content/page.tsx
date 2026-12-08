@@ -232,24 +232,12 @@ export default function AdminContentPage() {
                 Shown on the home page between brands and about. The diagonal scrolling banner phrases are edited under Admin → Home → Hero → Landing marquees.
               </p>
             </div>
-            <Field
-              label="Home About Heading"
-              value={siteCopy.homeAboutHeading}
-              onChange={(value) => patch("homeAboutHeading", value)}
-              icon={Home}
-            />
             <TextareaField
               label="Home About Copy"
               value={siteCopy.homeAboutBody}
               onChange={(value) => patch("homeAboutBody", value)}
               rows={4}
               icon={FileText}
-            />
-            <Field
-              label="Home About CTA Label"
-              value={siteCopy.homeAboutCtaLabel}
-              onChange={(value) => patch("homeAboutCtaLabel", value)}
-              icon={Layers}
             />
           </div>
         </SectionPanel>
@@ -302,68 +290,13 @@ export default function AdminContentPage() {
           </div>
         </SectionPanel>
 
-        {/* RECENT PROJECTS */}
+        {/* DESIGN & CREATIVE */}
         <SectionPanel className="space-y-8">
           <SectionTitle 
-            title="Project Showcases" 
-            copy="Manage headings and intros for featured work sections." 
+            title="Design & Creative" 
+            copy="The cards in the design section." 
             icon={Layers}
           />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Field
-              label="Recent Projects Heading"
-              value={siteCopy.homeRecentHeading}
-              onChange={(value) => patch("homeRecentHeading", value)}
-              icon={Layers}
-            />
-            <Field
-              label="Web Block Title"
-              value={siteCopy.homeRecentWebTitle}
-              onChange={(value) => patch("homeRecentWebTitle", value)}
-              icon={Globe}
-            />
-            <div className="md:col-span-2">
-              <TextareaField
-                label="Recent Projects Intro"
-                value={siteCopy.homeRecentIntro}
-                onChange={(value) => patch("homeRecentIntro", value)}
-                rows={3}
-              />
-            </div>
-            <div className="md:col-span-2">
-              <TextareaField
-                label="Web Block Copy"
-                value={siteCopy.homeRecentWebCopy}
-                onChange={(value) => patch("homeRecentWebCopy", value)}
-                rows={4}
-              />
-            </div>
-            <Field
-              label="Web Block CTA Label"
-              value={siteCopy.homeRecentWebCtaLabel}
-              onChange={(value) => patch("homeRecentWebCtaLabel", value)}
-            />
-            <Field
-              label="Creative Work Title"
-              value={siteCopy.homeCreativeTitle}
-              onChange={(value) => patch("homeCreativeTitle", value)}
-              icon={Sparkles}
-            />
-            <div className="md:col-span-2">
-              <TextareaField
-                label="Creative Work Intro"
-                value={siteCopy.homeCreativeCopy}
-                onChange={(value) => patch("homeCreativeCopy", value)}
-                rows={3}
-              />
-            </div>
-            <Field
-              label="Creative Work CTA Label"
-              value={siteCopy.homeCreativeCtaLabel}
-              onChange={(value) => patch("homeCreativeCtaLabel", value)}
-            />
-          </div>
-
           <ArraySection
             title="Creative Carousel Modules"
             items={siteCopy.homeCreativeCategories}
@@ -403,20 +336,9 @@ export default function AdminContentPage() {
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Field
-              label="Home Services Heading"
-              value={siteCopy.homeServicesHeading}
-              onChange={(value) => patch("homeServicesHeading", value)}
-            />
-            <Field
               label="Highlights Heading"
               value={siteCopy.homeReviewsHeading}
               onChange={(value) => patch("homeReviewsHeading", value)}
-            />
-            <TextareaField
-              label="Services Intro"
-              value={siteCopy.homeServicesIntro}
-              onChange={(value) => patch("homeServicesIntro", value)}
-              rows={3}
             />
             <TextareaField
               label="Highlights Intro"
@@ -464,27 +386,6 @@ export default function AdminContentPage() {
             icon={User}
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <TextareaField
-              label="Scrapbook Sticky Note"
-              value={siteCopy.aboutStickyNote}
-              onChange={(value) => patch("aboutStickyNote", value)}
-              rows={3}
-            />
-            <Field
-              label="Footer Tagline"
-              value={siteCopy.aboutFooterTag}
-              onChange={(value) => patch("aboutFooterTag", value)}
-            />
-            <Field
-              label="Intro Narrative Title"
-              value={siteCopy.aboutIntroTitle}
-              onChange={(value) => patch("aboutIntroTitle", value)}
-            />
-            <Field
-              label="Book Asset URL"
-              value={siteCopy.aboutBookImage}
-              onChange={(value) => patch("aboutBookImage", value)}
-            />
             <div className="md:col-span-2">
               <TextareaField
                 label="Primary About Copy"
@@ -706,11 +607,11 @@ export default function AdminContentPage() {
           </div>
         </SectionPanel>
 
-        {/* RESUME & DOWNLOAD */}
+        {/* BUTTON LABELS */}
         <SectionPanel className="space-y-8">
           <SectionTitle 
-            title="Resume & Download" 
-            copy="Configure resume labels, download button text, and dropdown options." 
+            title="Button labels" 
+            copy="Resume buttons open resume.abinvarghese.app." 
             icon={Download}
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -718,31 +619,6 @@ export default function AdminContentPage() {
               label="Resume Button Label"
               value={siteCopy.resumeButtonLabel}
               onChange={(value) => patch("resumeButtonLabel", value)}
-            />
-            <Field
-              label="Resume Dropdown Title"
-              value={siteCopy.resumeDropdownTitle}
-              onChange={(value) => patch("resumeDropdownTitle", value)}
-            />
-            <Field
-              label="Designer Resume Label"
-              value={siteCopy.designerResumeLabel}
-              onChange={(value) => patch("designerResumeLabel", value)}
-            />
-            <Field
-              label="Designer Resume Description"
-              value={siteCopy.designerResumeDesc}
-              onChange={(value) => patch("designerResumeDesc", value)}
-            />
-            <Field
-              label="Developer Resume Label"
-              value={siteCopy.developerResumeLabel}
-              onChange={(value) => patch("developerResumeLabel", value)}
-            />
-            <Field
-              label="Developer Resume Description"
-              value={siteCopy.developerResumeDesc}
-              onChange={(value) => patch("developerResumeDesc", value)}
             />
             <Field
               label="Hero Mobile CTA Label"
@@ -761,7 +637,7 @@ export default function AdminContentPage() {
         <SectionPanel className="space-y-8">
           <SectionTitle 
             title="UI & Visual" 
-            copy="Configure background images, preloader text, and contact page visuals." 
+            copy="Preloader and footer text." 
             icon={Settings}
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -779,33 +655,6 @@ export default function AdminContentPage() {
               label="Footer Location"
               value={siteCopy.footerLocation}
               onChange={(value) => patch("footerLocation", value)}
-            />
-            <Field
-              label="Home Background Image URL"
-              value={siteCopy.homeBackgroundImage}
-              onChange={(value) => patch("homeBackgroundImage", value)}
-              icon={ImageIcon}
-            />
-            <Field
-              label="Contact Background Image URL"
-              value={siteCopy.contactBackgroundImage}
-              onChange={(value) => patch("contactBackgroundImage", value)}
-              icon={ImageIcon}
-            />
-            <Field
-              label="Contact Instagram Label"
-              value={siteCopy.contactInstagramLabel}
-              onChange={(value) => patch("contactInstagramLabel", value)}
-            />
-            <Field
-              label="Contact LinkedIn Label"
-              value={siteCopy.contactLinkedinLabel}
-              onChange={(value) => patch("contactLinkedinLabel", value)}
-            />
-            <Field
-              label="Contact Email Label"
-              value={siteCopy.contactEmailLabel}
-              onChange={(value) => patch("contactEmailLabel", value)}
             />
           </div>
         </SectionPanel>

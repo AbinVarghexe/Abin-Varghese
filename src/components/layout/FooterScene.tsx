@@ -23,6 +23,12 @@ export default function FooterScene({ wordmark }: { wordmark: string }) {
           <Image src="/footer/hills.webp" alt="" fill sizes="(max-width: 640px) 160vw, 100vw" className="object-cover object-bottom" />
         </div>
       </div>
+      {/* Phones: the dock floats here, so the grass carries on (mirrored, for a seamless join) instead of leaving sky. */}
+      <div className="relative -mt-px h-20 overflow-hidden md:hidden">
+        <div className="absolute inset-x-0 top-0 h-[max(22.5cqw,128px)] -scale-y-100">
+          <Image src="/footer/hills.webp" alt="" fill sizes="(max-width: 640px) 160vw, 100vw" className="object-cover object-bottom" />
+        </div>
+      </div>
     </div>
   );
 }

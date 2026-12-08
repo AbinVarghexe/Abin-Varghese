@@ -532,20 +532,20 @@ export default function ShippedProjectsShowcase({
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => openProject(project)}
                   className={cn(
-                    "group grid w-full grid-cols-1 items-baseline gap-2 px-4 py-4 text-left transition-colors duration-200 sm:px-6 sm:py-5 lg:grid-cols-[minmax(180px,1.2fr)_minmax(150px,1.3fr)_104px_minmax(120px,0.9fr)_minmax(220px,1.6fr)] lg:gap-6",
+                    "group grid w-full grid-cols-1 items-baseline gap-1 px-3 py-3.5 text-left transition-colors duration-200 sm:gap-2 sm:px-6 sm:py-5 lg:grid-cols-[minmax(180px,1.2fr)_minmax(150px,1.3fr)_104px_minmax(120px,0.9fr)_minmax(220px,1.6fr)] lg:gap-6",
                     isActive ? "bg-zinc-50/90" : "hover:bg-zinc-50/70"
                   )}
                 >
                   {/* Column 1: Bold Uppercase Title with Horizontal X Translation */}
-                  <span className="flex items-center gap-2 text-base font-bold uppercase tracking-[-0.01em] text-zinc-950 transition-transform duration-200 ease-out lg:group-hover:translate-x-5 sm:text-lg">
-                    <span className="truncate">{project.title}</span>
+                  <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[-0.01em] text-zinc-950 transition-transform duration-200 ease-out lg:group-hover:translate-x-5 sm:text-lg">
+                    <span className="min-w-0 break-words lg:truncate">{project.title}</span>
                     {isActive ? (
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-700" />
                     ) : null}
                   </span>
 
                   {/* Column 2: Slug */}
-                  <span className="truncate font-sans text-sm text-zinc-500 md:text-[15px]">
+                  <span className="hidden truncate font-sans text-[15px] text-zinc-500 lg:block">
                     {project.slug || project.repo}
                   </span>
 
@@ -560,7 +560,7 @@ export default function ShippedProjectsShowcase({
                   </span>
 
                   {/* Column 5: Description */}
-                  <span className="line-clamp-2 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                  <span className="text-[13px] leading-relaxed text-zinc-600 sm:text-base sm:text-zinc-700 lg:line-clamp-2">
                     {project.description || "Web application and product build."}
                   </span>
                 </motion.button>

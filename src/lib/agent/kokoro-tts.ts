@@ -62,6 +62,23 @@ async function fetchClip(chunk: SpeechChunk, ctx: AudioContext, signal: AbortSig
   return ctx.decodeAudioData(await res.arrayBuffer());
 }
 
+const SILENCE_LEVEL = 0.008;
+const LEAD_PAD_S = 0.03;
+/** Left after each clip, about the pause a person takes between sentences. */
+const TAIL_PAD_S = 0.22;
+
+/** The voice service pads every clip with silence, which makes sentences sound disconnected. */
+function spokenRange(clip: AudioBuffer): { offset: number; duration: number } {
+  const samples = clip.getChannelData(0);
+  let first = 0;
+  let last = samples.length - 1;
+  while (first < last && Math.abs(samples[first]) < SILENCE_LEVEL) first += 1;
+  while (last > first && Math.abs(samples[last]) < SILENCE_LEVEL) last -= 1;
+  const offset = Math.max(0, first / clip.sampleRate - LEAD_PAD_S);
+  const end = Math.min(clip.duration, last / clip.sampleRate + TAIL_PAD_S);
+  return { offset, duration: end - offset };
+}
+
 function playClip(clip: AudioBuffer, ctx: AudioContext): Promise<void> {
   return new Promise((resolve) => {
     const source = ctx.createBufferSource();
@@ -69,7 +86,8 @@ function playClip(clip: AudioBuffer, ctx: AudioContext): Promise<void> {
     source.connect(ctx.destination);
     source.onended = () => resolve();
     activeSource = source;
-    source.start(0);
+    const { offset, duration } = spokenRange(clip);
+    source.start(0, offset, duration);
   });
 }
 

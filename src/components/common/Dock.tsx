@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion as m, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -19,6 +19,10 @@ interface DockProps {
 
 const SECTION_IDS = ['act-01', 'act-02', 'projects', 'about-me', 'contact'] as const;
 
+/** Quiet time after the last scroll event before the highlight follows the page again. */
+const TAP_SCROLL_SETTLE_MS = 160;
+const PILL_SPRING = { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 } as const;
+
 function extractSectionId(link: string): string | null {
   const hashIndex = link.indexOf('#');
   if (hashIndex === -1) return null;
@@ -29,6 +33,8 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState<string>('act-01');
+  // Set while a tap is scrolling the page, so the highlight glides straight to the target.
+  const tapScrollTimer = useRef(0);
 
   useEffect(() => {
     if (pathname !== '/') return;
@@ -55,7 +61,17 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
       setActiveSection(current);
     };
 
+    const releaseTapScroll = () => {
+      tapScrollTimer.current = 0;
+      updateActiveSection();
+    };
+
     const onScroll = () => {
+      if (tapScrollTimer.current) {
+        window.clearTimeout(tapScrollTimer.current);
+        tapScrollTimer.current = window.setTimeout(releaseTapScroll, TAP_SCROLL_SETTLE_MS);
+        return;
+      }
       if (!rafId) rafId = window.requestAnimationFrame(updateActiveSection);
     };
 
@@ -64,6 +80,8 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(tapScrollTimer.current);
+      tapScrollTimer.current = 0;
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -85,6 +103,11 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
     if (target) {
       e.preventDefault();
       setActiveSection(sectionId);
+      window.clearTimeout(tapScrollTimer.current);
+      // The fallback releases the highlight if the page is already there and never scrolls.
+      tapScrollTimer.current = window.setTimeout(() => {
+        tapScrollTimer.current = 0;
+      }, TAP_SCROLL_SETTLE_MS * 4);
       target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       window.history.replaceState(null, '', `/#${sectionId}`);
     }
@@ -93,10 +116,10 @@ export const Dock: React.FC<DockProps> = ({ items = [], className = '' }) => {
   return (
     <nav
       aria-label="Mobile navigation"
-      className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 ${className}`}
+      className={`fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto w-fit ${className}`}
     >
       <m.div
-        className="flex items-center justify-center gap-1 rounded-full border border-black/10 px-2 py-1.5 shadow-[0_12px_36px_-8px_rgba(11,11,12,0.2)]"
+        className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border border-black/[0.06] p-1 shadow-[0_8px_24px_-10px_rgba(11,11,12,0.22)]"
         initial={reduceMotion ? false : { y: 80, opacity: 0, scale: 0.92 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28, delay: 0.15 }}
@@ -139,31 +162,33 @@ const DockIcon: React.FC<DockIconProps> = ({
       onClick={onNavigate}
       aria-label={item.name}
       aria-current={isActive ? 'page' : undefined}
-      className="relative flex min-h-11 min-w-[54px] flex-col items-center justify-center rounded-full px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
+      className="relative flex h-11 min-w-[52px] flex-col items-center justify-center rounded-2xl px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0020d7]"
     >
       {isActive && (
         <m.span
           layoutId="dock-active-pill"
-          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 30 }}
-          className="absolute inset-0 rounded-full bg-[#0b0b0c] shadow-[0_4px_14px_rgba(11,11,12,0.24)]"
+          transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
+          className="absolute inset-0 bg-[linear-gradient(180deg,#3d62f0_0%,#0020d7_100%)] shadow-[0_3px_10px_rgba(0,32,215,0.24)]"
+          // inline radius lets framer keep the corners true while the pill stretches
+          style={{ borderRadius: 16 }}
         />
       )}
 
       <m.div
-        className="relative z-10 flex flex-col items-center justify-center gap-0.5"
-        whileTap={reduceMotion ? undefined : { scale: 0.9 }}
-        animate={reduceMotion ? undefined : { scale: isActive ? 1.04 : 1 }}
-        transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+        className="relative z-10 flex flex-col items-center justify-center gap-1"
+        whileTap={reduceMotion ? undefined : { scale: 0.88 }}
+        animate={reduceMotion ? undefined : { scale: isActive ? 1.02 : 1 }}
+        transition={PILL_SPRING}
       >
         {item.icon ? (
           <item.icon
-            className="h-4 w-4 transition-colors duration-200"
+            className="h-[18px] w-[18px] transition-colors duration-300"
             style={{ color: isActive ? '#ffffff' : '#3f3f46' }}
             strokeWidth={isActive ? 2.15 : 1.8}
           />
         ) : null}
         <span
-          className="text-[10px] font-medium leading-none tracking-tight transition-colors duration-200"
+          className="text-[10px] font-medium leading-none tracking-tight transition-colors duration-300"
           style={{ color: isActive ? '#ffffff' : '#3f3f46' }}
         >
           {item.name}

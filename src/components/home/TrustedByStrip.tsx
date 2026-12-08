@@ -72,7 +72,7 @@ export default function TrustedByStrip({ logos = [] }: { logos?: string[] }) {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="relative z-20 mx-auto w-full max-w-[1140px] px-5 pt-10 pb-12 md:px-8 md:pt-16 md:pb-12"
     >
-      <p className="text-center text-sm font-semibold leading-snug tracking-tight text-zinc-900 sm:text-base md:text-xl">
+      <p className="text-center text-[clamp(1.375rem,6.6vw,1.75rem)] font-semibold leading-tight tracking-tight text-zinc-900 md:text-xl md:leading-snug">
         <span className="block whitespace-nowrap md:inline">Companies and startups</span>{" "}
         <span className="block whitespace-nowrap md:inline">I have worked with:</span>
       </p>

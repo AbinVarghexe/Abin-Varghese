@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RESUME_URL } from "@/lib/resume-link";
 import Link from "next/link";
 import { CASE_STUDIES } from "@/lib/case-studies";
 import { getAllProjects } from "@/lib/github-projects";
@@ -164,20 +165,18 @@ export default async function AgentsPage() {
             {"  "}
             <em>ok</em>
             {"\n"}
-            {copy.aboutResumeUrl ? (
-              <>
+            <>
                 <em>ATDT</em> resume
                 {"\n"}
                 <em>CONNECT</em> <u>4800</u>
                 {"\n  "}
-                <a href={copy.aboutResumeUrl} target="_blank" rel="noopener noreferrer">
-                  {copy.developerResumeLabel || "Developer Resume"}
+                <a href={RESUME_URL} target="_blank" rel="noopener noreferrer">
+                  resume.abinvarghese.app
                 </a>
                 {"  "}
                 <em>ok</em>
                 {"\n"}
               </>
-            ) : null}
             <em>ok</em>
           </code>
         </pre>

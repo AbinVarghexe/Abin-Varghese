@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ChevronDown, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { siteCopyDefaults, type SiteCopyContent } from '@/types/site-copy';
 import { fetchSiteShellCached } from '@/lib/site-shell-client';
 
@@ -119,7 +119,7 @@ function NavLink({ href, label, isActive, onNavigate }: NavLinkProps) {
 }
 
 /* ─────────────────── Shared Resume Button ─────────────────────── */
-import { ResumeDropdown } from '@/components/common/ResumeDropdown';
+import { RESUME_URL } from '@/lib/resume-link';
 
 function ResumeButton() {
   const [siteCopy, setSiteCopy] = useState<SiteCopyContent>(siteCopyDefaults);
@@ -137,28 +137,17 @@ function ResumeButton() {
   }, []);
 
   return (
-    <ResumeDropdown 
-      align="right" 
-      resumeUrl={siteCopy.aboutResumeUrl} 
-      designResumeUrl={siteCopy.aboutDesignResumeUrl}
-      designerResumeLabel={siteCopy.designerResumeLabel}
-      designerResumeDesc={siteCopy.designerResumeDesc}
-      developerResumeLabel={siteCopy.developerResumeLabel}
-      developerResumeDesc={siteCopy.developerResumeDesc}
-      dropdownTitle={siteCopy.resumeDropdownTitle}
+    <motion.a
+      href={RESUME_URL}
+      whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(0,32,215,0.35)' }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+      className="inline-flex appearance-none items-center gap-1.5 rounded-full border-none px-3.5 py-2 font-['Poppins',sans-serif] text-[12.5px] font-medium text-white cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#0020d7]/60"
+      style={{ background: 'linear-gradient(180deg, #5B74FF 0%, #001BB0 100%)' }}
     >
-          <motion.div
-            whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(0,32,215,0.35)' }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="inline-flex appearance-none items-center gap-1.5 rounded-full border-none px-3.5 py-2 font-['Poppins',sans-serif] text-[12.5px] font-medium text-white cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            style={{ background: 'linear-gradient(180deg, #5B74FF 0%, #001BB0 100%)' }}
-          >
-            <Download className="h-4 w-4" strokeWidth={2} />
-            {siteCopy.resumeButtonLabel}
-            <ChevronDown className="h-3.5 w-3.5" strokeWidth={2.4} />
-          </motion.div>
-        </ResumeDropdown>
+      <Download className="h-4 w-4" strokeWidth={2} />
+      {siteCopy.resumeButtonLabel}
+    </motion.a>
   );
 }
 
