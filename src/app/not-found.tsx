@@ -41,7 +41,7 @@ export default function NotFound() {
               <ArrowUpRight aria-hidden className="h-4 w-4 text-[var(--story-act-blue)]" />
             </span>
           </Link>
-          <Link href="/projects" className={`bg-white text-black ${PILL}`}>
+          <Link href="/#projects" className={`bg-white text-black ${PILL}`}>
             View my work
             <span className={`${PILL_ICON} bg-neutral-100`}>
               <ArrowUpRight aria-hidden className="h-4 w-4" />

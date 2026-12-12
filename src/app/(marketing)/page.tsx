@@ -28,6 +28,7 @@ import type { AwardItem } from "@/components/home/ReviewsSection";
 import { homeContentDefaults } from "@/lib/home-content-defaults";
 import { homePageContentClass, homePageShellClass } from "@/lib/home-page-design-system";
 import { createPageMetadata } from "@/seo/page-metadata";
+import { ProfilePageSchema } from "@/seo/schema";
 
 /** Anchor wrapper for each act: offsets the jump so the desktop floating nav does not cover the start. */
 const ACT_ANCHOR_CLASS = "scroll-mt-6 md:scroll-mt-28";
@@ -118,6 +119,7 @@ export default async function Home() {
 
   return (
     <main className={homePageShellClass("relative")}>
+      <ProfilePageSchema path="/" />
       <IslandField />
       <SketchbookIntro />
 

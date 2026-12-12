@@ -221,7 +221,7 @@ export default function ProjectFolderStack({ projects }: ProjectFolderStackProps
 
       <div className="flex justify-center pt-6">
         <Link
-          href="/projects"
+          href="/#projects"
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/15 bg-white px-6 text-sm font-medium text-black transition-transform hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0020d7]"
         >
           See every project

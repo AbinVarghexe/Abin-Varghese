@@ -200,8 +200,6 @@ export async function PUT(request: NextRequest) {
     await upsertSiteCopyContent(siteCopy);
     revalidatePath("/", "layout");
     revalidatePath("/");
-    revalidatePath("/about");
-    revalidatePath("/contact");
     return NextResponse.json({ siteCopy });
   } catch (error) {
     if (error instanceof z.ZodError) {

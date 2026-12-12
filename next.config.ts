@@ -161,19 +161,23 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/portfolio",
-        destination: "/projects",
+        destination: "/#projects",
         permanent: true,
       },
       {
         source: "/work",
-        destination: "/projects",
+        destination: "/#projects",
         permanent: true,
       },
       {
         source: "/hire",
-        destination: "/contact",
+        destination: "/#contact",
         permanent: true,
       },
+      // About, Projects and Contact are sections of the home page.
+      { source: "/about", destination: "/#about-me", permanent: true },
+      { source: "/projects", destination: "/#projects", permanent: true },
+      { source: "/contact", destination: "/#contact", permanent: true },
       // The services pages were removed.
       { source: "/services/:path*", destination: "/", permanent: true },
       // Retired experiments: send old links to the single-page home.

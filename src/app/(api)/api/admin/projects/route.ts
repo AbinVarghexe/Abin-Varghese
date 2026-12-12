@@ -143,7 +143,6 @@ export async function POST(request: NextRequest) {
     
     // Multi-path revalidation to ensure both public and admin views are fresh
     revalidateTag('workspace-projects-db', 'default');
-    revalidatePath('/projects');
     revalidatePath('/admin/projects');
     revalidatePath('/', 'layout');
 

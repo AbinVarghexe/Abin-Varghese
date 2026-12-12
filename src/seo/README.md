@@ -16,7 +16,7 @@ This directory contains all SEO configuration for the Abin Varghese portfolio si
 - **Person** — identity, social sameAs links, skills, address
 - **WebSite** — site-level identity, published by the Person
 - **FAQPage** — on `/services`, mirrors the visible FAQ
-- **ProfilePage** — on `/about`
+- **ProfilePage** — on `/`
 - **CreativeWork** — on each `/work/[slug]` case study
 - **BreadcrumbList** — on about, services, project, service detail and case study pages
 - **Service** — on each `/services/[slug]` page

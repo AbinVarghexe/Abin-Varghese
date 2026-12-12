@@ -152,7 +152,7 @@ export default function RecentProjects({
             />
             <div className="flex justify-center -mt-6">
               <Link
-                href="/projects"
+                href="/#projects"
                 className="group inline-flex items-center no-underline shadow-lg shadow-blue-500/20"
                 style={{
                   gap: '12px',
@@ -195,7 +195,7 @@ export default function RecentProjects({
                 </p>
                 
                 <Link
-                  href="/projects"
+                  href="/#projects"
                   className="group inline-flex items-center no-underline pointer-events-auto ml-4 shadow-lg shadow-blue-500/20"
                   style={{
                     gap: '12px',
@@ -315,7 +315,7 @@ export default function RecentProjects({
                 </p>
                 
                 <Link
-                  href="/contact"
+                  href="/#contact"
                   className="group inline-flex items-center justify-center no-underline shadow-xl"
                   style={{
                     gap: '12px',
@@ -387,7 +387,7 @@ export default function RecentProjects({
                  </p>
                  
                  <Link
-                   href="/contact"
+                   href="/#contact"
                    className="group inline-flex items-center justify-center no-underline pointer-events-auto shadow-xl"
                    style={{
                      gap: '12px',
