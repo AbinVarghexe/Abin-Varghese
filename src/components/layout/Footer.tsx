@@ -62,7 +62,7 @@ function buildColumns({ siteCopy }: PublicSiteShellContent, email: string): Foot
     {
       title: "Work",
       links: [
-        { label: "All projects", href: "/projects" },
+        { label: "All projects", href: "/#projects" },
         { label: "Design", href: "/#design" },
         ...CASE_STUDIES.map((study) => ({ label: study.name, href: `/work/${study.slug}` })),
       ],

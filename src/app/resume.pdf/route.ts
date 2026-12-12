@@ -9,7 +9,7 @@ export async function GET(): Promise<Response> {
   return new Response(await upstream.arrayBuffer(), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'attachment; filename="Abin_Varghese_Resume.pdf"',
+      "Content-Disposition": 'attachment; filename="Abin Varghese_resume.pdf"',
     },
   });
 }

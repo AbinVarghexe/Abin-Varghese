@@ -17,7 +17,7 @@ export const heroContentDefaults: HeroContent = {
   heroAudienceTags: "AV,UI,UX,FD,NX",
   heroAvailabilityText: "Full-Stack Developer · UI/UX & Motion Designer · Kerala, IN.",
   heroCtaPrimaryLabel: "View Projects",
-  heroCtaPrimaryUrl: "/projects",
+  heroCtaPrimaryUrl: "/#projects",
   heroCtaSecondaryLabel: "Book a Call",
   heroCtaSecondaryUrl: "https://cal.com/abinvarghese",
 };

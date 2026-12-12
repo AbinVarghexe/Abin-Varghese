@@ -13,21 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     },
-    {
-      url: getAbsoluteUrl("/about"),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: getAbsoluteUrl("/projects"),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: getAbsoluteUrl("/contact"),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
     ...CASE_STUDIES.map(({ slug }) => ({
       url: getAbsoluteUrl(`/work/${slug}`),
       changeFrequency: "monthly" as const,

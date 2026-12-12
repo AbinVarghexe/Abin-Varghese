@@ -37,9 +37,9 @@ export async function GET(): Promise<Response> {
     `> ${oneLine(copy.seoDescription)}`,
     section("About", [copy.aboutMeIntro.trim()]),
     section("Pages", [
-      link("About", "/about", "Background, experience and resume."),
-      link("Projects", "/projects", "Development and design work."),
-      link("Contact", "/contact", `Email: ${copy.footerEmail}`),
+      link("About", "/#about-me", "Background, experience and resume."),
+      link("Projects", "/#projects", "Development and design work."),
+      link("Contact", "/#contact", `Email: ${copy.footerEmail}`),
     ]),
     section("Case studies", CASE_STUDIES.map((c) => link(c.name, `/work/${c.slug}`, c.summary))),
     section(

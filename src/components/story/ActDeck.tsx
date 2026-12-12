@@ -75,7 +75,7 @@ function WorkWithMeCard() {
       className="shrink-0 snap-center"
     >
       <Link
-        href="/contact"
+        href="/#contact"
         data-sound-hover
         className={cn(CARD_CLASS, "border-2 border-dashed border-black/30 bg-white/70 text-black shadow-none backdrop-blur-sm")}
       >

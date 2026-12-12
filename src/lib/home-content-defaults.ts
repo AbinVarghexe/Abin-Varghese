@@ -31,9 +31,9 @@ export const homeContentDefaults: HomeContent = {
   },
   otherSocialLinks: [],
   pageLinks: {
-    about: "/about",
-    projects: "/projects",
+    about: "/#about-me",
+    projects: "/#projects",
     services: "/services",
-    contact: "/contact",
+    contact: "/#contact",
   },
 };

@@ -15,9 +15,9 @@ export const siteConfig = {
   ],
   navigation: [
     { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-    { name: "Projects", path: "/projects" },
-    { name: "Contact", path: "/contact" },
+    { name: "About", path: "/#about-me" },
+    { name: "Projects", path: "/#projects" },
+    { name: "Contact", path: "/#contact" },
   ],
 } as const;
 

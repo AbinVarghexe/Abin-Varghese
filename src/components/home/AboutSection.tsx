@@ -40,7 +40,7 @@ type AboutSectionProps = {
   images?: Array<{ id: string; src: string; priority?: boolean }>;
 };
 
-export default function AboutSection({ heading, body, ctaLabel, ctaUrl = "/about", images }: AboutSectionProps) {
+export default function AboutSection({ heading, body, ctaLabel, ctaUrl = "/#about-me", images }: AboutSectionProps) {
   const textRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

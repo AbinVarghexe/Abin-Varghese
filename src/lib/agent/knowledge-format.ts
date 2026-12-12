@@ -72,7 +72,7 @@ function doc(id: string, title: string, url: string, lines: readonly string[]): 
 function profileDocs({ hero, copy }: KnowledgeInput): KnowledgeDoc[] {
   const name = clean(hero.heroName).replace(/\.$/, "") || "Abin Varghese";
   return [
-    ...doc("profile", "Who Abin is", "/about", [
+    ...doc("profile", "Who Abin is", "/#about-me", [
       `Name: ${name}`,
       copy.seoJobTitle && `Role: ${copy.seoJobTitle}`,
       hero.heroAvailabilityText && `Summary: ${hero.heroAvailabilityText}`,
@@ -81,14 +81,14 @@ function profileDocs({ hero, copy }: KnowledgeInput): KnowledgeDoc[] {
       copy.seoEmployer && `Current work: ${copy.seoEmployer}`,
       hero.heroSubcopy,
     ].filter((line): line is string => Boolean(line))),
-    ...doc("about", clean(copy.aboutIntroTitle) || "About Abin", "/about", [copy.aboutIntroBody, copy.homeAboutBody]),
-    ...doc("roles", "Roles and focus areas", "/about", [`Roles: ${copy.homeSlidingRoles}`]),
-    ...doc("expertise", "Expertise and languages", "/about", [
+    ...doc("about", clean(copy.aboutIntroTitle) || "About Abin", "/#about-me", [copy.aboutIntroBody, copy.homeAboutBody]),
+    ...doc("roles", "Roles and focus areas", "/#about-me", [`Roles: ${copy.homeSlidingRoles}`]),
+    ...doc("expertise", "Expertise and languages", "/#about-me", [
       copy.seoKnowsAbout.length > 0 ? `Knows about: ${joinList(copy.seoKnowsAbout)}` : "",
       copy.seoKnowsLanguage.length > 0 ? `Speaks: ${joinList(copy.seoKnowsLanguage)}` : "",
     ]),
-    ...doc("contact", "How to contact or hire Abin", "/contact", [
-      "Visitors can reach Abin through the Contact page on this site (/contact).",
+    ...doc("contact", "How to contact or hire Abin", "/#contact", [
+      "Visitors can reach Abin through the Contact section on this site (/#contact).",
       copy.footerEmail && `Public email: ${copy.footerEmail}`,
       hero.heroCtaSecondaryUrl && `Book a call: ${hero.heroCtaSecondaryUrl}`,
     ].filter((line): line is string => Boolean(line))),
@@ -97,7 +97,7 @@ function profileDocs({ hero, copy }: KnowledgeInput): KnowledgeDoc[] {
 
 function experienceDocs({ copy }: KnowledgeInput): KnowledgeDoc[] {
   return copy.aboutTimelineEntries.flatMap((entry, i) =>
-    doc(`timeline-${i}`, `${clean(entry.role)} at ${clean(entry.organization)}`, "/about", [
+    doc(`timeline-${i}`, `${clean(entry.role)} at ${clean(entry.organization)}`, "/#about-me", [
       `${clean(entry.role)} at ${clean(entry.organization)} (${clean(entry.duration)})`,
       entry.copy,
     ])
@@ -134,7 +134,7 @@ function workDocs({ projects, achievements, copy }: KnowledgeInput): KnowledgeDo
     ])
   );
   const achievementDocs = achievements.flatMap((item, i) =>
-    doc(`achievement-${i}`, `Achievement: ${clean(item.title)}`, "/about", [
+    doc(`achievement-${i}`, `Achievement: ${clean(item.title)}`, "/#about-me", [
       `${clean(item.title)}${item.date ? ` (${clean(item.date)})` : ""}${item.category ? ` [${clean(item.category)}]` : ""}`,
       item.description,
     ])

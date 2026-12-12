@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return createPageMetadata({
       title: 'Project Not Found | Abin Varghese',
       description: 'This project could not be loaded.',
-      path: '/projects',
+      path: '/#projects',
       noIndex: true,
     });
   }
@@ -115,8 +115,8 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
 
   const backHref =
     from === 'projects' && workspaceParam === 'designing'
-      ? '/projects?workspace=designing'
-      : '/projects';
+      ? '/#design'
+      : '/#projects';
       
   const fallbackSrc = project.owner && project.repo 
     ? `https://opengraph.githubassets.com/portfolio/${project.owner}/${project.repo}`
@@ -127,7 +127,7 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       <BreadcrumbSchema
         items={[
           { name: "Home", path: "/" },
-          { name: "Projects", path: "/projects" },
+          { name: "Projects", path: "/#projects" },
           { name: project.title, path: `/projects/${encodeURIComponent(project.slug)}` },
         ]}
       />

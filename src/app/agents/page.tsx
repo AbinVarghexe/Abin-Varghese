@@ -61,9 +61,9 @@ export default async function AgentsPage() {
             home
           </Link>
           <Link href="/">visual</Link>
-          <Link href="/about">about</Link>
-          <Link href="/projects">projects</Link>
-          <Link href="/contact">contact</Link>
+          <Link href="/#about-me">about</Link>
+          <Link href="/#projects">projects</Link>
+          <Link href="/#contact">contact</Link>
         </nav>
       </header>
 
