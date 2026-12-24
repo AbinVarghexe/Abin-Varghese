@@ -5,7 +5,7 @@ import { generateAgentReply, type AgentCompletionResult } from "./llm";
 import type { ChatMessage as ModelMessage } from "./openai-compatible";
 import { buildSystemPrompt, detectIntent, type AgentIntent } from "./prompt";
 import type { AgentProvider } from "./providers";
-import { availableTools, describeActions, runTools, type AgentAction, type ToolContext } from "./tools";
+import { availableTools, contactAnswer, describeActions, runTools, type AgentAction, type ToolContext } from "./tools";
 
 /**
  * The agent harness. Every turn runs the same pipeline:
@@ -149,17 +149,18 @@ export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentR
   const { completion, actions } = await answer(question, history, { question, previousReply, docs: knowledge.docs });
 
   const output = screenOutput(completion.text, knowledge.allowedUrls);
-  if (!output.ok) return blockedReply(output.reason);
+  const rescued = !output.ok && output.reason === "off_topic" ? contactAnswer(question) : null;
+  if (!output.ok && !rescued) return blockedReply(output.reason);
 
   const intent = detectIntent(question);
   return {
-    text: output.text,
+    text: rescued?.text ?? (output.ok ? output.text : ""),
     intent,
     grounded: knowledge.docs.length > 0,
     provider: completion.provider,
     model: completion.model,
-    actions,
-    missingFact: output.missingFact ?? false,
+    actions: rescued?.actions ?? actions,
+    missingFact: output.ok && (output.missingFact ?? false),
     followUps: computeFollowUps(intent, messages),
   };
 }
