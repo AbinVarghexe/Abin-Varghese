@@ -13,6 +13,8 @@ import { BorderBeam } from "border-beam";
 import { BotAvatar } from "bot-avatars";
 import { useJarvisStore } from "@/store/useJarvisStore";
 import AgentNotice from "@/components/agent/AgentNotice";
+import AgentActionCards from "@/components/agent/AgentActionCards";
+import AgentFeedback from "@/components/agent/AgentFeedback";
 import AgentIntentPanel, { type AssistantIntent, type ProjectPreview } from "@/components/agent/AgentIntentPanel";
 import { useVoiceInput } from "@/components/agent/useVoiceInput";
 import { useAgentDock } from "@/components/agent/useAgentDock";
@@ -20,6 +22,7 @@ import { useScrollLock } from "@/components/agent/useScrollLock";
 import { followUpQuestions, starterQuestions } from "@/components/agent/suggestions";
 import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro-tts";
 import type { SpeechChunk } from "@/lib/agent/speech-chunks";
+import type { AgentAction } from "@/lib/agent/tools";
 import "@/components/agent/agent-theme.css";
 
 /** Shown in the notice, not as chat bubbles, so failures don't pile up in the thread. */
@@ -52,13 +55,22 @@ function RichText({ text }: { text: string }) {
 interface ChatResponse {
   text?: string;
   intent?: string;
-  provider?: "gemini" | "nvidia-nim";
-  model?: string;
+  actions?: AgentAction[];
+  /** Present when the reply can be rated. */
+  turnId?: string;
   followUps?: string[];
   speech?: SpeechChunk[];
   blocked?: string;
   error?: string;
 }
+
+/** What came with the latest reply, shown under it. */
+interface ReplyExtras {
+  actions: AgentAction[];
+  turnId?: string;
+}
+
+const NO_EXTRAS: ReplyExtras = { actions: [] };
 
 /** Same cap the server's input guard enforces (src/lib/agent/guardrails.ts). */
 const MAX_INPUT_CHARS = 600;
@@ -118,6 +130,7 @@ export default function JarvisAssistant() {
   const [input, setInput] = useState("");
   const [intent, setIntent] = useState<AssistantIntent>("none");
   const [serverFollowUps, setServerFollowUps] = useState<string[]>([]);
+  const [extras, setExtras] = useState<ReplyExtras>(NO_EXTRAS);
   const [projects, setProjects] = useState<ProjectPreview[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -168,6 +181,7 @@ export default function JarvisAssistant() {
       if (typeof unlockAudio === "function") unlockAudio();
       cancelSpeech();
       setChatError(null);
+      setExtras(NO_EXTRAS);
       // A retry answers the question already in the thread instead of adding it again.
       const thread = useJarvisStore.getState().messages;
       const turns = isRetry
@@ -198,6 +212,7 @@ export default function JarvisAssistant() {
           return;
         }
         addMessage(reply, "assistant");
+        setExtras({ actions: Array.isArray(data.actions) ? data.actions : [], turnId: data.turnId });
         setIntent(res.ok && !data.blocked ? ((data.intent as AssistantIntent) ?? "none") : "none");
         setServerFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
         if (spoken) speak(reply, data.speech);
@@ -254,6 +269,7 @@ export default function JarvisAssistant() {
     clearHistory();
     setIntent("none");
     setServerFollowUps([]);
+    setExtras(NO_EXTRAS);
     setChatError(null);
     voice.clearError();
   };
@@ -460,7 +476,9 @@ export default function JarvisAssistant() {
                             <p className={`whitespace-pre-line leading-relaxed ${i === lastAssistantIndex ? "text-[14.5px] text-neutral-800 sm:text-[15px]" : "text-sm text-neutral-500"}`}>
                               <RichText text={m.content} />
                             </p>
-                            {i === lastAssistantIndex && <AgentIntentPanel intent={intent} projects={projects} />}
+                            {i === lastAssistantIndex && extras.actions.length > 0 ? <AgentActionCards key={m.timestamp} actions={extras.actions} /> : null}
+                            {i === lastAssistantIndex && extras.actions.length === 0 ? <AgentIntentPanel intent={intent} projects={projects} /> : null}
+                            {i === lastAssistantIndex && extras.turnId ? <AgentFeedback key={extras.turnId} turnId={extras.turnId} question={lastQuestion ?? ""} /> : null}
                           </div>
                         </motion.div>
                       )
@@ -538,6 +556,7 @@ export default function JarvisAssistant() {
                     <ArrowUp size={18} />
                   </Button>
                 </form>
+                <p className="mt-2 text-center text-[11px] leading-snug text-neutral-500">AI can make mistakes. Questions it can&apos;t answer or that you rate badly are saved to improve it.</p>
               </footer>
             </div>
           </BorderBeam>

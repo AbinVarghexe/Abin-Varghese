@@ -1,9 +1,12 @@
-import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { after, NextResponse } from "next/server";
 import { signSpeech } from "@/lib/agent/cloned-voice";
 import { CANNED_REPLIES } from "@/lib/agent/guardrails";
 import { hasConfiguredAgentProvider } from "@/lib/agent/llm";
+import { isTurnLogAvailable, recordTurn } from "@/lib/agent/learning-store";
 import { clientKey, createRateLimiter } from "@/lib/agent/rate-limit";
-import { AgentRequestSchema, runAgent } from "@/lib/agent/run-agent";
+import { isSameOrigin } from "@/lib/agent/same-origin";
+import { AgentRequestSchema, runAgent, type AgentReply } from "@/lib/agent/run-agent";
 
 /**
  * Portfolio agent chat endpoint.
@@ -24,16 +27,8 @@ function errorResponse(status: number, code: string, text: string = CANNED_REPLI
   return NextResponse.json({ text, error: code }, { status });
 }
 
-/** Only this site's pages may call the agent; stops it being used as a free LLM proxy. */
-function isSameOrigin(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true; // same-origin requests from some browsers omit it
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
+function outcomeOf(reply: AgentReply): string {
+  return reply.blocked ?? (reply.missingFact ? "unknown" : "answered");
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -57,14 +52,39 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (!parsed.success) return errorResponse(400, "invalid_request");
 
   if (!hasConfiguredAgentProvider()) {
-    console.error("[agent] Neither GEMINI_API_KEY nor NVIDIA_NIM_API_KEY is set");
+    console.error("[agent] No AI provider is configured (Gemini, NVIDIA NIM or Cloudflare)");
     return errorResponse(503, "not_configured");
   }
 
+  const question = parsed.data.messages.at(-1)?.content ?? "";
+  // The scheduled eval marks its questions so they don't fill the review list.
+  const shouldLog = !req.headers.has("x-agent-eval");
+  const startedAt = Date.now();
+  const id = randomUUID();
   try {
     const reply = await runAgent(parsed.data.messages);
-    return NextResponse.json({ ...reply, speech: signSpeech(reply.text) });
+    const latencyMs = Date.now() - startedAt;
+    const outcome = outcomeOf(reply);
+    if (shouldLog) {
+      after(() =>
+        recordTurn({
+          id,
+          outcome,
+          provider: reply.provider ?? null,
+          model: reply.model ?? null,
+          latencyMs,
+          tools: reply.actions?.map((action) => action.type) ?? [],
+          // Only questions the site could not answer are kept.
+          question: reply.missingFact ? question : null,
+        })
+      );
+    }
+    const turnId = shouldLog && !reply.blocked && isTurnLogAvailable() ? id : undefined;
+    return NextResponse.json({ ...reply, turnId, speech: signSpeech(reply.text) });
   } catch (error) {
+    if (shouldLog) {
+      after(() => recordTurn({ id, outcome: "error", provider: null, model: null, latencyMs: Date.now() - startedAt, tools: [], question: null }));
+    }
     console.error("[agent] chat failed:", error instanceof Error ? error.message : error);
     return errorResponse(502, "upstream_failed");
   }

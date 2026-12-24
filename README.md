@@ -241,8 +241,11 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 RESEND_API_KEY=your-resend-key
 CONTACT_EMAIL=your@email.com
 
-# NVIDIA NIM (JARVIS AI)
+# AI assistant: any one of these is enough. With more, the next one answers when one is busy.
+GEMINI_API_KEY=your-gemini-api-key
 NVIDIA_NIM_API_KEY=your-nvidia-api-key
+CLOUDFLARE_ACCOUNT_ID=your-cloudflare-account-id
+CLOUDFLARE_API_TOKEN=your-workers-ai-token
 
 # Cal.com (Availability)
 CAL_API_KEY=your-cal-api-key

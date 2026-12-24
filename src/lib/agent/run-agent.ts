@@ -1,14 +1,16 @@
 import { z } from "zod";
-import type { NimMessage } from "@/lib/nvidia-nim";
 import { CANNED_REPLIES, MAX_MESSAGE_CHARS, normalizeInput, screenInput, screenOutput, type BlockReason } from "./guardrails";
 import { retrieveKnowledge } from "./knowledge-base";
-import { generateAgentReply, type AgentProvider } from "./llm";
+import { generateAgentReply, type AgentCompletionResult } from "./llm";
+import type { ChatMessage as ModelMessage } from "./openai-compatible";
 import { buildSystemPrompt, detectIntent, type AgentIntent } from "./prompt";
+import type { AgentProvider } from "./providers";
+import { availableTools, describeActions, runTools, type AgentAction, type ToolContext } from "./tools";
 
 /**
  * The agent harness. Every turn runs the same pipeline:
  *   validate → screen input → retrieve site knowledge → grounded model call
- *   → screen output → intent for the UI.
+ *   (which may ask for a tool) → screen output → cards and intent for the UI.
  * Anything that fails a check gets a canned reply, never raw model output.
  */
 
@@ -16,6 +18,8 @@ const MAX_HISTORY_MESSAGES = 6;
 const MAX_HISTORY_ASSISTANT_CHARS = 500;
 const REPLY_MAX_TOKENS = 320;
 const REPLY_TEMPERATURE = 0.4;
+/** For all model calls of one turn; the chat window gives up at 40 seconds. */
+const TURN_BUDGET_MS = 24_000;
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -41,6 +45,10 @@ export interface AgentReply {
   provider?: AgentProvider;
   /** Model identifier used for generation. */
   model?: string;
+  /** Cards to show under the reply: a project, the calendar or a message form. */
+  actions?: AgentAction[];
+  /** True when the site has no answer to a fair question about Abin. */
+  missingFact?: boolean;
   /** Suggested follow-up prompts tailored to the detected intent. */
   followUps?: string[];
 }
@@ -79,10 +87,10 @@ function blockedReply(reason: BlockReason | "leak" | "empty"): AgentReply {
  * that would fail the input screen, and trim assistant turns (they could be
  * forged to smuggle instructions).
  */
-export function sanitizeHistory(history: readonly ChatMessage[]): NimMessage[] {
+export function sanitizeHistory(history: readonly ChatMessage[]): ModelMessage[] {
   return history
     .slice(-MAX_HISTORY_MESSAGES)
-    .flatMap((message): NimMessage[] => {
+    .flatMap((message): ModelMessage[] => {
       const content = normalizeInput(message.content);
       if (!content) return [];
       if (message.role === "user") {
@@ -96,9 +104,34 @@ export function sanitizeHistory(history: readonly ChatMessage[]): NimMessage[] {
 }
 
 /** Folds the previous question in, so follow-ups like "tell me more" retrieve well. */
-function retrievalQuery(question: string, history: readonly NimMessage[]): string {
+function retrievalQuery(question: string, history: readonly ModelMessage[]): string {
   const previousUser = [...history].reverse().find((m) => m.role === "user");
   return previousUser ? `${question}\n${previousUser.content}` : question;
+}
+
+interface GroundedAnswer {
+  completion: AgentCompletionResult;
+  actions: AgentAction[];
+}
+
+/** Asks the model, runs any tools it wants, and gets the words to go with them. */
+async function answer(question: string, history: readonly ModelMessage[], context: ToolContext): Promise<GroundedAnswer> {
+  const options = { maxTokens: REPLY_MAX_TOKENS, temperature: REPLY_TEMPERATURE, deadline: Date.now() + TURN_BUDGET_MS };
+  const tools = availableTools(context);
+  const first = await generateAgentReply(buildSystemPrompt(context.docs, { hasTools: tools.length > 0, shown: describeActions(runTools([], context)) }), history, question, { ...options, tools });
+  const actions = runTools(first.toolCalls, context);
+  const needsVisitor = actions.some((action) => action.type !== "show_project");
+  if (first.text && !needsVisitor) return { completion: first, actions };
+
+  // Ask again now that the cards are known: the model may have sent no words, or pointed
+  // the visitor somewhere other than the form or button in front of them.
+  const prompt = buildSystemPrompt(context.docs, { shown: describeActions(actions) });
+  try {
+    return { completion: await generateAgentReply(prompt, history, question, options), actions };
+  } catch (error) {
+    if (!first.text) throw error;
+    return { completion: first, actions };
+  }
 }
 
 export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentReply> {
@@ -112,12 +145,8 @@ export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentR
   const history = sanitizeHistory(messages.slice(0, -1));
   const knowledge = await retrieveKnowledge(retrievalQuery(question, history));
 
-  const completion = await generateAgentReply(
-    buildSystemPrompt(knowledge.docs),
-    history,
-    question,
-    { maxTokens: REPLY_MAX_TOKENS, temperature: REPLY_TEMPERATURE }
-  );
+  const previousReply = history.findLast((m) => m.role === "assistant")?.content;
+  const { completion, actions } = await answer(question, history, { question, previousReply, docs: knowledge.docs });
 
   const output = screenOutput(completion.text, knowledge.allowedUrls);
   if (!output.ok) return blockedReply(output.reason);
@@ -129,6 +158,8 @@ export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentR
     grounded: knowledge.docs.length > 0,
     provider: completion.provider,
     model: completion.model,
+    actions,
+    missingFact: output.missingFact ?? false,
     followUps: computeFollowUps(intent, messages),
   };
 }

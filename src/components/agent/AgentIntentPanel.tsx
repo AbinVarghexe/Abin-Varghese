@@ -6,6 +6,7 @@ import { Chip } from "@heroui/react";
 import { ArrowUpRight, Calendar } from "lucide-react";
 import { BorderBeam } from "border-beam";
 import { useJarvisStore } from "@/store/useJarvisStore";
+import { openBooking } from "./openBooking";
 
 export type AssistantIntent = "about" | "projects" | "skills" | "contact" | "none";
 
@@ -19,11 +20,6 @@ interface AgentIntentPanelProps {
   intent: AssistantIntent;
   projects: ProjectPreview[];
 }
-
-const FALLBACK_PROJECTS: ProjectPreview[] = [
-  { title: "Fluid 3D Engine", tech: "Three.js / React" },
-  { title: "SaaS Dashboard", tech: "Next.js / Prisma" },
-];
 
 const SKILLS = ["Next.js", "Three.js", "React", "TypeScript", "Node.js", "GLSL", "Supabase", "GSAP"];
 
@@ -41,7 +37,8 @@ export default function AgentIntentPanel({ intent, projects }: AgentIntentPanelP
   const closeJarvis = useJarvisStore((state) => state.closeJarvis);
   if (intent === "none") return null;
   const titledProjects = projects.filter((project) => project.title?.trim());
-  const shownProjects = titledProjects.length > 0 ? titledProjects.slice(0, 4) : FALLBACK_PROJECTS;
+  const shownProjects = titledProjects.slice(0, 4);
+  if (intent === "projects" && shownProjects.length === 0) return null;
 
   return (
     <motion.div
@@ -109,15 +106,9 @@ export default function AgentIntentPanel({ intent, projects }: AgentIntentPanelP
             </Link>
             <button
               type="button"
-              onClick={async () => {
+              onClick={() => {
                 closeJarvis();
-                try {
-                  const { getCalApi } = await import("@calcom/embed-react");
-                  const cal = await getCalApi();
-                  cal("modal", { calLink: "abinvarghese" });
-                } catch {
-                  window.open("https://cal.com/abinvarghese", "_blank", "noopener,noreferrer");
-                }
+                void openBooking();
               }}
               className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#0020d7]/20 bg-white text-xs font-semibold text-[#0020d7] transition hover:border-[#0020d7]/40 hover:bg-[#0020d7]/[0.04]"
             >

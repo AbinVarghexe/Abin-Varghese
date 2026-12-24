@@ -1,212 +1,174 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import AdminSectionWorkspace, { SettingsGroup, SettingsRow, TextareaField } from "@/components/admin/AdminSectionWorkspace";
-import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import AdminSectionWorkspace, { Field, SettingsGroup, SettingsRow, TextareaField } from "@/components/admin/AdminSectionWorkspace";
+import { useAdmin } from "@/components/admin/AdminContext";
 import { Button } from "@/components/base/buttons/button";
+import type { AgentStats, QuestionGroup } from "@/lib/agent/learning";
 
-interface KnowledgeStats {
-  total: number;
-  bySource: Record<string, number>;
-  lastUpdated: string | null;
+interface Overview {
+  stats: AgentStats;
+  questions: QuestionGroup[];
+  facts: Array<{ id: string; question: string; answer: string }>;
 }
 
-type OperationStatus = "idle" | "loading" | "success" | "error";
+type LoadState = { status: "loading" } | { status: "not_set_up" } | { status: "error"; message: string } | { status: "ready"; data: Overview };
+type SaveAction = (body: Record<string, unknown>, done: string) => Promise<boolean>;
 
-interface OperationState {
-  status: OperationStatus;
-  message: string;
+const PROVIDER_NAMES: Record<string, string> = {
+  gemini: "Gemini",
+  "nvidia-nim": "NVIDIA",
+  cloudflare: "Cloudflare",
+};
+
+async function fetchOverview(init?: RequestInit): Promise<Overview> {
+  const response = await fetch("/api/admin/agent", { cache: "no-store", ...init });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data as Overview;
 }
 
-const initialOp: OperationState = { status: "idle", message: "" };
-
-// ── STATUS BADGE ─────────────────────────────────────────────────────────────
-
-function LocalStatusBadge({ op }: { op: OperationState }) {
-  if (op.status === "idle") return null;
-  const color = op.status === "error" ? "text-red-700" : op.status === "success" ? "text-green-700" : "text-text-secondary";
-  return <p role="status" className={`py-3 text-body-medium ${color}`}>{op.message}</p>;
+function Health({ stats }: { stats: AgentStats }) {
+  const rows = [
+    { label: "Questions", value: stats.total },
+    { label: "Answered", value: stats.answered },
+    { label: "Didn't know", value: stats.unknown },
+    { label: "Failed", value: stats.errors },
+    { label: "Ratings", value: `${stats.liked} good, ${stats.disliked} bad` },
+    { label: "Usual wait", value: stats.medianSeconds === null ? "No data yet" : `${stats.medianSeconds} s` },
+    { label: "Answered by", value: stats.byProvider.map((p) => `${PROVIDER_NAMES[p.name] ?? p.name} ${p.count}`).join(", ") || "No data yet" },
+  ];
+  return (
+    <SettingsGroup title="Last 30 days" description="Up to the latest 1,000 questions. The rest were off-topic or blocked.">
+      {rows.map((row) => (
+        <SettingsRow key={row.label} label={row.label}>
+          <span className="text-body-semibold tabular-nums text-text-primary">{row.value}</span>
+        </SettingsRow>
+      ))}
+    </SettingsGroup>
+  );
 }
 
-// ── MAIN PAGE ────────────────────────────────────────────────────────────────
+function OpenQuestionRow({ group, onSave }: { group: QuestionGroup; onSave: SaveAction }) {
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const reason = group.reasons.includes("thumbs_down") ? "Rated a bad answer" : "It didn't know";
 
-export default function AdminJarvisPage() {
-  const [stats, setStats] = useState<KnowledgeStats | null>(null);
-  const [statsLoading, setStatsLoading] = useState(true);
+  async function act(body: Record<string, unknown>, done: string): Promise<void> {
+    setBusy(true);
+    await onSave(body, done);
+    setBusy(false);
+  }
 
-  // Operation states for each panel
-  const [githubOp, setGithubOp] = useState<OperationState>(initialOp);
-  const [manualOp, setManualOp] = useState<OperationState>(initialOp);
-  const [pdfOp, setPdfOp] = useState<OperationState>(initialOp);
+  return (
+    <SettingsRow wide label={group.question} hint={`${reason} · asked ${group.count === 1 ? "once" : `${group.count} times`}`}>
+      <div className="flex flex-col items-end gap-2">
+        <TextareaField className="w-full" hideLabel label={`Answer to: ${group.question}`} value={answer} onChange={setAnswer} rows={2} placeholder="Write the true answer" />
+        <div className="flex gap-2">
+          <Button variant="secondary" size="small" disabled={busy} onClick={() => void act({ action: "dismiss", turnIds: group.ids }, "Dismissed.")}>Dismiss</Button>
+          <Button size="small" disabled={busy || answer.trim().length < 3} onClick={() => void act({ action: "add_fact", question: group.question, answer, turnIds: group.ids }, "The assistant knows this now.")}>
+            Teach it
+          </Button>
+        </div>
+      </div>
+    </SettingsRow>
+  );
+}
 
-  // Form states
-  const [manualText, setManualText] = useState("");
-  const [manualSource, setManualSource] = useState<"manual" | "resume">("manual");
-  const [pdfText, setPdfText] = useState("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+function AddFact({ onSave }: { onSave: SaveAction }) {
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const fetchStats = useCallback(async () => {
-    setStatsLoading(true);
-    try {
-      const res = await fetch("/api/jarvis/sync?source=stats");
-      if (res.ok) {
-        const data = await res.json() as KnowledgeStats;
-        setStats(data);
-      }
-    } catch {
-      // Stats fetch optional
-    } finally {
-      setStatsLoading(false);
-    }
-  }, []);
+  async function add(): Promise<void> {
+    setBusy(true);
+    const saved = await onSave({ action: "add_fact", question, answer }, "The assistant knows this now.");
+    setBusy(false);
+    if (!saved) return;
+    setQuestion("");
+    setAnswer("");
+  }
+
+  return (
+    <SettingsGroup title="Teach it something" description="Visitors can see what you write here, so leave out anything private.">
+      <div className="flex flex-col items-end gap-3 py-3">
+        <Field className="w-full" label="Question" value={question} onChange={setQuestion} placeholder="What work is Abin looking for?" />
+        <TextareaField className="w-full" label="Answer" value={answer} onChange={setAnswer} rows={3} />
+        <Button size="small" disabled={busy || question.trim().length < 3 || answer.trim().length < 3} onClick={() => void add()}>Teach it</Button>
+      </div>
+    </SettingsGroup>
+  );
+}
+
+export default function Assistant() {
+  const { setSaveAction } = useAdmin();
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+
+  // Each answer saves on its own, so the header Save is hidden.
+  useEffect(() => setSaveAction(null), [setSaveAction]);
+
+  const load = useCallback(
+    () =>
+      fetchOverview().then(
+        (data) => setState({ status: "ready", data }),
+        (error: unknown) => {
+          const message = error instanceof Error ? error.message : "Something went wrong.";
+          setState(message === "not_set_up" ? { status: "not_set_up" } : { status: "error", message });
+        }
+      ),
+    []
+  );
 
   useEffect(() => {
-    void fetchStats();
-  }, [fetchStats]);
+    void load();
+  }, [load]);
 
-  // ── GITHUB SYNC ──────────────────────────────────────────────────────────
-
-  const handleGithubSync = async () => {
-    setGithubOp({ status: "loading", message: "Reading GitHub…" });
+  const save: SaveAction = async (body, done) => {
     try {
-      const res = await fetch("/api/jarvis/sync?source=github");
-      const data = await res.json() as { message?: string; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "GitHub sync failed");
-      setGithubOp({ status: "success", message: data.message ?? "GitHub synced." });
-      void fetchStats();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "GitHub sync failed";
-      setGithubOp({ status: "error", message: msg });
-    }
-  };
-
-  // ── MANUAL TEXT INGEST ───────────────────────────────────────────────────
-
-  const handleManualIngest = async () => {
-    if (!manualText.trim()) return;
-
-    setManualOp({ status: "loading", message: "Adding…" });
-    try {
-      const res = await fetch("/api/jarvis/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: manualText, source: manualSource }),
-      });
-      const data = await res.json() as { message?: string; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Ingest failed");
-      setManualOp({ status: "success", message: data.message ?? "Added." });
-      setManualText("");
-      void fetchStats();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Ingest failed";
-      setManualOp({ status: "error", message: msg });
-    }
-  };
-
-  // ── PDF TEXT INGEST ──────────────────────────────────────────────────────
-
-  const handleFileRead = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setPdfOp({ status: "loading", message: "Reading file…" });
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      setPdfText(text);
-      setPdfOp({ status: "idle", message: "" });
-    };
-    reader.onerror = () => setPdfOp({ status: "error", message: "Failed to read file" });
-    reader.readAsText(file);
-  };
-
-  const handlePdfIngest = async () => {
-    if (!pdfText.trim()) return;
-
-    setPdfOp({ status: "loading", message: "Adding…" });
-    try {
-      const res = await fetch("/api/jarvis/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: pdfText, source: "linkedin_pdf" }),
-      });
-      const data = await res.json() as { message?: string; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Ingest failed");
-      setPdfOp({ status: "success", message: data.message ?? "Added." });
-      setPdfText("");
-      void fetchStats();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Ingest failed";
-      setPdfOp({ status: "error", message: msg });
+      const data = await fetchOverview({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      setState({ status: "ready", data });
+      toast.success(done);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Something went wrong.");
+      return false;
     }
   };
 
   return (
-    <AdminSectionWorkspace
-      sectionTitle="AI assistant"
-      sectionDescription="What your assistant knows when visitors ask it questions."
-    >
-      <SettingsGroup title="What it knows">
-        {[
-          { label: "All knowledge", value: stats?.total },
-          { label: "From GitHub", value: stats?.bySource.github },
-          { label: "Work record", value: stats?.bySource.linkedin_pdf },
-          { label: "Written facts", value: (stats?.bySource.manual ?? 0) + (stats?.bySource.resume ?? 0) },
-        ].map(({ label, value }) => (
-          <SettingsRow key={label} label={label}>
-            <span className="text-body-semibold tabular-nums text-text-primary">{statsLoading ? "…" : (value ?? 0)}</span>
-          </SettingsRow>
-        ))}
-      </SettingsGroup>
-
-      <SettingsGroup title="GitHub" description="Reads your public repositories and their READMEs.">
-        <SettingsRow label="Sync repositories" hint={`Last updated: ${stats?.lastUpdated ? new Date(stats.lastUpdated).toLocaleString() : "never"}`}>
-          <Button variant="secondary" size="small" onClick={() => void fetchStats()} disabled={statsLoading}>Refresh counts</Button>
-          <Button size="small" onClick={handleGithubSync} disabled={githubOp.status === "loading"}>
-            {githubOp.status === "loading" ? "Syncing…" : "Sync GitHub"}
-          </Button>
-        </SettingsRow>
-        <LocalStatusBadge op={githubOp} />
-      </SettingsGroup>
-
-      <SettingsGroup
-        title="Add knowledge"
-        description="Facts about you, or text from your résumé."
-        action={
-          <PillTabList aria-label="Kind of text" className="flex gap-1">
-            {(["manual", "resume"] as const).map((source) => (
-              <PillTab key={source} variant="gray" isSelected={manualSource === source} onSelect={() => setManualSource(source)}>
-                {source === "manual" ? "Facts" : "Résumé"}
-              </PillTab>
-            ))}
-          </PillTabList>
-        }
-      >
-        <div className="flex flex-col items-start gap-3 py-3">
-          <TextareaField
-            className="w-full"
-            label={manualSource === "resume" ? "Résumé text" : "Facts"}
-            value={manualText}
-            onChange={setManualText}
-            placeholder={manualSource === "resume" ? "Paste your résumé text" : "Write facts about yourself"}
-            rows={6}
-          />
-          <Button size="small" onClick={handleManualIngest} disabled={manualText.trim().length < 10 || manualOp.status === "loading"}>Add to assistant</Button>
+    <AdminSectionWorkspace sectionTitle="AI assistant" sectionDescription="How it is doing, and what it needs you to answer. It only learns what you approve here.">
+      {state.status === "loading" ? <p role="status" className="text-body-regular text-text-secondary">Loading…</p> : null}
+      {state.status === "not_set_up" ? (
+        <p className="text-body-regular text-text-secondary">
+          This page needs two new database tables. In Supabase, open the SQL Editor, run the file <code>supabase/agent-learning.sql</code>, then reload.
+        </p>
+      ) : null}
+      {state.status === "error" ? (
+        <div role="alert" className="flex items-center gap-3 text-body-regular text-text-secondary">
+          {state.message}
+          <Button variant="secondary" size="small" onClick={() => void load()}>Try again</Button>
         </div>
-        <LocalStatusBadge op={manualOp} />
-      </SettingsGroup>
-
-      <SettingsGroup title="Work record" description="The text of your LinkedIn export.">
-        <SettingsRow label="Text file" hint="Upload it as .txt, or paste it below.">
-          <Button variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>Upload .txt</Button>
-          <input ref={fileInputRef} type="file" accept=".txt" onChange={handleFileRead} className="hidden" />
-        </SettingsRow>
-        <div className="flex flex-col items-start gap-3 py-3">
-          <TextareaField className="w-full" label="Work record text" value={pdfText} onChange={setPdfText} placeholder="Paste here" rows={6} />
-          <Button size="small" onClick={handlePdfIngest} disabled={pdfText.trim().length < 10 || pdfOp.status === "loading"}>Add to assistant</Button>
-        </div>
-        <LocalStatusBadge op={pdfOp} />
-      </SettingsGroup>
+      ) : null}
+      {state.status === "ready" ? (
+        <>
+          <SettingsGroup title="Questions it needs help with" description="Repeats are grouped, most asked first.">
+            {state.data.questions.length === 0 ? <p className="py-3 text-body-regular text-text-secondary">Nothing waiting.</p> : null}
+            {state.data.questions.map((group) => <OpenQuestionRow key={group.ids[0]} group={group} onSave={save} />)}
+          </SettingsGroup>
+          <AddFact onSave={save} />
+          {state.data.facts.length > 0 ? (
+            <SettingsGroup title="What you taught it">
+              {state.data.facts.map((fact) => (
+                <SettingsRow key={fact.id} label={fact.question} hint={fact.answer}>
+                  <Button variant="secondary" size="small" aria-label={`Remove: ${fact.question}`} onClick={() => void save({ action: "delete_fact", id: fact.id }, "Removed.")}>Remove</Button>
+                </SettingsRow>
+              ))}
+            </SettingsGroup>
+          ) : null}
+          <Health stats={state.data.stats} />
+        </>
+      ) : null}
     </AdminSectionWorkspace>
   );
 }

@@ -7,7 +7,10 @@ import { CREDENTIALS, EDUCATION, EXPERIENCE } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { embedAgentBatch, embedAgentText } from "./llm";
 import { buildKnowledgeDocs, collectAllowedUrls, type KnowledgeDoc, type KnowledgeInput } from "./knowledge-format";
+import { loadFacts } from "./learning-store";
+import type { AgentProvider } from "./providers";
 import { rankDocs } from "./ranking";
+import { findNamedProject } from "./tools";
 
 /**
  * The agent's knowledge base: built only from this site's own published
@@ -36,11 +39,17 @@ const ProjectRowSchema = z.object({
   workspace: z.string().nullish(),
 });
 
+interface IndexEmbeddings {
+  provider: AgentProvider;
+  vectors: Map<string, number[]>;
+}
+
 interface KnowledgeIndex {
   docs: KnowledgeDoc[];
-  vectors: Map<string, number[]> | null;
+  /** Null when embeddings were down, so retrieval uses keywords. */
+  embeddings: IndexEmbeddings | null;
   allowedUrls: Set<string>;
-  builtAt: number;
+  expiresAt: number;
 }
 
 export interface RetrievalResult {
@@ -91,10 +100,10 @@ async function loadKnowledgeInput(): Promise<KnowledgeInput> {
   return { hero, copy, achievements, projects };
 }
 
-async function embedDocs(docs: readonly KnowledgeDoc[]): Promise<Map<string, number[]> | null> {
+async function embedDocs(docs: readonly KnowledgeDoc[]): Promise<IndexEmbeddings | null> {
   try {
-    const vectors = await embedAgentBatch(docs.map((d) => `${d.title}\n${d.text}`));
-    return new Map(docs.map((d, i) => [d.id, vectors[i]]));
+    const { provider, vectors } = await embedAgentBatch(docs.map((d) => `${d.title}\n${d.text}`));
+    return { provider, vectors: new Map(docs.map((d, i) => [d.id, vectors[i]])) };
   } catch (error) {
     console.error("[agent] passage embedding failed, using keyword retrieval:", error instanceof Error ? error.message : error);
     return null;
@@ -172,22 +181,29 @@ function socialAndProfileDocs(): KnowledgeDoc[] {
   ];
 }
 
+/** Answers Abin wrote on the admin page to questions the agent could not answer. */
+async function factDocs(): Promise<KnowledgeDoc[]> {
+  const facts = await loadFacts();
+  return facts.map((fact) => ({ id: `fact-${fact.id}`, title: fact.question, url: "/#about-me", text: fact.answer }));
+}
+
 async function buildIndex(): Promise<KnowledgeIndex> {
+  const [input, facts] = await Promise.all([loadKnowledgeInput(), factDocs()]);
   const docs = [
-    ...buildKnowledgeDocs(await loadKnowledgeInput()),
+    ...buildKnowledgeDocs(input),
+    ...facts,
     ...caseStudyDocs(),
     ...socialAndProfileDocs(),
     bookingAndNavigationDoc(),
   ];
-  const vectors = await embedDocs(docs);
-  return { docs, vectors, allowedUrls: collectAllowedUrls(docs, SITE_ORIGIN), builtAt: Date.now() };
+  const embeddings = await embedDocs(docs);
+  // A keyword-only index (embeddings were down) is retried sooner than a full one.
+  const expiresAt = Date.now() + (embeddings ? INDEX_TTL_MS : DEGRADED_RETRY_MS);
+  return { docs, embeddings, allowedUrls: collectAllowedUrls(docs, SITE_ORIGIN), expiresAt };
 }
 
 async function getIndex(): Promise<KnowledgeIndex> {
-  const age = cachedIndex ? Date.now() - cachedIndex.builtAt : Infinity;
-  // A keyword-only index (embeddings were down) is retried sooner than a full one.
-  const fresh = cachedIndex !== null && age < (cachedIndex.vectors ? INDEX_TTL_MS : DEGRADED_RETRY_MS);
-  if (fresh && cachedIndex) return cachedIndex;
+  if (cachedIndex && Date.now() < cachedIndex.expiresAt) return cachedIndex;
   if (!pendingBuild) {
     pendingBuild = buildIndex()
       .then((index) => {
@@ -202,20 +218,33 @@ async function getIndex(): Promise<KnowledgeIndex> {
   return cachedIndex ?? pendingBuild;
 }
 
+/** Drops this server's index so an edit shows up at once. Others catch up within INDEX_TTL_MS. */
+export function refreshKnowledge(): void {
+  cachedIndex = null;
+}
+
+/** Rebuilds soon after a query embedding fails, so the index can move to the working provider. */
+function expireSoon(index: KnowledgeIndex): void {
+  if (cachedIndex !== index) return;
+  cachedIndex = { ...index, expiresAt: Math.min(index.expiresAt, Date.now() + DEGRADED_RETRY_MS) };
+}
+
 /** Finds the passages most relevant to the visitor's question. */
 export async function retrieveKnowledge(query: string): Promise<RetrievalResult> {
   const index = await getIndex();
   let queryVector: number[] | null = null;
-  if (index.vectors) {
+  if (index.embeddings) {
     try {
-      queryVector = await embedAgentText(query);
+      queryVector = await embedAgentText(query, index.embeddings.provider);
     } catch (error) {
-      console.error("[agent] query embedding failed:", error instanceof Error ? error.message : error);
+      console.error("[agent] query embedding failed, using keyword retrieval:", error instanceof Error ? error.message : error);
+      expireSoon(index);
     }
   }
 
-  const ranked = rankDocs(query, index.docs, queryVector, queryVector ? index.vectors : null, RETRIEVE_LIMIT, MIN_SCORE);
+  const ranked = rankDocs(query, index.docs, queryVector, index.embeddings?.vectors ?? null, RETRIEVE_LIMIT, MIN_SCORE);
   const pinned = index.docs.filter((d) => PINNED_DOC_IDS.includes(d.id));
-  const merged = [...pinned, ...ranked.map((r) => r.doc).filter((d) => !PINNED_DOC_IDS.includes(d.id))];
+  const named = findNamedProject(query, index.docs);
+  const merged = [...new Set([...pinned, ...(named ? [named] : []), ...ranked.map((r) => r.doc)])];
   return { docs: merged, allowedUrls: index.allowedUrls, usedEmbeddings: queryVector !== null };
 }

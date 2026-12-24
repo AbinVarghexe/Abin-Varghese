@@ -61,7 +61,8 @@ export function keywordScore(query: string, doc: RankableDoc): number {
 
 /**
  * Ranks docs by a blend of dense and keyword scores. Pass `null` vectors to
- * rank on keywords alone (embedding outage).
+ * rank on keywords alone (embedding outage). Vectors of another length come
+ * from a different embedding model, so those docs are ranked on keywords too.
  */
 export function rankDocs<T extends RankableDoc>(
   query: string,
@@ -71,14 +72,12 @@ export function rankDocs<T extends RankableDoc>(
   limit: number,
   minScore: number
 ): RankedDoc<T>[] {
-  const useDense = queryVector !== null && docVectors !== null;
   return docs
     .map((doc) => {
       const lexical = keywordScore(query, doc);
       const vector = docVectors?.get(doc.id);
-      const dense = useDense && vector ? cosineSimilarity(queryVector, vector) : 0;
-      const score = useDense ? DENSE_WEIGHT * dense + KEYWORD_WEIGHT * lexical : lexical;
-      return { doc, score };
+      if (!queryVector || !vector || vector.length !== queryVector.length) return { doc, score: lexical };
+      return { doc, score: DENSE_WEIGHT * cosineSimilarity(queryVector, vector) + KEYWORD_WEIGHT * lexical };
     })
     .filter((ranked) => ranked.score >= minScore)
     .sort((a, b) => b.score - a.score)
