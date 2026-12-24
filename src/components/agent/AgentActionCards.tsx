@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Calendar, Check, Send } from "lucide-react";
+import { Calendar, Check, Send } from "lucide-react";
 import { useJarvisStore } from "@/store/useJarvisStore";
 import type { AgentAction } from "@/lib/agent/tools";
+import AgentProjectCard from "./AgentProjectCard";
 import { openBooking } from "./openBooking";
 
 interface AgentActionCardsProps {
   actions: readonly AgentAction[];
+  /** Older replies keep their project links, but not the form or booking button. */
+  isLatest: boolean;
 }
 
 type SendState = "idle" | "sending" | "sent" | "failed";
@@ -66,12 +68,15 @@ function MessageForm({ draft }: { draft: string }) {
 }
 
 /** What the agent's tools put under its reply. The visitor always does the sending and booking. */
-export default function AgentActionCards({ actions }: AgentActionCardsProps) {
+export default function AgentActionCards({ actions, isLatest }: AgentActionCardsProps) {
   const closeJarvis = useJarvisStore((state) => state.closeJarvis);
+  const shown = isLatest ? actions : actions.filter((action) => action.type === "show_project");
+  if (shown.length === 0) return null;
+  const projectCount = shown.filter((action) => action.type === "show_project").length;
 
   return (
     <div className="mt-4 flex flex-col gap-3">
-      {actions.map((action) => {
+      {shown.map((action) => {
         if (action.type === "draft_message") return <MessageForm key={action.type} draft={action.message} />;
         if (action.type === "book_call") {
           return (
@@ -89,20 +94,7 @@ export default function AgentActionCards({ actions }: AgentActionCardsProps) {
             </button>
           );
         }
-        return (
-          <Link
-            key={action.type}
-            href={action.url}
-            onClick={closeJarvis}
-            className={`${cardClass} group flex items-start justify-between gap-3 transition-colors hover:border-[#0020d7]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0020d7]`}
-          >
-            <span className="min-w-0">
-              <span className="block text-base font-medium text-neutral-900">{action.title}</span>
-              {action.summary ? <span className="mt-1 block text-sm leading-relaxed text-neutral-600">{action.summary}</span> : null}
-            </span>
-            <ArrowUpRight size={16} className="mt-1 shrink-0 text-neutral-400 transition-colors group-hover:text-[#0020d7]" aria-hidden />
-          </Link>
-        );
+        return <AgentProjectCard key={action.url} project={action} isLarge={projectCount === 1} />;
       })}
     </div>
   );

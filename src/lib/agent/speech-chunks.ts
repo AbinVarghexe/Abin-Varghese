@@ -12,6 +12,7 @@ export interface SpeechChunk {
 /** Rewrites what reads badly aloud: addresses spelled letter by letter, slashes, dashes. */
 function toSpokenText(reply: string): string {
   return reply
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/[*_`#]+(?![^\s]*@)/g, "")
     .replace(/https?:\/\/\S*?(?=[.,!?]?(?:\s|$))/g, "the link in the chat")
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "the email in the chat")

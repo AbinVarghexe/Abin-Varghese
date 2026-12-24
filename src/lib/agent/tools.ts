@@ -8,7 +8,7 @@ import type { KnowledgeDoc } from "./knowledge-format";
 import type { ToolCall, ToolDefinition } from "./openai-compatible";
 
 export type AgentAction =
-  | { type: "show_project"; title: string; summary: string; url: string }
+  | { type: "show_project"; title: string; summary: string; url: string; image?: string; tags?: readonly string[] }
   | { type: "book_call" }
   | { type: "draft_message"; message: string };
 
@@ -19,9 +19,12 @@ export interface ToolContext {
   docs: readonly KnowledgeDoc[];
 }
 
-const MAX_ACTIONS = 2;
+const MAX_ACTIONS = 3;
+/** How many cards a request like "show me his recent projects" gets. */
+export const RECENT_PROJECT_COUNT = 3;
 const MAX_DRAFT_CHARS = 1_000;
 const MAX_SUMMARY_CHARS = 160;
+const MAX_CARD_TAGS = 3;
 /** Long project texts are split into passages numbered "#1", "#2". */
 const PROJECT_DOC_ID = /^(?:case|project)-([a-z0-9-]+)(?:#\d+)?$/i;
 
@@ -33,6 +36,10 @@ const AGREES = /^(yes|yeah|yep|sure|ok|okay|please|go ahead|sounds good|let'?s d
 /** Hiring or contact words aimed at Abin ("hire him"), or with nobody else named ("How do I get in touch?"). */
 const REACHES_ABIN =
   /\b(?:hire|hiring|contact|reach(?: out to)?|email|message|call|meet|recruit|work with|talk to|speak to|get in touch with|collaborate with)\s+(?:him|abin|you)\b|\b(?:his|abin['’]?s?|your)\s+(?:\w+\s+)?(?:email|contact|availability|rates?|calendar)\b|\b(?:is|are)\s+(?:he|abin|you)\s+(?:\w+\s+)?(?:available|open to|free for|looking for|taking on)\b|\b(?:get in touch|reach out)\s*[?.!]*$/i;
+
+/** Asking to see projects in general, rather than one kind ("web projects") or one by name. */
+const WANTS_PROJECTS =
+  /\b(?:recent|latest|newest)\s+(?:projects?|works?|builds?)\b|\b(?:show|see|view|list)\b(?:\s+(?:me|us|all|some|of|his|your|abin['’]?s?|the))*\s+(?:projects|work|portfolio)\b|\bwhat (?:has|did) (?:he|abin|you) (?:work(?:ed)? on|buil[dt]|made?|make)\b|\b(?:kinds?|sorts?|types?) of projects\b/i;
 
 interface ProjectOption {
   slug: string;
@@ -60,10 +67,17 @@ export function findNamedProject(question: string, docs: readonly KnowledgeDoc[]
   return namedOption(question, docs)?.doc;
 }
 
-/** The named project's card doesn't depend on the model asking for it. */
-function namedProjectCall(context: ToolContext): ToolCall[] {
-  const match = namedOption(context.question, context.docs);
-  return match ? [{ name: "show_project", arguments: { slug: match.slug } }] : [];
+/** The newest projects when a visitor asks to see some. `docs` must list projects newest first. */
+export function findRecentProjects(question: string, docs: readonly KnowledgeDoc[]): KnowledgeDoc[] {
+  if (!WANTS_PROJECTS.test(question)) return [];
+  return projectOptions(docs.filter((doc) => doc.id.startsWith("project-"))).slice(0, RECENT_PROJECT_COUNT).map(({ doc }) => doc);
+}
+
+/** Cards that don't depend on the model asking for them: the named project, or the newest ones. */
+function certainProjectCalls(context: ToolContext): ToolCall[] {
+  const named = namedOption(context.question, context.docs);
+  const shown = named ? [named.doc] : findRecentProjects(context.question, context.docs);
+  return projectOptions(shown).map(({ slug }) => ({ name: "show_project", arguments: { slug } }));
 }
 
 /** The tools that make sense for this question. Often none. */
@@ -116,7 +130,16 @@ function toAction(call: ToolCall, context: ToolContext): AgentAction | null {
     case "show_project": {
       const slug = readString(call.arguments, "slug");
       const match = projectOptions(context.docs).find((p) => p.slug === slug);
-      return match ? { type: "show_project", title: cardTitle(match.doc.title), summary: match.doc.id.includes("#") ? "" : cardSummary(match.doc.text), url: match.doc.url } : null;
+      if (!match) return null;
+      const { doc } = match;
+      return {
+        type: "show_project",
+        title: cardTitle(doc.title),
+        summary: doc.id.includes("#") ? "" : cardSummary(doc.text),
+        url: doc.url,
+        ...(doc.image ? { image: doc.image } : {}),
+        ...(doc.tags?.length ? { tags: doc.tags.slice(0, MAX_CARD_TAGS) } : {}),
+      };
     }
     case "book_call":
       return { type: "book_call" };
@@ -131,15 +154,26 @@ function toAction(call: ToolCall, context: ToolContext): AgentAction | null {
 export function runTools(calls: readonly ToolCall[], context: ToolContext): AgentAction[] {
   const offered = new Set(availableTools(context).map((tool) => tool.name));
   const seen = new Set<string>();
-  return [...namedProjectCall(context), ...calls]
+  return [...certainProjectCalls(context), ...calls]
     .filter((call) => offered.has(call.name))
     .flatMap((call): AgentAction[] => {
       const action = toAction(call, context);
-      if (!action || seen.has(action.type)) return [];
-      seen.add(action.type);
+      const key = action?.type === "show_project" ? action.url : action?.type;
+      if (!action || !key || seen.has(key)) return [];
+      seen.add(key);
       return [action];
     })
     .slice(0, MAX_ACTIONS);
+}
+
+const MENTIONS_PROJECTS = /\b(?:projects?|portfolio|case stud(?:y|ies)|work samples?|(?:web|app|design|branding) work)\b/i;
+
+/** The closest projects for a question about projects that got no card any other way. */
+export function relatedProjects({ question, docs }: ToolContext): AgentAction[] {
+  if (!MENTIONS_PROJECTS.test(question)) return [];
+  return projectOptions(docs)
+    .slice(0, RECENT_PROJECT_COUNT)
+    .flatMap(({ slug }) => toAction({ name: "show_project", arguments: { slug } }, { question, docs }) ?? []);
 }
 
 /**

@@ -70,12 +70,6 @@
   background: #f5f7ff;
 }
 
-.agent-shell .agent-chip {
-  border: 1px solid rgb(0 32 215 / 0.15);
-  background: #f0f3ff;
-  color: #0020d7;
-}
-
 .agent-shell .agent-composer {
   background: #f6f7fb;
   border: 1px solid rgb(0 0 0 / 0.08);

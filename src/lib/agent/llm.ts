@@ -18,7 +18,8 @@ export interface CompletionOptions {
   deadline?: number;
 }
 
-const CHAT_ATTEMPT_MS = 10_000;
+/** Replies usually take 1 to 5 seconds, so a longer wait is better spent on the next provider. */
+const CHAT_ATTEMPT_MS = 7_000;
 const CHAT_TOTAL_MS = 24_000;
 const EMBED_ATTEMPT_MS = 5_000;
 const EMBED_TOTAL_MS = 10_000;

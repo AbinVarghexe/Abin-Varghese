@@ -140,12 +140,23 @@ const LEAK_PATTERNS: readonly RegExp[] = [
   /\bHow to answer:/i,
 ];
 
-/** Removes links the knowledge base never mentioned, so the model can't invent URLs. */
+const MARKDOWN_LINK = /\[([^\]]+)\]\(([^)\s]*)\)/g;
+const EMAIL_PATTERN = /[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/g;
+
+/**
+ * Removes links and email addresses the knowledge base never mentioned, so the model
+ * can't invent them or pass off an address the visitor typed as Abin's.
+ */
 export function stripUnknownLinks(text: string, allowedUrls: ReadonlySet<string>): string {
-  return text.replace(URL_PATTERN, (url) => {
-    const clean = url.replace(/[).,;!?]+$/, "");
-    return allowedUrls.has(clean) ? url : "";
-  });
+  const isAllowed = (url: string): boolean => {
+    const bare = url.replace(/\/$/, "");
+    return allowedUrls.has(url) || allowedUrls.has(bare) || allowedUrls.has(`${bare}/`);
+  };
+  return text
+    .replace(MARKDOWN_LINK, (link, label: string, url: string) => (isAllowed(url) || url.startsWith("mailto:") ? link : label))
+    .replace(URL_PATTERN, (url) => (isAllowed(url.replace(/[)\].,;:!?*'"’”]+$/, "")) ? url : ""))
+    .replace(EMAIL_PATTERN, (email) => (allowedUrls.has(`mailto:${email.toLowerCase()}`) ? email : "his email"))
+    .replace(/\[([^\]]+)\]\(mailto:his email\)/g, "$1");
 }
 
 /** Validates and tidies a model reply before it reaches the visitor. */
