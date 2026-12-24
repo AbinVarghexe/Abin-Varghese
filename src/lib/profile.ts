@@ -38,6 +38,7 @@ export const PROFILE_URLS: readonly string[] = [
 export const EDUCATION = {
   school: "Amal Jyothi College of Engineering",
   degree: "B.Tech in Computer Science and Engineering, minor in VLSI",
+  cgpa: "7.54",
   period: "2023 – present",
 } as const;
 

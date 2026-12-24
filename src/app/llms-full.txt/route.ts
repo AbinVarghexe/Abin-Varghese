@@ -55,7 +55,7 @@ export async function GET(): Promise<Response> {
           (item) => `> "${oneLine(item.quote)}"\n> — ${oneLine(item.name)}, ${oneLine(item.role)}`
         ).join("\n\n")}`
       : "",
-    `## Education\n\n- ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period})`,
+    `## Education\n\n- ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period}, CGPA: ${EDUCATION.cgpa})`,
     `## Experience\n\n${EXPERIENCE.map((r) => `- ${r.title}, ${r.organization} (${r.period})`).join("\n")}`,
     `## Certifications\n\n${CREDENTIALS.map((c) => `- ${c.name}, ${c.issuer} (${c.issued})`).join("\n")}`,
     `## Open Source\n\n${OPEN_SOURCE.map((p) => `- [${p.name}](${repositoryUrl(p.name)}): ${p.summary}`).join("\n")}`,

@@ -162,7 +162,7 @@ function socialAndProfileDocs(): KnowledgeDoc[] {
       url: "https://www.linkedin.com/in/toabinvarghese",
       text: [
         "From Abin's LinkedIn (https://www.linkedin.com/in/toabinvarghese).",
-        `Education: ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period}).`,
+        `Education: ${EDUCATION.degree}, ${EDUCATION.school} (${EDUCATION.period}, CGPA: ${EDUCATION.cgpa}).`,
         `Experience: ${EXPERIENCE.map((r) => `${r.title} at ${r.organization} (${r.period})`).join("; ")}.`,
         `Certifications: ${CREDENTIALS.map((c) => `${c.name} by ${c.issuer} (${c.issued})`).join("; ")}.`,
         "Abin was Core Lead (Tech and Media) for Smart India Hackathon 2025 at Amal Jyothi and gave a UI/UX and Figma session to first-year students.",
