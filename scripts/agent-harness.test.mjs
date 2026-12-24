@@ -20,7 +20,9 @@ import { splitForSpeech } from "../src/lib/agent/speech-chunks.ts";
 import { createServer } from "node:http";
 import { createFailover, LONG_REST_MS, restMsFor, SHORT_REST_MS } from "../src/lib/agent/failover.ts";
 import { ProviderHttpError, requestChat, requestEmbeddings } from "../src/lib/agent/openai-compatible.ts";
-import { availableTools, contactAnswer, findNamedProject, runTools } from "../src/lib/agent/tools.ts";
+import { availableTools, contactAnswer, findNamedProject, findRecentProjects, relatedProjects, runTools } from "../src/lib/agent/tools.ts";
+import { describeCard, linksCard, topicCard } from "../src/lib/agent/answer-cards.ts";
+import { parseRichText } from "../src/lib/agent/rich-text.ts";
 import { groupQuestions, redactQuestion } from "../src/lib/agent/learning.ts";
 import { assertAllowedExternalUrl, isAllowedExternalUrl } from "../src/lib/agent/external-urls.ts";
 
@@ -460,7 +462,7 @@ describe("agent tools", () => {
   });
   test("a project card uses the site's own title and link", () => {
     const actions = runTools([{ name: "show_project", arguments: { slug: "voltant" } }], { question: "show me voltant", docs });
-    assert.deepEqual(actions, [{ type: "show_project", title: "Voltant Energy site", summary: "Marketing site for an EV charging brand.", url: "/projects/voltant" }]);
+    assert.deepEqual(actions, [{ type: "show_project", title: "Voltant Energy site", summary: "Marketing site for an EV charging brand.", url: "/projects/voltant", tags: ["Next.js", "GSAP"] }]);
   });
   test("drops invented projects, unknown tools and tools that were not offered", () => {
     const calls = [{ name: "show_project", arguments: { slug: "../admin" } }, { name: "delete_all", arguments: {} }, { name: "book_call", arguments: {} }, { name: "show_project", arguments: null }];
@@ -492,6 +494,110 @@ describe("hiring questions are never off-topic", () => {
   for (const question of ["How do I hire a plumber?", "How can I contact Amazon support?", "Write an email to my boss", "What is the capital of Australia?", "Who did Google hire as CEO?", "How do I reach Mumbai by train?", "What should he cook for dinner?"]) {
     test(`stays off-topic: ${question}`, () => assert.equal(contactAnswer(question), null));
   }
+});
+
+describe("links in replies", () => {
+  const links = (text) => parseRichText(text).filter((p) => p.href).map((p) => [p.text, p.href]);
+  const plain = (text) => parseRichText(text).map((p) => p.text).join("");
+  const LINKEDIN = "https://www.linkedin.com/in/toabinvarghese";
+
+  test("a Markdown link becomes a link and its code disappears", () => {
+    const reply = `See his [LinkedIn profile](${LINKEDIN}). Anything else?`;
+    assert.deepEqual(links(reply), [["LinkedIn profile", LINKEDIN]]);
+    assert.equal(plain(reply), "See his LinkedIn profile. Anything else?");
+  });
+  test("bare addresses, emails and page sections become links", () => {
+    assert.deepEqual(links("Go to https://cal.com/abinvarghese, or a@b.com (/#contact)."), [
+      ["cal.com/abinvarghese", "https://cal.com/abinvarghese"], ["a@b.com", "mailto:a@b.com"], ["Contact", "/#contact"],
+    ]);
+  });
+  test("bold and links combine either way round", () => {
+    for (const reply of [`**[X](${LINKEDIN})**`, `[**X**](${LINKEDIN})`]) {
+      assert.deepEqual(parseRichText(reply), [{ text: "X", href: LINKEDIN, isBold: true }]);
+    }
+  });
+  test("unsafe targets stay plain text", () => {
+    for (const target of ["javascript:alert(1", "data:text/html,x", "//evil.example"]) assert.deepEqual(links(`[x](${target})`), []);
+  });
+  test("ordinary text is untouched", () => assert.equal(plain("UI/UX and/or **bold** 2 * 3"), "UI/UX and/or bold 2 * 3"));
+
+  const allowed = new Set([LINKEDIN, "/#contact", "mailto:abin@site.com"]);
+  const cleaned = (text) => screenOutput(text, allowed).text;
+  test("known links survive, also in bold or with a trailing slash", () => {
+    for (const reply of [`[LinkedIn](${LINKEDIN}).`, `**${LINKEDIN}**.`, `[LinkedIn](${LINKEDIN}/)`, "[Contact](/#contact)", "Mail abin@site.com."]) assert.equal(cleaned(reply), reply);
+  });
+  test("an invented link keeps only its name", () => assert.equal(cleaned("See [his blog](https://made-up.example/x) or [this](/nope)."), "See his blog or this."));
+  test("an email that isn't Abin's is never shown as his", () => {
+    assert.equal(cleaned("Reach him at test@example.com."), "Reach him at his email.");
+    assert.equal(cleaned("[Email](mailto:test@example.com) him"), "Email him");
+  });
+  test("links are read aloud by name", () => assert.deepEqual(splitForSpeech(`See his [LinkedIn profile](${LINKEDIN}).`), ["See his LinkedIn profile."]));
+});
+
+describe("asking to see projects", () => {
+  const project = (n) => ({ id: `project-p${n}`, title: `Project: P${n}`, url: `/projects/p${n}`, text: "x" });
+  const docs = [1, 2, 3, 4].map(project);
+  for (const question of ["Show me abins recent projects", "What has Abin worked on?", "can i see his work", "latest project?", "What kind of projects does he enjoy?"]) {
+    test(`shows the three newest: ${question}`, () => {
+      assert.deepEqual(runTools([], { question, docs }).map((a) => a.url), ["/projects/p1", "/projects/p2", "/projects/p3"]);
+    });
+  }
+  for (const question of ["abins latest linkedin post", "Does his work involve travel?", "Show me his resume"]) {
+    test(`shows none: ${question}`, () => assert.deepEqual(findRecentProjects(question, docs), []));
+  }
+});
+
+describe("answer cards", () => {
+  const fact = (title) => ({ title, detail: "x", period: "2026" });
+  const link = (site, url) => ({ site, label: site, handle: "x", url });
+  const source = {
+    profile: { name: "Abin", role: "Designer", location: "Kerala", studying: "AJCE" },
+    experience: [fact("Intern")], education: [fact("B.Tech")], awards: [fact("1st")], certificates: [fact("NPTEL")],
+    skills: [
+      { id: "design", title: "Design", items: [{ name: "Figma", icon: "" }] },
+      { id: "development", title: "Development", items: [{ name: "React", icon: "" }] },
+      { id: "video", title: "Video", items: [] },
+    ],
+    links: [link("email", "mailto:a@b.com"), link("calendar", "https://cal.com/a"), link("linkedin", "https://www.linkedin.com/in/a"), link("github", "https://github.com/a")],
+  };
+  const kind = (question) => { const card = topicCard(question, source); return card?.title ?? card?.type ?? null; };
+  const sites = (question, reply = "", hidden) => (linksCard(question, reply, source, hidden)?.links ?? []).map((l) => l.site);
+
+  for (const [question, expected] of [
+    ["Who is Abin?", "profile"], ["tell me about him", "profile"],
+    ["Where has Abin worked?", "Experience"], ["What internships did he do?", "Experience"],
+    ["What is Abin studying?", "Education"], ["What is his CGPA?", "Education"],
+    ["Has he won any awards?", "Awards"], ["Show his certifications", "Certificates"],
+    ["What's his tech stack?", "skills"], ["What tools does Abin use?", "skills"],
+    ["hi there!", null], ["Tell me about Abin's favourite food", null], ["Show me a case study", null], ["What services does he offer?", null],
+  ]) test(`${question} → ${expected}`, () => assert.equal(kind(question), expected));
+
+  test("skills narrow to the area asked about and skip empty groups", () => {
+    const ids = (q) => topicCard(q, source).groups.map((g) => g.id);
+    assert.deepEqual(ids("What tools does he use for design?"), ["design"]);
+    assert.deepEqual(ids("What are his skills?"), ["design", "development"]);
+    assert.deepEqual(ids("What video tools does he use?"), ["design", "development"]);
+  });
+  test("a topic without content shows no card", () => assert.equal(topicCard("Any awards?", { ...source, awards: [] }), null));
+  test("links come from the question or from the reply", () => {
+    assert.deepEqual(sites("abins latest linkedin post"), ["linkedin"]);
+    assert.deepEqual(sites("Where is his code?", "See https://github.com/a."), ["github"]);
+    assert.deepEqual(sites("What are his socials?"), ["email", "calendar", "linkedin", "github"]);
+    assert.deepEqual(sites("How do I contact him?"), ["email", "calendar"]);
+    assert.deepEqual(sites("Who is Abin?", "Abin is a designer."), []);
+  });
+  test("a link already covered by a button is hidden", () => assert.deepEqual(sites("How do I contact him?", "", ["calendar", "email"]), []));
+  test("the model is told about the card, except for links", () => {
+    assert.match(buildSystemPrompt([], { card: describeCard(topicCard("Any awards?", source)) }), /list of Abin's awards/);
+    assert.equal(describeCard(linksCard("linkedin", "", source)), "");
+  });
+  test("project questions fall back to the closest projects", () => {
+    const docs = [{ id: "project-a", title: "Project: A", url: "/projects/a", text: "x", image: "https://x/y.png", tags: ["1", "2", "3", "4"] }];
+    assert.deepEqual(relatedProjects({ question: "Any web projects with React?", docs }), [
+      { type: "show_project", title: "A", summary: "x", url: "/projects/a", image: "https://x/y.png", tags: ["1", "2", "3"] },
+    ]);
+    assert.deepEqual(relatedProjects({ question: "Who is Abin?", docs }), []);
+  });
 });
 
 describe("learning loop", () => {

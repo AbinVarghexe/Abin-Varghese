@@ -12,6 +12,9 @@ export interface KnowledgeDoc {
   /** Site page the fact lives on, used for "see more" links. */
   url: string;
   text: string;
+  /** Cover picture and tags for a project card. Not sent to the model. */
+  image?: string;
+  tags?: readonly string[];
 }
 
 export interface KnowledgeInput {
@@ -34,7 +37,7 @@ export interface KnowledgeInput {
     homeCreativeCategories: Array<{ title: string; description: string }>;
   };
   achievements: Array<{ title: string; description: string; date: string | null; category: string }>;
-  projects: Array<{ slug: string; title: string; description: string; tags: string[]; category: string | null; workspace: string }>;
+  projects: Array<{ slug: string; title: string; description: string; tags: string[]; category: string | null; workspace: string; image?: string }>;
 }
 
 const MAX_DOC_CHARS = 900;
@@ -131,7 +134,7 @@ function workDocs({ projects, achievements, copy }: KnowledgeInput): KnowledgeDo
       `Project "${clean(project.title)}" (${project.workspace === "designing" ? "design" : "development"} work${project.category ? `, ${clean(project.category)}` : ""})`,
       project.description,
       project.tags.length > 0 ? `Built with / tags: ${joinList(project.tags)}` : "",
-    ])
+    ]).map((d) => ({ ...d, image: project.image, tags: project.tags }))
   );
   const achievementDocs = achievements.flatMap((item, i) =>
     doc(`achievement-${i}`, `Achievement: ${clean(item.title)}`, "/#about-me", [
@@ -154,11 +157,13 @@ export function buildKnowledgeDocs(input: KnowledgeInput): KnowledgeDoc[] {
   return docs.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
 }
 
-/** URLs the agent is allowed to mention: site paths plus any URL written in the passages. */
+/** Links the agent may mention: site paths, plus any URL or email address written in the passages. */
 export function collectAllowedUrls(docs: readonly KnowledgeDoc[], siteOrigin: string): Set<string> {
   const urls = new Set<string>();
   for (const d of docs) {
+    urls.add(d.url);
     urls.add(`${siteOrigin}${d.url}`);
+    for (const email of d.text.match(/[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) urls.add(`mailto:${email.toLowerCase()}`);
     for (const match of d.text.match(/https?:\/\/[^\s)]+/g) ?? []) urls.add(match.replace(/[.,;]+$/, ""));
   }
   return urls;

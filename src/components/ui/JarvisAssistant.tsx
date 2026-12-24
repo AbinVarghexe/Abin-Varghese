@@ -14,14 +14,17 @@ import { BotAvatar } from "bot-avatars";
 import { useJarvisStore } from "@/store/useJarvisStore";
 import AgentNotice from "@/components/agent/AgentNotice";
 import AgentActionCards from "@/components/agent/AgentActionCards";
+import AgentAnswerCards from "@/components/agent/AgentAnswerCards";
 import AgentFeedback from "@/components/agent/AgentFeedback";
-import AgentIntentPanel, { type AssistantIntent, type ProjectPreview } from "@/components/agent/AgentIntentPanel";
+import AgentRichText from "@/components/agent/AgentRichText";
 import { useVoiceInput } from "@/components/agent/useVoiceInput";
 import { useAgentDock } from "@/components/agent/useAgentDock";
 import { useScrollLock } from "@/components/agent/useScrollLock";
 import { followUpQuestions, starterQuestions } from "@/components/agent/suggestions";
 import { speakNeuralTts, stopNeuralAudio, unlockAudio } from "@/lib/agent/kokoro-tts";
 import type { SpeechChunk } from "@/lib/agent/speech-chunks";
+import type { AnswerCard } from "@/lib/agent/answer-cards";
+import type { AgentIntent } from "@/lib/agent/prompt";
 import type { AgentAction } from "@/lib/agent/tools";
 import "@/components/agent/agent-theme.css";
 
@@ -35,27 +38,11 @@ type ChatError = keyof typeof CHAT_ERRORS;
 const METER_BARS = 18;
 const CHAT_TIMEOUT_MS = 40_000;
 
-/** Renders the model's **bold** spans as emphasis; everything else stays plain text. */
-function RichText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-        part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={i} className="font-semibold" style={{ color: "#0020d7" }}>
-            {part.slice(2, -2)}
-          </strong>
-        ) : (
-          <React.Fragment key={i}>{part}</React.Fragment>
-        )
-      )}
-    </>
-  );
-}
-
 interface ChatResponse {
   text?: string;
   intent?: string;
   actions?: AgentAction[];
+  cards?: AnswerCard[];
   /** Present when the reply can be rated. */
   turnId?: string;
   followUps?: string[];
@@ -63,14 +50,6 @@ interface ChatResponse {
   blocked?: string;
   error?: string;
 }
-
-/** What came with the latest reply, shown under it. */
-interface ReplyExtras {
-  actions: AgentAction[];
-  turnId?: string;
-}
-
-const NO_EXTRAS: ReplyExtras = { actions: [] };
 
 /** Same cap the server's input guard enforces (src/lib/agent/guardrails.ts). */
 const MAX_INPUT_CHARS = 600;
@@ -128,10 +107,9 @@ export default function JarvisAssistant() {
   const { isOpen, closeJarvis, messages, addMessage, isThinking, setThinking, clearHistory, pendingQuestion, clearPendingQuestion } = useJarvisStore();
   const pathname = usePathname();
   const [input, setInput] = useState("");
-  const [intent, setIntent] = useState<AssistantIntent>("none");
+  const [intent, setIntent] = useState<AgentIntent>("none");
   const [serverFollowUps, setServerFollowUps] = useState<string[]>([]);
-  const [extras, setExtras] = useState<ReplyExtras>(NO_EXTRAS);
-  const [projects, setProjects] = useState<ProjectPreview[]>([]);
+  const [turnId, setTurnId] = useState<string | undefined>();
   const [isMounted, setIsMounted] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
@@ -141,21 +119,6 @@ export default function JarvisAssistant() {
   const [chatError, setChatError] = useState<ChatError | null>(null);
 
   useEffect(() => setIsMounted(true), []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    fetch("/api/projects")
-      .then((r) => {
-        if (!r.ok) throw new Error(`Projects request failed (${r.status})`);
-        return r.json();
-      })
-      .then((d: unknown) => Array.isArray(d) && setProjects(d as ProjectPreview[]))
-      .catch((error: unknown) => {
-        // Only the project cards are lost; the chat still works.
-        console.warn("Agent project previews unavailable:", error);
-        setProjects([]);
-      });
-  }, [isOpen]);
 
   const dropPendingReply = useCallback(() => {
     requestRef.current?.abort();
@@ -181,7 +144,7 @@ export default function JarvisAssistant() {
       if (typeof unlockAudio === "function") unlockAudio();
       cancelSpeech();
       setChatError(null);
-      setExtras(NO_EXTRAS);
+      setTurnId(undefined);
       // A retry answers the question already in the thread instead of adding it again.
       const thread = useJarvisStore.getState().messages;
       const turns = isRetry
@@ -211,9 +174,9 @@ export default function JarvisAssistant() {
           setChatError(res.status === 403 ? "blocked" : "server");
           return;
         }
-        addMessage(reply, "assistant");
-        setExtras({ actions: Array.isArray(data.actions) ? data.actions : [], turnId: data.turnId });
-        setIntent(res.ok && !data.blocked ? ((data.intent as AssistantIntent) ?? "none") : "none");
+        addMessage(reply, "assistant", { actions: data.actions ?? [], cards: data.cards ?? [] });
+        setTurnId(data.turnId);
+        setIntent(res.ok && !data.blocked ? ((data.intent as AgentIntent) ?? "none") : "none");
         setServerFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
         if (spoken) speak(reply, data.speech);
       } catch (error) {
@@ -269,7 +232,7 @@ export default function JarvisAssistant() {
     clearHistory();
     setIntent("none");
     setServerFollowUps([]);
-    setExtras(NO_EXTRAS);
+    setTurnId(undefined);
     setChatError(null);
     voice.clearError();
   };
@@ -474,11 +437,11 @@ export default function JarvisAssistant() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className={`whitespace-pre-line leading-relaxed ${i === lastAssistantIndex ? "text-[14.5px] text-neutral-800 sm:text-[15px]" : "text-sm text-neutral-500"}`}>
-                              <RichText text={m.content} />
+                              <AgentRichText text={m.content} />
                             </p>
-                            {i === lastAssistantIndex && extras.actions.length > 0 ? <AgentActionCards key={m.timestamp} actions={extras.actions} /> : null}
-                            {i === lastAssistantIndex && extras.actions.length === 0 ? <AgentIntentPanel intent={intent} projects={projects} /> : null}
-                            {i === lastAssistantIndex && extras.turnId ? <AgentFeedback key={extras.turnId} turnId={extras.turnId} question={lastQuestion ?? ""} /> : null}
+                            {m.visuals ? <AgentAnswerCards cards={m.visuals.cards} /> : null}
+                            {m.visuals ? <AgentActionCards actions={m.visuals.actions} isLatest={i === lastAssistantIndex} /> : null}
+                            {i === lastAssistantIndex && turnId ? <AgentFeedback key={turnId} turnId={turnId} question={lastQuestion ?? ""} /> : null}
                           </div>
                         </motion.div>
                       )

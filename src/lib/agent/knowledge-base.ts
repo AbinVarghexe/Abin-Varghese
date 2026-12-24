@@ -10,7 +10,9 @@ import { buildKnowledgeDocs, collectAllowedUrls, type KnowledgeDoc, type Knowled
 import { loadFacts } from "./learning-store";
 import type { AgentProvider } from "./providers";
 import { rankDocs } from "./ranking";
-import { findNamedProject } from "./tools";
+import type { CardSource } from "./answer-cards";
+import { buildCardSource, type SiteContent } from "./card-source";
+import { findNamedProject, findRecentProjects } from "./tools";
 
 /**
  * The agent's knowledge base: built only from this site's own published
@@ -37,6 +39,8 @@ const ProjectRowSchema = z.object({
   tags: z.array(z.string()).nullish(),
   category: z.string().nullish(),
   workspace: z.string().nullish(),
+  media_url: z.string().nullish(),
+  media_type: z.string().nullish(),
 });
 
 interface IndexEmbeddings {
@@ -49,12 +53,14 @@ interface KnowledgeIndex {
   /** Null when embeddings were down, so retrieval uses keywords. */
   embeddings: IndexEmbeddings | null;
   allowedUrls: Set<string>;
+  cards: CardSource;
   expiresAt: number;
 }
 
 export interface RetrievalResult {
   docs: KnowledgeDoc[];
   allowedUrls: Set<string>;
+  cards: CardSource;
   usedEmbeddings: boolean;
 }
 
@@ -64,7 +70,7 @@ let pendingBuild: Promise<KnowledgeIndex> | null = null;
 async function loadProjects(): Promise<KnowledgeInput["projects"]> {
   const { data, error } = await supabase
     .from("projects")
-    .select("id, slug, title, description, tags, category, workspace")
+    .select("id, slug, title, description, tags, category, workspace, media_url, media_type")
     .order("created_at", { ascending: false })
     .limit(MAX_PROJECTS);
   if (error) {
@@ -85,11 +91,12 @@ async function loadProjects(): Promise<KnowledgeInput["projects"]> {
       tags: p.tags ?? [],
       category: p.category ?? null,
       workspace: p.workspace === "designing" ? "designing" : "coding",
+      image: p.media_type === "IMAGE" && p.media_url?.startsWith("https://") ? p.media_url : undefined,
     }];
   });
 }
 
-async function loadKnowledgeInput(): Promise<KnowledgeInput> {
+async function loadKnowledgeInput(): Promise<KnowledgeInput & SiteContent> {
   // Each loader already falls back to defaults instead of throwing.
   const [hero, copy, achievements, projects] = await Promise.all([
     getHeroContent(),
@@ -127,6 +134,8 @@ function caseStudyDocs(): KnowledgeDoc[] {
     id: `case-${study.slug}`,
     title: `Case study: ${study.name}`,
     url: `/work/${study.slug}`,
+    image: study.thumb.src,
+    tags: study.services,
     text: [
       study.summary,
       `Services: ${study.services.join(", ")}. Tools: ${study.tools.join(", ")}. Year: ${study.year}.`,
@@ -199,7 +208,7 @@ async function buildIndex(): Promise<KnowledgeIndex> {
   const embeddings = await embedDocs(docs);
   // A keyword-only index (embeddings were down) is retried sooner than a full one.
   const expiresAt = Date.now() + (embeddings ? INDEX_TTL_MS : DEGRADED_RETRY_MS);
-  return { docs, embeddings, allowedUrls: collectAllowedUrls(docs, SITE_ORIGIN), expiresAt };
+  return { docs, embeddings, allowedUrls: collectAllowedUrls(docs, SITE_ORIGIN), cards: buildCardSource(input), expiresAt };
 }
 
 async function getIndex(): Promise<KnowledgeIndex> {
@@ -245,6 +254,8 @@ export async function retrieveKnowledge(query: string): Promise<RetrievalResult>
   const ranked = rankDocs(query, index.docs, queryVector, index.embeddings?.vectors ?? null, RETRIEVE_LIMIT, MIN_SCORE);
   const pinned = index.docs.filter((d) => PINNED_DOC_IDS.includes(d.id));
   const named = findNamedProject(query, index.docs);
-  const merged = [...new Set([...pinned, ...(named ? [named] : []), ...ranked.map((r) => r.doc)])];
-  return { docs: merged, allowedUrls: index.allowedUrls, usedEmbeddings: queryVector !== null };
+  // Before the ranked passages, so the tools see the newest projects first.
+  const recent = findRecentProjects(query, index.docs);
+  const merged = [...new Set([...pinned, ...(named ? [named] : []), ...recent, ...ranked.map((r) => r.doc)])];
+  return { docs: merged, allowedUrls: index.allowedUrls, cards: index.cards, usedEmbeddings: queryVector !== null };
 }

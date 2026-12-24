@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { describeCard, linksCard, topicCard, type AnswerCard, type CardSource, type LinkSite } from "./answer-cards";
 import { CANNED_REPLIES, MAX_MESSAGE_CHARS, normalizeInput, screenInput, screenOutput, type BlockReason } from "./guardrails";
 import { retrieveKnowledge } from "./knowledge-base";
 import { generateAgentReply, type AgentCompletionResult } from "./llm";
 import type { ChatMessage as ModelMessage } from "./openai-compatible";
 import { buildSystemPrompt, detectIntent, type AgentIntent } from "./prompt";
 import type { AgentProvider } from "./providers";
-import { availableTools, contactAnswer, describeActions, runTools, type AgentAction, type ToolContext } from "./tools";
+import { availableTools, contactAnswer, describeActions, relatedProjects, runTools, type AgentAction, type ToolContext } from "./tools";
 
 /**
  * The agent harness. Every turn runs the same pipeline:
@@ -47,6 +48,8 @@ export interface AgentReply {
   model?: string;
   /** Cards to show under the reply: a project, the calendar or a message form. */
   actions?: AgentAction[];
+  /** Visual answers filled from site content: profile links, skills, experience and so on. */
+  cards?: AnswerCard[];
   /** True when the site has no answer to a fair question about Abin. */
   missingFact?: boolean;
   /** Suggested follow-up prompts tailored to the detected intent. */
@@ -115,23 +118,50 @@ interface GroundedAnswer {
 }
 
 /** Asks the model, runs any tools it wants, and gets the words to go with them. */
-async function answer(question: string, history: readonly ModelMessage[], context: ToolContext): Promise<GroundedAnswer> {
+async function answer(question: string, history: readonly ModelMessage[], context: ToolContext, card: string): Promise<GroundedAnswer> {
   const options = { maxTokens: REPLY_MAX_TOKENS, temperature: REPLY_TEMPERATURE, deadline: Date.now() + TURN_BUDGET_MS };
-  const tools = availableTools(context);
-  const first = await generateAgentReply(buildSystemPrompt(context.docs, { hasTools: tools.length > 0, shown: describeActions(runTools([], context)) }), history, question, { ...options, tools });
+  const decided = runTools([], context);
+  // With project cards or an information card already chosen, a model-picked project would only compete with it.
+  const offersProjects = decided.length === 0 && !card;
+  const tools = availableTools(context).filter((tool) => offersProjects || tool.name !== "show_project");
+  const first = await generateAgentReply(buildSystemPrompt(context.docs, { hasTools: tools.length > 0, shown: describeActions(decided), card }), history, question, { ...options, tools });
   const actions = runTools(first.toolCalls, context);
   const needsVisitor = actions.some((action) => action.type !== "show_project");
   if (first.text && !needsVisitor) return { completion: first, actions };
 
   // Ask again now that the cards are known: the model may have sent no words, or pointed
   // the visitor somewhere other than the form or button in front of them.
-  const prompt = buildSystemPrompt(context.docs, { shown: describeActions(actions) });
+  const prompt = buildSystemPrompt(context.docs, { shown: describeActions(actions), card });
   try {
     return { completion: await generateAgentReply(prompt, history, question, options), actions };
   } catch (error) {
     if (!first.text) throw error;
     return { completion: first, actions };
   }
+}
+
+/** Hides a link that a button or form in the same reply already covers. */
+function coveredSites(actions: readonly AgentAction[]): LinkSite[] {
+  return actions.flatMap((action): LinkSite[] => {
+    if (action.type === "book_call") return ["calendar"];
+    return action.type === "draft_message" ? ["email"] : [];
+  });
+}
+
+interface VisualInput {
+  question: string;
+  text: string;
+  topic: AnswerCard | null;
+  actions: readonly AgentAction[];
+  source: CardSource;
+  missingFact: boolean;
+}
+
+/** An answer that admits a gap keeps only its links, so no card seems to contradict it. */
+function buildCards({ question, text, topic, actions, source, missingFact }: VisualInput): AnswerCard[] {
+  const showsProject = actions.some((action) => action.type === "show_project");
+  const links = linksCard(question, text, source, coveredSites(actions));
+  return [missingFact || showsProject ? null : topic, links].filter((card) => card !== null);
 }
 
 export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentReply> {
@@ -146,21 +176,28 @@ export async function runAgent(messages: readonly ChatMessage[]): Promise<AgentR
   const knowledge = await retrieveKnowledge(retrievalQuery(question, history));
 
   const previousReply = history.findLast((m) => m.role === "assistant")?.content;
-  const { completion, actions } = await answer(question, history, { question, previousReply, docs: knowledge.docs });
+  const context: ToolContext = { question, previousReply, docs: knowledge.docs };
+  const topic = topicCard(question, knowledge.cards);
+  const { completion, actions } = await answer(question, history, context, describeCard(topic));
 
   const output = screenOutput(completion.text, knowledge.allowedUrls);
   const rescued = !output.ok && output.reason === "off_topic" ? contactAnswer(question) : null;
   if (!output.ok && !rescued) return blockedReply(output.reason);
 
   const intent = detectIntent(question);
+  const text = rescued?.text ?? (output.ok ? output.text : "");
+  const missingFact = output.ok && (output.missingFact ?? false);
+  const chosen = rescued?.actions ?? actions;
+  const shown = chosen.length > 0 || topic || missingFact ? chosen : relatedProjects(context);
   return {
-    text: rescued?.text ?? (output.ok ? output.text : ""),
+    text,
     intent,
     grounded: knowledge.docs.length > 0,
     provider: completion.provider,
     model: completion.model,
-    actions: rescued?.actions ?? actions,
-    missingFact: output.ok && (output.missingFact ?? false),
+    actions: shown,
+    cards: buildCards({ question, text, topic, actions: shown, source: knowledge.cards, missingFact }),
+    missingFact,
     followUps: computeFollowUps(intent, messages),
   };
 }

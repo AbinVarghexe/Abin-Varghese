@@ -1,9 +1,18 @@
 import { create } from "zustand";
+import type { AnswerCard } from "@/lib/agent/answer-cards";
+import type { AgentAction } from "@/lib/agent/tools";
+
+/** What a reply shows besides its words. */
+export interface ReplyVisuals {
+  actions: AgentAction[];
+  cards: AnswerCard[];
+}
 
 interface Message {
   role: "user" | "assistant";
   content: string;
   timestamp: number;
+  visuals?: ReplyVisuals;
 }
 
 interface JarvisState {
@@ -18,7 +27,7 @@ interface JarvisState {
   clearPendingQuestion: () => void;
   closeJarvis: () => void;
   setIsModelLoaded: (loaded: boolean) => void; // **New action**
-  addMessage: (content: string, role: "user" | "assistant") => void;
+  addMessage: (content: string, role: "user" | "assistant", visuals?: ReplyVisuals) => void;
   clearHistory: () => void;
   setThinking: (thinking: boolean) => void;
 }
@@ -40,11 +49,11 @@ export const useJarvisStore = create<JarvisState>((set) => ({
   clearPendingQuestion: () => set({ pendingQuestion: null }),
   closeJarvis: () => set({ isOpen: false }),
   setIsModelLoaded: (loaded) => set({ isModelLoaded: loaded }),
-  addMessage: (content, role) =>
+  addMessage: (content, role, visuals) =>
     set((state) => ({
       messages: [
         ...state.messages,
-        { role, content, timestamp: Date.now() },
+        { role, content, timestamp: Date.now(), visuals },
       ],
     })),
   clearHistory: () =>
