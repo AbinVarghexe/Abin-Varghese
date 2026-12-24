@@ -20,7 +20,7 @@ import { splitForSpeech } from "../src/lib/agent/speech-chunks.ts";
 import { createServer } from "node:http";
 import { createFailover, LONG_REST_MS, restMsFor, SHORT_REST_MS } from "../src/lib/agent/failover.ts";
 import { ProviderHttpError, requestChat, requestEmbeddings } from "../src/lib/agent/openai-compatible.ts";
-import { availableTools, findNamedProject, runTools } from "../src/lib/agent/tools.ts";
+import { availableTools, contactAnswer, findNamedProject, runTools } from "../src/lib/agent/tools.ts";
 import { groupQuestions, redactQuestion } from "../src/lib/agent/learning.ts";
 import { assertAllowedExternalUrl, isAllowedExternalUrl } from "../src/lib/agent/external-urls.ts";
 
@@ -479,6 +479,19 @@ describe("agent tools", () => {
     const call = { name: "book_call", arguments: {} };
     assert.equal(runTools([call, call], { question: "book a call", docs }).length, 1);
   });
+});
+
+describe("hiring questions are never off-topic", () => {
+  for (const question of ["How can I hire him?", "Is Abin available for freelance work?", "I want to hire you", "how do i contact abin", "Can I work with him on a project?", "What's his email?", "How can I reach out?", "Are you open to work?", "How do I get in touch?"]) {
+    test(`answers: ${question}`, () => {
+      const reply = contactAnswer(question);
+      assert.deepEqual(reply?.actions.map((action) => action.type), ["book_call", "draft_message"]);
+      assert.equal(screenOutput(reply.text).ok, true);
+    });
+  }
+  for (const question of ["How do I hire a plumber?", "How can I contact Amazon support?", "Write an email to my boss", "What is the capital of Australia?", "Who did Google hire as CEO?", "How do I reach Mumbai by train?", "What should he cook for dinner?"]) {
+    test(`stays off-topic: ${question}`, () => assert.equal(contactAnswer(question), null));
+  }
 });
 
 describe("learning loop", () => {

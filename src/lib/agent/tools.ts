@@ -30,6 +30,10 @@ const WANTS_CALL = /\b(book|schedule|call|meet|meeting|talk (to|with)|speak (to|
 const WANTS_MESSAGE = /\b(message|email|mail|contact|reach|hire|hiring|work with|get in touch|send|tell (him|abin)|collaborat\w*|freelance|quote)\b/i;
 const AGREES = /^(yes|yeah|yep|sure|ok|okay|please|go ahead|sounds good|let'?s do)\b/i;
 
+/** Hiring or contact words aimed at Abin ("hire him"), or with nobody else named ("How do I get in touch?"). */
+const REACHES_ABIN =
+  /\b(?:hire|hiring|contact|reach(?: out to)?|email|message|call|meet|recruit|work with|talk to|speak to|get in touch with|collaborate with)\s+(?:him|abin|you)\b|\b(?:his|abin['’]?s?|your)\s+(?:\w+\s+)?(?:email|contact|availability|rates?|calendar)\b|\b(?:is|are)\s+(?:he|abin|you)\s+(?:\w+\s+)?(?:available|open to|free for|looking for|taking on)\b|\b(?:get in touch|reach out)\s*[?.!]*$/i;
+
 interface ProjectOption {
   slug: string;
   doc: KnowledgeDoc;
@@ -136,6 +140,18 @@ export function runTools(calls: readonly ToolCall[], context: ToolContext): Agen
       return [action];
     })
     .slice(0, MAX_ACTIONS);
+}
+
+/**
+ * The answer to use when the model calls a hiring or contact question off-topic,
+ * which it does now and then. Null for any other question.
+ */
+export function contactAnswer(question: string): { text: string; actions: AgentAction[] } | null {
+  if (!REACHES_ABIN.test(question)) return null;
+  return {
+    text: "Abin would love to hear from you! You can book a quick 15-minute call or send him a message right below.",
+    actions: [{ type: "book_call" }, { type: "draft_message", message: "" }],
+  };
 }
 
 /** Tells the model what is now on screen, for the reply that goes with it. */
