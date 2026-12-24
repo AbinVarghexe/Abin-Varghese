@@ -1,0 +1,36 @@
+name: Agent quality
+
+# Unit tests run on every change to the agent. The exam asks the live site real
+# questions once a week, and GitHub emails the repository owner if it fails.
+on:
+  pull_request:
+    paths: ["src/lib/agent/**", "scripts/agent-*.mjs", ".github/workflows/agent-quality.yml"]
+  schedule:
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The tested modules have no dependencies, so nothing is installed.
+      - run: node --test scripts/agent-harness.test.mjs
+
+  exam:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/agent-eval.mjs https://www.abinvarghese.app

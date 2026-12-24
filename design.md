@@ -208,7 +208,8 @@ One primary CTA per view. Labels say what happens ("View my work"), never "Click
 - Layout: popup below 1280px; from 1280px the panel docks full height on the right and the page (and navbar, via `.agent-offset`) makes room.
 - Conversation: starters adapt to the page (case study pages lead with that project); after each reply a "keep going" row offers up to four unasked questions (`agent/suggestions.ts`). Only suggest questions the site content can answer.
 - Always labeled as AI ("AI Assistant", "Can make mistakes"); speaks about Abin in third person; never commits to dates, salary, interviews.
-- Answers only from site knowledge (`src/lib/jarvis-knowledge.ts`). No audio unless the visitor used voice. Speech starts on the first sentence. With `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` set, replies play in Abin's cloned voice (server-signed text only); otherwise a stock male voice. Errors (mic, reply, playback) show as one notice above the composer (`agent/AgentNotice`) with the action that fixes it.
+- Answers only from site knowledge (`src/lib/agent/knowledge-base.ts`). No audio unless the visitor used voice. Speech starts on the first sentence. With `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` set, replies play in Abin's cloned voice (server-signed text only); otherwise a stock male voice. Errors (mic, reply, playback) show as one notice above the composer (`agent/AgentNotice`) with the action that fixes it.
+- Tool cards (`agent/AgentActionCards`: project, book a call, message form) replace the intent card under the latest reply. The agent never sends or books; the visitor presses the button. Thumbs (`agent/AgentFeedback`) sit under the latest reply, and the composer note says what is saved.
 - Uses the indigo dark theme — the only dark surface on the public site.
 
 ## 10. Motion

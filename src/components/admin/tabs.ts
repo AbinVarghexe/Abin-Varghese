@@ -48,7 +48,7 @@ export const ADMIN_TABS: readonly AdminTab[] = [
       section("banner"),
       section("companies"),
       section("search"),
-      { slug: "assistant", label: "AI assistant", description: "What the assistant knows.", icon: RiSparklingLine, view: "assistant" },
+      { slug: "assistant", label: "AI assistant", description: "How it is doing, and questions it needs you to answer.", icon: RiSparklingLine, view: "assistant" },
       { slug: "backup", label: "Backup", description: "Back up and restore content.", icon: RiDatabase2Line, view: "backup" },
     ],
   },

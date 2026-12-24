@@ -295,7 +295,7 @@ export const siteCopyDefaults: SiteCopyContent = {
       organization: "Amal Jyothi College of Engineering",
       duration: "2023 to Present",
       copy:
-        "Pre-final year student with a 7.19 CGPA, building a strong foundation in software engineering while actively working on real product and design projects.",
+        "Final-year student with a 7.54 CGPA, building a strong foundation in software engineering while actively working on real product and design projects.",
       category: "education",
     },
     {

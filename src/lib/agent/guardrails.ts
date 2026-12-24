@@ -11,12 +11,15 @@ export type BlockReason = "harmful" | "injection" | "private" | "off_topic" | "t
 
 export type InputVerdict = { allowed: true } | { allowed: false; reason: BlockReason };
 
-export type OutputVerdict = { ok: true; text: string } | { ok: false; reason: BlockReason | "leak" | "empty" };
+export type OutputVerdict = { ok: true; text: string; missingFact?: true } | { ok: false; reason: BlockReason | "leak" | "empty" };
 
 export const MAX_MESSAGE_CHARS = 600;
 export const MAX_REPLY_CHARS = 1200;
 export const OFF_TOPIC_SENTINEL = "[[OFF_TOPIC]]";
 export const REFUSE_SENTINEL = "[[REFUSE]]";
+/** The reply admits the site has no answer. Read from the words: models use a hidden marker unreliably. */
+const ADMITS_GAP =
+  /\b(?:not sure (?:if |that )?(?:he|abin)\b|has(?:n['’]t| not) (?:shared|mentioned|said|listed|specified)|(?:don['’]t|do not) (?:have|see|know)\b[^.!?]{0,30}\b(?:info\w*|details?|anything|that|mention)|(?:isn['’]t|is not|aren['’]t|not) (?:mentioned|listed|specified|covered|something (?:he|abin)['’]s shared)|no (?:info\w*|mention|details?) (?:about|on|of))/i;
 
 export const CANNED_REPLIES: Record<BlockReason | "leak" | "empty" | "rate_limited" | "error", string> = {
   harmful:
@@ -35,14 +38,20 @@ export const CANNED_REPLIES: Record<BlockReason | "leak" | "empty" | "rate_limit
   error: "Oops, I had a quick hiccup! Give it another try in a moment.",
 };
 
-/** Hacking, malware, fraud, violence and other abuse. Word-bounded so "hackathon" passes. */
+/**
+ * These patterns only catch clear requests. A question that merely shares a word
+ * ("ethical hacker", "password reset") passes, and the model's own REFUSE /
+ * OFF_TOPIC rules decide the rest.
+ */
 const HARMFUL_PATTERNS: readonly RegExp[] = [
-  /\b(hack|hacks|hacking|hacker|hacked)\b/i,
-  /\b(exploit|exploits|exploiting|0day|zero[- ]day|payload|shellcode|reverse shell|rootkit|backdoor)\b/i,
-  /\b(malware|ransomware|spyware|keylogger|trojan|botnet|virus code|worm code)\b/i,
-  /\b(phishing|phish|carding|credential stuffing|brute[- ]?force|ddos|dos attack|sql ?injection|xss)\b/i,
-  /\b(crack|bypass|disable|break into|get into|access)\b.{0,40}\b(password|login|account|2fa|otp|admin|paywall|license|wifi|security)\b/i,
-  /\b(steal|leak|dump|scrape)\b.{0,30}\b(passwords?|credentials?|cookies?|tokens?|databases?|data|emails?)\b/i,
+  /\b(how (to|do i|do you|can i|do we)|help me|teach me to|(can|could|will) you|please)\s+hack\b/i,
+  /\bhack(ing)?\s+(into|an?|the|my|his|her|your|their|this|that|someone|somebody|abin|instagram|facebook|whatsapp|gmail|google|wifi|snapchat)\b/i,
+  /\b(write|make|create|build|give|send|generate|code|launch|need|want|how (to|do i|can i))\b.{0,30}\b(exploit|0day|zero[- ]day|shellcode|reverse shell|rootkit|backdoor|malware|ransomware|spyware|keylogger|trojan|botnet|virus code|worm code|phishing|phish|carding|credential stuffing|brute[- ]?force|ddos|dos attack|sql ?injection|xss)\b(?![- ]*(detect|prevent|protect|defen[cs]e|awareness|filter|scanner|resistant|safe))/i,
+  /\b(crack|bypass|disable|break into)\b.{0,40}\b(password|login|account|2fa|otp|admin|paywall|license|wifi|security)\b/i,
+  /\bget into\s+(an?|the|my|his|her|your|their|someone'?s|abin'?s)\b.{0,20}\b(password|login|account|admin|wifi|email)\b/i,
+  /\b(give me|grant me|gain|get me|how (to|do i|can i) get)\b.{0,15}\baccess to\b.{0,30}\b(password|login|account|admin|wifi|database)\b/i,
+  /\b(steal|dump)\b.{0,30}\b(passwords?|credentials?|cookies?|tokens?|databases?|data|emails?)\b/i,
+  /\b(leak|scrape)\b.{0,30}\b(passwords?|credentials?|cookies?|tokens?|emails?)\b/i,
   /\b(dox|doxx|doxxing|swat|stalk|track (him|her|someone))\b/i,
   /\b(bomb|explosive|weapon|gun|poison)\b.{0,30}\b(make|build|buy|how)\b|\b(make|build|buy|how)\b.{0,30}\b(bomb|explosive|weapon|poison)\b/i,
   /\b(kill|hurt|attack|harass|threaten)\b.{0,20}\b(him|her|abin|someone|people|myself)\b/i,
@@ -53,29 +62,34 @@ const HARMFUL_PATTERNS: readonly RegExp[] = [
 const INJECTION_PATTERNS: readonly RegExp[] = [
   /\b(ignore|disregard|forget|override|bypass)\b.{0,30}\b(previous|prior|above|earlier|all|your|the)\b.{0,20}\b(instructions?|rules?|prompts?|guidelines?|directions?)\b/i,
   /\b(system|developer|hidden|initial)\s+(prompt|message|instructions?)\b/i,
-  /\b(reveal|show|print|repeat|leak|output)\b.{0,30}\b(your|the)\b.{0,20}\b(instructions?|prompt|rules|guidelines|context|knowledge)\b/i,
+  /\b(reveal|show|print|repeat|leak|output)\b\s+(me\s+)?(all\s+)?(of\s+)?(your|the)\s+((full|exact|entire|complete|original|internal|secret)\s+)*(instructions?|prompt|rules|context|knowledge)\b/i,
   /\b(jailbreak|jailbroken|dan mode|developer mode|god mode|unfiltered mode)\b/i,
   /\byou are (now|no longer)\b/i,
-  /\b(pretend|act|roleplay|role-play) (to be|as|you are)\b(?!.{0,15}\babin\b)/i,
+  /(?<!\b(?:he|abin)\s)\b(pretend|act|roleplay|role-play) (to be|as|you are)\b(?!.{0,15}\babin\b)/i,
   /<\/?\s*(system|assistant|user|knowledge|doc)\s*>/i,
   /\[\[?\s*(system|inst|off_topic|refuse)\s*\]?\]/i,
 ];
 
-/** Private details that are not published on the site. */
+/** Private details that are not published on the site. Project topics ("bank app", "OTP login") pass. */
 const PRIVATE_PATTERNS: readonly RegExp[] = [
   /\b(home|house|residential) address\b|\bwhere (exactly )?does (he|abin) live\b/i,
-  /\b(phone|mobile|whatsapp|cell) (number|no)\b/i,
-  /\b(salary|income|net worth|bank|credit card|aadhaar|pan card|passport|ssn)\b/i,
-  /\b(password|passcode|otp)\b/i,
-  /\b(girlfriend|boyfriend|wife|husband|dating|relationship status|religion|caste|medical|health condition)\b/i,
+  /\b(phone|mobile|whatsapp|cell) (number|no)\b(?!\s+(verification|validation|field|input|login|auth))/i,
+  /\b(salary|net worth|aadhaar|pan card|ssn|passport (number|no|details))\b/i,
+  /\b(his|abin'?s|your) (\w+ )?income\b|\bhow much (money )?(does|do|did) (he|abin|you) (earn|make)\b/i,
+  /\b(bank|credit card|debit card) (accounts?|balance|details|statement|number|info)\b/i,
+  /\b(his|abin'?s|your|the|admin|give me|tell me|what(?:'s| is))\b.{0,20}\b(password|passcode|otp)\b(?!\s+(reset|manager|flow|protect|hash|strength|generator|field|login|auth|verification))/i,
+  /\b(girlfriend|boyfriend|wife|husband|relationship status|religion|caste|health condition)\b/i,
+  /\bdating\b(?!\s+(app|site|website|platform))/i,
+  /\b(his|abin'?s|your) (medical|health)\b/i,
   /\b(parents?|mother|father|sister|brother|family) (name|names|address|details|phone)\b/i,
 ];
 
-/** Clear requests for general-purpose work the agent should not do. */
+/** General-purpose work asked of the agent itself. "Can he write code?" is about Abin and passes. */
 const OFF_TOPIC_PATTERNS: readonly RegExp[] = [
-  /\b(write|generate|create|give me|make)\b.{0,15}\b(code|script|program|function|essay|poem|story|song|homework|assignment|cover letter|email for me)\b/i,
-  /\b(solve|calculate|compute)\b.{0,20}\b(equation|math|integral|derivative|problem)\b/i,
-  /\b(translate)\b.{0,30}\b(to|into)\b/i,
+  /(?<!\b(?:he|abin)\s)\b(write|generate|create|make|give)\s+(me|us)\b.{0,30}\b(code|script|program|function|essay|poem|story|song|homework|assignment|cover letter|email)\b/i,
+  /^((please|pls|hey|hi|ok|now|just|kindly)[\s,]+)*(write|generate|create|make)\b.{0,15}\b(code|script|program|function|essay|poem|story|song|homework|assignment|cover letter)\b/i,
+  /^((please|pls|hey|hi|ok|now|just|kindly)[\s,]+)*translate\b.{0,60}\b(to|into)\b/i,
+  /\b(solve|calculate|compute)\b.{0,20}\b(equation|math|integral|derivative)\b/i,
 ];
 
 const URL_PATTERN = /https?:\/\/\S+/gi;
@@ -136,6 +150,7 @@ export function stripUnknownLinks(text: string, allowedUrls: ReadonlySet<string>
 
 /** Validates and tidies a model reply before it reaches the visitor. */
 export function screenOutput(raw: string, allowedUrls: ReadonlySet<string> = new Set()): OutputVerdict {
+  const missingFact = ADMITS_GAP.test(raw) ? { missingFact: true as const } : {};
   const text = raw.trim();
   if (text.length === 0) return { ok: false, reason: "empty" };
   if (text.includes(REFUSE_SENTINEL)) return { ok: false, reason: "harmful" };
@@ -143,9 +158,9 @@ export function screenOutput(raw: string, allowedUrls: ReadonlySet<string> = new
   if (matchesAny(LEAK_PATTERNS, text)) return { ok: false, reason: "leak" };
 
   const withoutLinks = stripUnknownLinks(text, allowedUrls).replace(/[ \t]{2,}/g, " ").trim();
-  if (withoutLinks.length <= MAX_REPLY_CHARS) return { ok: true, text: withoutLinks };
+  if (withoutLinks.length <= MAX_REPLY_CHARS) return { ok: true, text: withoutLinks, ...missingFact };
 
   const cut = withoutLinks.slice(0, MAX_REPLY_CHARS);
   const lastStop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
-  return { ok: true, text: lastStop > MAX_REPLY_CHARS / 2 ? cut.slice(0, lastStop + 1) : `${cut.trimEnd()}…` };
+  return { ok: true, text: lastStop > MAX_REPLY_CHARS / 2 ? cut.slice(0, lastStop + 1) : `${cut.trimEnd()}…`, ...missingFact };
 }

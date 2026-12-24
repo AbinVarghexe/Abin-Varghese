@@ -20,7 +20,7 @@ Personal portfolio + admin CMS for Abin Varghese — `abinvarghese.app`.
 | Motion / 3D | Framer Motion (default), GSAP (only existing pinned sections), R3F + Drei, OGL, Lottie |
 | UI primitives | shadcn / Radix in `src/components/ui/`, Lucide + Tabler icons |
 | Data | Supabase (`@supabase/ssr` server, `@supabase/supabase-js` client), Zustand stores in `src/store/` |
-| Other | Resend (email), Gemini / NVIDIA NIM (assistant), Vercel Analytics, zod |
+| Other | Resend (email), Gemini → NVIDIA NIM → Cloudflare Workers AI (assistant, with failover), Vercel Analytics, zod |
 | Package manager | **pnpm only** (never npm/yarn; never commit another lockfile) |
 
 Route groups: `src/app/(marketing)` public site · `src/app/(admin)` CMS · `src/app/(api)` route handlers · `src/middleware.ts` auth.
@@ -40,7 +40,7 @@ pnpm test:agent              # AI agent harness unit tests (node --test, no netw
 pnpm eval:agent [baseUrl]    # AI agent end-to-end eval against a running server (uses the live model)
 ```
 
-The AI agent's harness lives in `src/lib/agent/` (guardrails, site-only knowledge base, hybrid retrieval, prompt, rate limit) and is unit-tested with Node's built-in runner, since its pure modules need no framework. No general test runner is configured yet; for new app-wide tests use Vitest (unit) + Playwright (e2e) and add `test` scripts to `package.json`.
+The AI agent's harness lives in `src/lib/agent/` (guardrails, site-only knowledge base, hybrid retrieval, provider failover, tools, learning loop, prompt, rate limit) and is unit-tested with Node's built-in runner, since its pure modules need no framework. No general test runner is configured yet; for new app-wide tests use Vitest (unit) + Playwright (e2e) and add `test` scripts to `package.json`.
 
 ## 3. Knowledge graph (graphify) and token budget
 
